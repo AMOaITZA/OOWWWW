@@ -100,6 +100,7 @@ export function mount(root,_data,api){
       const button=labeledButton(labels[phase],()=>{if(phase==='served'){cookbook.open=true;summary.focus({preventScroll:true});}else perform(phase==='serve'?'serve':phase);});button.dataset.cookingAction=phase;actions.append(button);
     }
     canvas.setAttribute('aria-label',`Itza y Leo en su cocina. ${recipe?.label||'Eligiendo una receta'}. ${copy[phase][0]}.`);
+    fitWorktop();
   }
   function rect(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(Math.round(x),Math.round(y),w,h);}
   function heart(x,y){rect(x+1,y,2,1,'#D58589');rect(x+4,y,2,1,'#D58589');rect(x,y+1,7,2,'#D58589');rect(x+1,y+3,5,1,'#D58589');rect(x+2,y+4,3,1,'#D58589');rect(x+3,y+5,1,1,'#D58589');}

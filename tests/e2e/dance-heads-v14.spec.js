@@ -34,8 +34,8 @@ test('all eight dance poses retain the native jaws and the ends of Itza’s hair
         const look=current[who].look,direction=Number(actor.dataset.danceHeadDirection),pose=Number(actor.dataset.dancePose);
         const source=assets.outfitImage(wardrobe.getSelectedLook(current,who).sheet,current),raw=dataOf(source),painted=dataOf(actor);
         variants.add([who,look,who==='itza'?current.itza.hair:'',current[who].glasses,pose].join(':'));
-        const nativePoints=points[who][look][direction]??[];
-        for(const [x,y] of nativePoints.concat(who==='itza'?locks[look][direction]:[])){
+        const nativePoints=points[who][wardrobe.silhouetteLook(look)][direction]??[];
+        for(const [x,y] of nativePoints.concat(who==='itza'?locks[wardrobe.silhouetteLook(look)][direction]:[])){
           samples++;const from=((direction*48+y)*raw.width+x)*4,to=(y*40+x+4)*4;
           const wanted=[...raw.data.subarray(from,from+4)],found=[...painted.data.subarray(to,to+4)];
           if(wanted[3]!==255||wanted.some((value,i)=>value!==found[i]))mismatches.push({who,look,direction,pose,x,y,wanted,found});
@@ -44,14 +44,14 @@ test('all eight dance poses retain the native jaws and the ends of Itza’s hair
       return original.apply(this,args);
     };
     try{
-      for(const look of ['principal','alternativo','boda'])for(const hair of ['negro','cafe','rosa','rubio'])for(const glasses of [true,false]){
-        current={leo:{look,glasses},itza:{look,hair,glasses}};await assets.prepareOutfit(current);
+      for(const {id:look} of wardrobe.catalogs.itza)for(const hair of ['negro','cafe','rosa','rubio'])for(const glasses of [true,false]){
+        current={leo:{look:look==='hombros'?'adidas':look,glasses},itza:{look,hair,glasses}};await assets.prepareOutfit(current);
         for(let frame=0;frame<16;frame++)dance.drawDancingPair(ctx,{x:60,y:70,time:(frame+.5)*.3,outfits:current,
           getCharacterImage:url=>assets.outfitImage(url,current),getRawImage:assets.assetImage,getDanceImage:assets.assetImage});
       }
     }finally{CanvasRenderingContext2D.prototype.drawImage=original;}
     return {variants:variants.size,samples,mismatches};
   });
-  expect(result.variants).toBe(240);expect(result.samples).toBeGreaterThan(1500);
+  expect(result.variants).toBe(384);expect(result.samples).toBeGreaterThan(1500);
   expect(result.mismatches).toEqual([]);expect(errors).toEqual([]);
 });

@@ -11,7 +11,7 @@ const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
 
 export function mount(root,_data,api){
  api.save??={};let state=visitBoating(api.save.boating),alive=true,raf=0,last=0,clock=0,route=[],destination=null,moving=false,nearby=null,heading='up',viewed=null;
- let shore=null,walkDistance=0,walkTarget=null;
+ let shore=null,walkDistance=0,walkTarget=null,walkLeft=false;
  const boat={...BOAT_START},camera={x:0,y:0},keys=new Set(),preference=matchMedia('(prefers-reduced-motion: reduce)');
  const shell=node('section','boating-trip');shell.setAttribute('aria-label','Un paseo en barca por las islas');
  const stage=node('div','boating-stage'),canvas=node('canvas','boating-map');canvas.width=768;canvas.height=512;canvas.tabIndex=0;
@@ -148,8 +148,11 @@ export function mount(root,_data,api){
     if(Math.abs(delta)<=step)walkTarget=null;
    }
    moving=previous!==walkDistance;
-   if(walkDistance>=path().length-5)status.textContent=state.keepsakes?.includes(shore.id)?'Aquí encontramos el '+ISLAND_NOTES[shore.id].item.toLowerCase()+'.':'Aquí está el '+ISLAND_NOTES[shore.id].item.toLowerCase()+'.';
-   else if(previous!==walkDistance)status.textContent='Paseando por '+shore.label.toLowerCase()+'.';
+   if(moving)walkLeft=(walkDistance>previous)===(shore.id==='cerezo');
+   let line=status.textContent;
+   if(walkDistance>=path().length-5)line=state.keepsakes?.includes(shore.id)?'Aquí encontramos el '+ISLAND_NOTES[shore.id].item.toLowerCase()+'.':'Aquí está el '+ISLAND_NOTES[shore.id].item.toLowerCase()+'.';
+   else if(moving)line='Paseando por '+shore.label.toLowerCase()+'.';
+   if(status.textContent!==line)status.textContent=line;
    render();return;
   }
   if(keys.size){let dx=0,dy=0;for(const key of keys){dx+=vectors[key]?.[0]||0;dy+=vectors[key]?.[1]||0;}const length=Math.hypot(dx,dy);if(length)moving=move(dx/length*100*dt,dy/length*100*dt);}
@@ -213,7 +216,8 @@ export function mount(root,_data,api){
    for(const [who,dx,dy] of [['leo',-10,-1],['itza',9,3]]){
     const sheet=getSelectedLook(outfits(),who)?.sheet,img=api.getCharacterImage?.(sheet)??api.assetImage?.(sheet);
     if(img){const x=Math.round(focus.x+dx),y=Math.round(focus.y+dy);ctx.fillStyle='#4B53395F';ctx.fillRect(x-6,y-1,13,2);
-     ctx.drawImage(img,frame*32,0,32,48,x-11,y-32,22,33);}
+     ctx.save();ctx.translate(x,y);if(moving&&walkLeft)ctx.scale(-1,1);
+     ctx.drawImage(img,frame*32,moving?48:0,32,48,-11,-32,22,33);ctx.restore();}
    }
   }
   if(route.length){const point=route.at(-1);ctx.fillStyle='#FBE9BC';ctx.fillRect(point.x-3,point.y-1,7,1);ctx.fillRect(point.x,point.y-4,1,7);}

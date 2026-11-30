@@ -46,7 +46,6 @@ export function mount(root,data,api){
     player.append(frame);player.hidden=false;
     listen.textContent='Cerrar reproductor';listen.setAttribute('aria-expanded','true');
   });
-  external.addEventListener('click',()=>{pauseMap();hidePlayer();});
   const studio=node('div','playlist-studio'),deck=node('div','playlist-deck'),browse=node('div','playlist-browse');
   deck.setAttribute('aria-hidden','true');
   deck.append(node('span','playlist-vinyl'),node('span','playlist-tonearm'),node('span','playlist-deck-switch'),node('span','playlist-deck-label','LADO A'));

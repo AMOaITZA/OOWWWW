@@ -45,7 +45,8 @@ function actorPose({pose,outfits,source,raw,body}){
   const layer=document.createElement('canvas');layer.width=width;layer.height=height;
   const painter=layer.getContext('2d');
   painter.putImageData(new ImageData(split.hair,width,height),0,0);ctx.drawImage(layer,0,0);
-  ctx.drawImage(body,pose*width,(streetwearRow('itza',look)>0?streetwearRow('itza',look)-1:looks.indexOf(look))*height,width,height,0,0,width,height);
+  const street=streetwearRow('itza',look),row=street>0?street-1:looks.indexOf(look);
+  ctx.drawImage(body,pose*width,row*height,width,height,0,0,width,height);
   painter.putImageData(new ImageData(split.head,width,height),0,0);ctx.drawImage(layer,0,0);
   Object.assign(result.dataset,{fishingActor:'itza',fishingPose:String(pose),fishingLook:look,hairColor:source.dataset?.hairColor||'negro',
     glassesItza:source.dataset?.glassesItza||'on',assetSource:source.src||source.dataset?.assetSource||''});

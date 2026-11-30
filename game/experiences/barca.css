@@ -56,3 +56,8 @@
  #experience-content .boating-trip[data-boat-island]:not([data-boat-island='']) .boating-status{bottom:calc(187px + env(safe-area-inset-bottom))}
 }
 @media(max-height:480px){.boating-shore-actions{bottom:68px}.boating-shore-actions button{font-size:8px;padding:8px}#experience-content .boating-trip[data-boat-island]:not([data-boat-island='']) .boating-status{bottom:122px}}
+
+.boating-pages{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 10px}
+.boating-page{min-height:44px;flex:1;padding:5px 7px;cursor:pointer;font:17px/1 'VT323',monospace;background:#f8ebcc;color:#705746;border:1px solid #bba782}
+.boating-page[aria-pressed=true]{background:#e9ccba;border-color:#976d61}
+.boating-page-title{margin:9px 0;font:22px/1 'VT323',monospace;color:#705447}

@@ -105,6 +105,23 @@ for(const id of ['carta','galeria','razones','playlist','recuerdos','contador','
     expect(errors).toEqual([]);
   });
 }
+test('the story player returns to the same local song when closed',async({page})=>{
+  const place=await loadAt(page,'playlist');
+  await page.locator('#music-button').click();await page.locator('#music-play').click();
+  const audio=page.locator('#music-audio');
+  await expect.poll(()=>audio.evaluate(el=>el.paused)).toBe(false);
+  const source=await audio.getAttribute('src');
+  await page.locator('#music-close').click();await tapPlace(page,place);
+  await page.getByRole('button',{name:'Escuchar aquí'}).click();
+  const frame=page.locator('iframe.playlist-embed');
+  await expect(frame).toHaveAttribute('src',/embed\/playlist\/0W09mSxBLSwyHqd6LJIu2y/);
+  await expect(page.getByRole('link',{name:'Abrir en Spotify'})).toHaveAttribute('href','https://open.spotify.com/playlist/0W09mSxBLSwyHqd6LJIu2y');
+  await expect.poll(()=>audio.evaluate(el=>el.paused)).toBe(true);
+  await page.getByRole('button',{name:'Cerrar reproductor'}).click();await expect(frame).toHaveCount(0);
+  await expect.poll(()=>audio.evaluate(el=>el.paused)).toBe(false);await expect(audio).toHaveAttribute('src',source);
+  await expect(page.locator('.playlist-song').first()).toBeVisible();
+});
+
 test('all wardrobe outfits are available and alternate choices persist independently',async({page})=>{
   const failures=[];
   page.on('response',response=>{

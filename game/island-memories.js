@@ -62,3 +62,48 @@ export function nearestShoreDistance(path,x,y){
   }
   return distance;
 }
+
+export function drawCherrySketch(ctx){
+  ctx.fillStyle='#f4e7c9';ctx.fillRect(0,0,160,78);
+  let seed=29;
+  const random=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
+  for(let i=0;i<200;i++){
+    ctx.fillStyle=i%2?'#ecdcbb':'#f9efd9';ctx.fillRect(random()*160,random()*78,2,1);
+  }
+  function line(color,points,width=1){
+    ctx.strokeStyle=color;ctx.lineWidth=width;ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.stroke();
+  }
+  // An ink shoreline and a tied rowboat, shaded with spaced pencil strokes.
+  line('#929983',[[10,54],[32,54],[54,51],[67,53],[80,50]]);
+  for(let i=0;i<36;i++){
+    const x=9+random()*140,y=55+random()*15;
+    line('#b3b7a0',[[x,y],[x+2+random()*6,y]]);
+  }
+  const branch='#796551';
+  for(const path of [
+    [[37,54],[40,47],[39,36],[36,28],[26,24],[18,23]],
+    [[46,53],[43,47],[43,38],[49,29],[58,26],[68,24]],
+    [[41,43],[44,33],[43,24],[49,18],[55,15]],
+    [[38,37],[33,32],[26,30],[22,26]],[[44,34],[53,32],[58,28]],
+    [[40,30],[35,25],[31,18]],[[41,40],[41,50],[36,54]]
+  ])line(branch,path,1.2);
+  for(const [x,y,rx,ry] of [[24,25,13,6],[34,18,15,8],[47,17,12,6],[58,20,12,7],[65,24,12,5],[22,31,10,4],[51,28,15,5]]){
+    for(let i=0;i<36;i++){
+      const angle=random()*Math.PI*2,r=Math.sqrt(random());
+      ctx.fillStyle=['#c98588','#dba6a0','#edbfaa','#cda69a'][i%4];
+      ctx.fillRect(Math.round(x+Math.cos(angle)*rx*r),Math.round(y+Math.sin(angle)*ry*r),1+Math.round(random()*2),1);
+    }
+  }
+  for(let i=0;i<14;i++){
+    const x=32+random()*62,y=33+random()*19;
+    line('#d6a09c',[[x,y],[x+2,y-1]]);
+  }
+  line('#726352',[[80,51],[90,57],[116,60],[137,56],[149,48],[145,56],[135,62],[111,65],[87,60],[80,51]]);
+  line('#95816a',[[81,51],[98,48],[128,48],[148,48]]);
+  line('#8a705b',[[93,51],[111,55],[128,56],[139,52]]);
+  line('#83725d',[[98,49],[104,54],[108,54],[102,49]]);
+  line('#83725d',[[122,49],[126,54],[131,53],[126,49]]);
+  line('#896a55',[[114,47],[135,66]],1.5);line('#896a55',[[133,64],[139,68]],2);
+  line('#86785f',[[80,51],[73,54],[66,51],[60,48]]);
+  for(const x of [56,62])line('#816f5e',[[x,47],[x,44],[x+3,44],[x+4,46],[x+6,47],[x+6,48],[x,48],[x,47]]);
+}

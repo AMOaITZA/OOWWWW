@@ -210,6 +210,17 @@ test('the harbor launches a real boat and three explored islands keep their gift
     await expect(trip).toHaveAttribute('data-boat-found',String(index+1));
     expect((await saved(page)).boating.found).toContain(island.id);
     await page.getByRole('button',{name:'Seguir navegando',exact:true}).click();
+    const action=id=>trip.locator('[data-boat-action="'+id+'"]');
+    await action('land').click();await expect(trip).toHaveAttribute('data-boat-mode','ashore');
+    const mooring=await map.getAttribute('data-boat-x');
+    await action('walk').click();await action('collect').click();
+    await expect(page.locator('.boating-message')).toContainText(['Bajo el cerezo','La estrella que faltaba','Lo que sembramos'][index]);
+    expect((await saved(page)).boating.keepsakes).toContain(island.id);
+    await page.getByRole('button',{name:'Volver al sendero',exact:true}).click();
+    await expect(action('journal')).toHaveCount(1);
+    expect(await action('journal').isVisible()).toBe(index===2);
+    await action('return').click();await action('board').click();
+    await expect(trip).toHaveAttribute('data-boat-mode','afloat');expect(await map.getAttribute('data-boat-x')).toBe(mooring);
   }
   expect(await map.getAttribute('data-boat-x')).not.toBe(start);
   const found=(await saved(page)).boating.found;expect([...found].sort()).toEqual(BOAT_ISLANDS.map(island=>island.id).sort());
@@ -219,7 +230,12 @@ test('the harbor launches a real boat and three explored islands keep their gift
   expect((await saved(page)).position).toEqual(HARBOR);expect((await saved(page)).outfits).toEqual(OUTFITS);
   await page.reload();await page.locator('#start-game').click();await interact(page);
   await page.getByRole('button',{name:'Pasear en barca',exact:true}).click();
-  await expect(page.locator('.boating-counter')).toHaveText('3 / 3 regalos');
+  await expect(page.locator('.boating-counter')).toHaveText('3 / 3 regalos · 3 / 3 recuerdos');
+  await page.locator('[data-boat-action="journal"]').click();
+  for(const [item,title] of [['Sketchbook del cerezo','Bajo el cerezo'],['Poema de las estrellas','La estrella que faltaba'],['Poema del jardín','Lo que sembramos']]){
+    await page.getByRole('button',{name:item,exact:true}).click();
+    await expect(page.locator('.boating-page-title')).toHaveText(title);
+  }
   expect((await saved(page)).boating.found).toEqual(found);check();
 });
 

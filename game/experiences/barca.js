@@ -2,7 +2,7 @@ import {node,labeledButton} from './dom.js';
 import {getChoice,getSelectedLook} from '../wardrobe.js';
 import {drawHomeActor} from '../home-poses.js';
 import {BOAT_START,BOAT_ISLANDS,visitBoating,boatIslandAt,openBoatGift,boatWater,nearestBoatWater,boatRoute,boatingViewport} from '../boating.js';
-import {ISLAND_NOTES,SHORE_PATHS,shorePoint,nearestShoreDistance,hasIslandMemories,drawPocketMemory} from '../island-memories.js';
+import {ISLAND_NOTES,SHORE_PATHS,shorePoint,nearestShoreDistance,hasIslandMemories,drawPocketMemory,drawCherrySketch} from '../island-memories.js';
 import './barca.css';
 
 const BACKGROUND='/assets/game/boating/archipelago.png',BOATS='/assets/game/boating/boats.png';
@@ -39,7 +39,14 @@ export function mount(root,_data,api){
  const message=node('section','boating-message');message.hidden=true;message.setAttribute('aria-label','Regalo de la isla');
  const messageTitle=node('h3'),messageText=node('p'),messageClose=labeledButton('Seguir navegando',()=>{viewed=null;message.hidden=true;render();draw();canvas.focus({preventScroll:true});},'boating-message-close');const sketch=node('canvas','boating-sketch');sketch.width=160;sketch.height=78;sketch.hidden=true;
  sketch.setAttribute('role','img');sketch.setAttribute('aria-label','Dibujo de la barca bajo un cerezo en flor');
- message.append(messageTitle,sketch,messageText,messageClose);
+ const pages=node('nav','boating-pages');pages.setAttribute('aria-label','Páginas del cuaderno');
+ const pageButtons=new Map();
+ for(const [id,note] of Object.entries(ISLAND_NOTES)){
+  const button=labeledButton(note.item,()=>showPage(id),'boating-page');
+  pageButtons.set(id,button);pages.append(button);
+ }
+ const pageTitle=node('h4','boating-page-title');
+ message.append(messageTitle,pages,pageTitle,sketch,messageText,messageClose);
  const help=node('p','boating-help','Toca el agua para remar · E para descubrir');
  shell.append(stage,name,counter,nav,status,actions,message,help);root.append(shell);
  const ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=false;
@@ -55,7 +62,8 @@ export function mount(root,_data,api){
   journalButton.hidden=!hasIslandMemories(state);
   if(onLand){walkButton.textContent='Ir al '+ISLAND_NOTES[shore.id].kind.toLowerCase();takeButton.textContent=(known?'Leer':'Recoger')+' '+ISLAND_NOTES[shore.id].item.toLowerCase();}
   messageClose.textContent=onLand?'Volver al sendero':'Seguir navegando';
-  sketch.hidden=!['journal','cerezo-note'].includes(viewed);
+  const journal=viewed==='journal';pages.hidden=!journal;pageTitle.hidden=!journal;
+  if(!journal)sketch.hidden=viewed!=='cerezo-note';
   help.hidden=onLand||reading;
   const progress=state.found.length+' / 3 regalos · '+kept.length+' / 3 recuerdos';if(counter.textContent!==progress)counter.textContent=progress;
   status.hidden=Boolean(viewed);
@@ -83,17 +91,15 @@ export function mount(root,_data,api){
  function walkTo(distance){
   if(!shore)return;
   keys.clear();walkTarget=distance;
-  if(preference.matches){walkDistance=distance;walkTarget=null;}
+  if(preference.matches){
+   walkDistance=distance;walkTarget=null;
+   status.textContent=distance>=path().length-5?'Aquí está el '+ISLAND_NOTES[shore.id].item.toLowerCase()+'.':'El muelle está a sus pies.';
+  }
   render();draw();canvas.focus({preventScroll:true});schedule();
- }
- function drawSketch(){
-  const paper=sketch.getContext('2d'),bg=api.assetImage?.(BACKGROUND);if(!bg)return;
-  paper.imageSmoothingEnabled=false;paper.fillStyle='#f6e7c9';paper.fillRect(0,0,160,78);
-  paper.filter='sepia(.7) saturate(.65)';paper.drawImage(bg,52,60,242,145,3,3,154,72);paper.filter='none';
  }
  function read(title,lines,id){
   viewed=id;messageTitle.textContent=title;messageText.textContent=lines.join('\n');message.hidden=false;
-  drawSketch();render();draw();messageClose.focus({preventScroll:true});
+  render();draw();messageClose.focus({preventScroll:true});
  }
  function collect(){
   if(!shore||walkDistance<path().length-5)return;
@@ -106,8 +112,13 @@ export function mount(root,_data,api){
  }
  function openJournal(){
   if(!hasIslandMemories(state))return;
-  const pages=Object.values(ISLAND_NOTES).map(note=>[note.item+' · '+note.title,...note.lines].join('\n'));
-  read('Cuaderno de las islas',pages.join('\n\n').split('\n'),'journal');
+  read('Cuaderno de las islas',[],'journal');
+  showPage('cerezo');pageButtons.get('cerezo').focus({preventScroll:true});
+ }
+ function showPage(id){
+  const note=ISLAND_NOTES[id];
+  pageTitle.textContent=note.title;messageText.textContent=note.lines.join('\n');sketch.hidden=id!=='cerezo';
+  for(const [key,button] of pageButtons)button.setAttribute('aria-pressed',String(key===id));
  }
  function discover(){
   if(!alive||!nearby||route.length)return;
@@ -136,7 +147,10 @@ export function mount(root,_data,api){
     walkDistance+=Math.sign(delta)*Math.min(step,Math.abs(delta));
     if(Math.abs(delta)<=step)walkTarget=null;
    }
-   moving=previous!==walkDistance;render();return;
+   moving=previous!==walkDistance;
+   if(walkDistance>=path().length-5)status.textContent=state.keepsakes?.includes(shore.id)?'Aquí encontramos el '+ISLAND_NOTES[shore.id].item.toLowerCase()+'.':'Aquí está el '+ISLAND_NOTES[shore.id].item.toLowerCase()+'.';
+   else if(previous!==walkDistance)status.textContent='Paseando por '+shore.label.toLowerCase()+'.';
+   render();return;
   }
   if(keys.size){let dx=0,dy=0;for(const key of keys){dx+=vectors[key]?.[0]||0;dy+=vectors[key]?.[1]||0;}const length=Math.hypot(dx,dy);if(length)moving=move(dx/length*100*dt,dy/length*100*dt);}
   else if(route.length){
@@ -194,7 +208,7 @@ export function mount(root,_data,api){
   drawBoat();
   if(shore){
    const end=path().stops.at(-1);
-   if(!state.keepsakes?.includes(shore.id))drawPocketMemory(ctx,shore.id,end.x,end.y);
+   if(!state.keepsakes?.includes(shore.id))drawPocketMemory(ctx,shore.id,end.x,end.y+8);
    const frame=moving&&!preference.matches?2+Math.floor(clock*6)%4:0;
    for(const [who,dx,dy] of [['leo',-10,-1],['itza',9,3]]){
     const sheet=getSelectedLook(outfits(),who)?.sheet,img=api.getCharacterImage?.(sheet)??api.assetImage?.(sheet);
@@ -222,6 +236,6 @@ export function mount(root,_data,api){
  function motion(){cancelAnimationFrame(raf);raf=0;last=0;draw();schedule();}
  const observer=new ResizeObserver(resize);observer.observe(stage);
  canvas.addEventListener('pointerup',pointer);canvas.addEventListener('keydown',keydown);canvas.addEventListener('blur',blur);window.addEventListener('keyup',keyup);window.addEventListener('blur',blur);document.addEventListener('visibilitychange',visibility);preference.addEventListener('change',motion);
- persist();render();resize();schedule();
+ drawCherrySketch(sketch.getContext('2d'));persist();render();resize();schedule();
  return ()=>{alive=false;cancelAnimationFrame(raf);observer.disconnect();canvas.removeEventListener('pointerup',pointer);canvas.removeEventListener('keydown',keydown);canvas.removeEventListener('blur',blur);window.removeEventListener('keyup',keyup);window.removeEventListener('blur',blur);document.removeEventListener('visibilitychange',visibility);preference.removeEventListener('change',motion);keys.clear();};
 }

@@ -85,7 +85,7 @@ lighting.mount(document.querySelector('.game-header'));
 const music=createMusicPlayer({openPlaylist:()=>host.open('playlist')});
 const camera=createCamera({save,onChange:persist,onAlbum:()=>host.open('album'),
   getOutfits:()=>save.outfits,getCharacterImage:url=>outfitImage(url,save.outfits),assetImage,
-  getScene:()=>({canvas:document.querySelector('#experience:not([hidden]) #experience-content canvas')||canvas,
+  getScene:()=>({canvas:document.querySelector('#experience:not([hidden]) #experience-content canvas:not([aria-hidden="true"])')||canvas,
     title:$('experience').hidden?(coast.isSitting()?'Orilla de los deseos':'Nuestro pequeño mundo'):$('experience-title').textContent,
     container:$('experience').hidden?$('game-screen'):$('experience')})});
 camera.mountControl(document.querySelector('.header-actions'));

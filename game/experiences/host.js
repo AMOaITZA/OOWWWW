@@ -118,7 +118,7 @@ export function createHost(api){
     addSceneControls(id);
     const releaseHouseCamera=followHouseCamera(id),releaseModule=cleanup;
     const releasePhoto=immersiveScenes.has(id)&&id!=='album'?api.camera?.attach(body,{getScene:()=>({
-      canvas:body.querySelector('canvas'),title:data.title||id,container:panel
+      canvas:body.querySelector('canvas:not([aria-hidden="true"])'),title:data.title||id,container:panel
     })}):null;
     cleanup=()=>{api.camera?.close();releasePhoto?.();releaseHouseCamera();releaseModule();};
     show();

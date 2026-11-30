@@ -2,6 +2,7 @@ import {node,labeledButton} from './dom.js';
 import {getChoice,getSelectedLook} from '../wardrobe.js';
 import {drawHomeActor} from '../home-poses.js';
 import {BOAT_START,BOAT_ISLANDS,visitBoating,boatIslandAt,openBoatGift,boatWater,nearestBoatWater,boatRoute,boatingViewport} from '../boating.js';
+import {ISLAND_NOTES,SHORE_PATHS,shorePoint,nearestShoreDistance,hasIslandMemories,drawPocketMemory} from '../island-memories.js';
 import './barca.css';
 
 const BACKGROUND='/assets/game/boating/archipelago.png',BOATS='/assets/game/boating/boats.png';
@@ -10,10 +11,11 @@ const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
 
 export function mount(root,_data,api){
  api.save??={};let state=visitBoating(api.save.boating),alive=true,raf=0,last=0,clock=0,route=[],destination=null,moving=false,nearby=null,heading='up',viewed=null;
+ let shore=null,walkDistance=0,walkTarget=null;
  const boat={...BOAT_START},camera={x:0,y:0},keys=new Set(),preference=matchMedia('(prefers-reduced-motion: reduce)');
  const shell=node('section','boating-trip');shell.setAttribute('aria-label','Un paseo en barca por las islas');
  const stage=node('div','boating-stage'),canvas=node('canvas','boating-map');canvas.width=768;canvas.height=512;canvas.tabIndex=0;
- canvas.setAttribute('role','application');canvas.setAttribute('aria-label','Paseo en barca. Toca el agua para remar; flechas o WASD para navegar y E para abrir un regalo cerca de una isla. También puedes usar los destinos.');stage.append(canvas);
+ canvas.setAttribute('role','application');canvas.setAttribute('aria-label','Paseo en barca. Toca el agua para remar; flechas o WASD para navegar y E para abrir un regalo cerca de una isla. Al llegar, baja al muelle. En tierra puedes tocar el sendero o caminar con las flechas.');stage.append(canvas);
  const name=node('p','boating-title','Las islas de nuestros recuerdos');
  const counter=node('p','boating-counter');counter.setAttribute('aria-live','polite');
  const nav=node('nav','boating-destinations');nav.setAttribute('aria-label','Destinos de la barca');
@@ -22,25 +24,90 @@ export function mount(root,_data,api){
   const button=labeledButton(island.short,()=>navigate(island),'boating-destination');button.dataset.boatDestination=island.id;button.setAttribute('aria-label',island.label);destinations.set(island.id,button);nav.append(button);
  }
  const primary=labeledButton('',()=>discover(),'boating-open-gift');primary.hidden=true;primary.dataset.boatAction='gift';
+ const actions=node('div','boating-shore-actions');
+ function action(id,label,handler){
+  const button=labeledButton(label,handler,'boating-message-close');button.dataset.boatAction=id;actions.append(button);return button;
+ }
+ const landButton=action('land','Bajar de la barca',land);
+ actions.append(primary);
+ const walkButton=action('walk','Seguir el sendero',()=>walkTo(path().length));
+ const takeButton=action('collect','Recoger',collect);
+ const returnButton=action('return','Volver al muelle',()=>walkTo(0));
+ const boardButton=action('board','Subir a la barca',board);
+ const journalButton=action('journal','Abrir cuaderno de las islas',openJournal);
  const status=node('p','boating-status','Toca el agua para remar. Cada isla guarda algo para ti.');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
  const message=node('section','boating-message');message.hidden=true;message.setAttribute('aria-label','Regalo de la isla');
- const messageTitle=node('h3'),messageText=node('p'),messageClose=labeledButton('Seguir navegando',()=>{viewed=null;message.hidden=true;render();draw();canvas.focus({preventScroll:true});},'boating-message-close');message.append(messageTitle,messageText,messageClose);
+ const messageTitle=node('h3'),messageText=node('p'),messageClose=labeledButton('Seguir navegando',()=>{viewed=null;message.hidden=true;render();draw();canvas.focus({preventScroll:true});},'boating-message-close');const sketch=node('canvas','boating-sketch');sketch.width=160;sketch.height=78;sketch.hidden=true;
+ sketch.setAttribute('role','img');sketch.setAttribute('aria-label','Dibujo de la barca bajo un cerezo en flor');
+ message.append(messageTitle,sketch,messageText,messageClose);
  const help=node('p','boating-help','Toca el agua para remar · E para descubrir');
- shell.append(stage,name,counter,nav,status,primary,message,help);root.append(shell);
+ shell.append(stage,name,counter,nav,status,actions,message,help);root.append(shell);
  const ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=false;
  function persist(){api.save.boating=state;api.onProgressChange?.();}
  function outfits(){return api.getOutfits?.()??api.save.outfits??{};}
  function render(){
-  const progress=state.found.length+' / 3 regalos';if(counter.textContent!==progress)counter.textContent=progress;
+  const reading=Boolean(viewed),onLand=Boolean(shore),atItem=onLand&&walkDistance>=path().length-5;
+  const kept=state.keepsakes??[],known=kept.includes(shore?.id);
+  nav.hidden=onLand||reading;actions.hidden=reading;
+  landButton.hidden=onLand||!nearby||route.length>0;
+  walkButton.hidden=!onLand||atItem;takeButton.hidden=!atItem;
+  returnButton.hidden=!onLand||walkDistance<=4;boardButton.hidden=!onLand||walkDistance>4;
+  journalButton.hidden=!hasIslandMemories(state);
+  if(onLand){walkButton.textContent='Ir al '+ISLAND_NOTES[shore.id].kind.toLowerCase();takeButton.textContent=(known?'Leer':'Recoger')+' '+ISLAND_NOTES[shore.id].item.toLowerCase();}
+  messageClose.textContent=onLand?'Volver al sendero':'Seguir navegando';
+  sketch.hidden=!['journal','cerezo-note'].includes(viewed);
+  help.hidden=onLand||reading;
+  const progress=state.found.length+' / 3 regalos · '+kept.length+' / 3 recuerdos';if(counter.textContent!==progress)counter.textContent=progress;
   status.hidden=Boolean(viewed);
-  primary.hidden=!nearby||route.length>0||Boolean(viewed);primary.textContent=nearby?(state.found.includes(nearby.id)?'Leer nuestra carta':'Abrir el regalo'):'';
+  primary.hidden=onLand||!nearby||route.length>0||Boolean(viewed);primary.textContent=nearby?(state.found.includes(nearby.id)?'Leer nuestra carta':'Abrir el regalo'):'';
   for(const [id,button] of destinations){button.dataset.discovered=String(state.found.includes(id));button.setAttribute('aria-current',nearby?.id===id?'location':'false');button.setAttribute('aria-pressed',String(destination?.id===id));}
-  Object.assign(shell.dataset,{boatMoving:String(moving),boatDestination:destination?.id||'',boatIsland:nearby?.id||'',boatFound:String(state.found.length)});
+  Object.assign(shell.dataset,{boatMode:onLand?'ashore':'afloat',boatKeepsakes:String(kept.length),boatMoving:String(moving),boatDestination:destination?.id||'',boatIsland:nearby?.id||'',boatFound:String(state.found.length)});
   Object.assign(canvas.dataset,{boatX:String(Math.round(boat.x)),boatY:String(Math.round(boat.y)),boatHeading:heading,boatMotion:preference.matches?'reduced':'active',leoLook:getChoice(outfits(),'leo'),itzaLook:getChoice(outfits(),'itza')});
  }
  function navigate(island){
-  if(!alive)return;keys.clear();viewed=null;message.hidden=true;route=boatRoute(boat,island.arrival);destination=island;nearby=null;
+  if(!alive||shore)return;keys.clear();viewed=null;message.hidden=true;route=boatRoute(boat,island.arrival);destination=island;nearby=null;
   status.textContent=route.length?'Remando hacia '+island.label.toLowerCase()+'…':'Estamos junto al muelle.';render();canvas.focus({preventScroll:true});schedule();
+ }
+ function path(){return SHORE_PATHS[shore.id];}
+ function land(){
+  if(!nearby||route.length||shore)return;
+  shore=nearby;walkDistance=0;walkTarget=null;keys.clear();moving=false;
+  status.textContent='Bajaron al muelle. Al final del sendero está el '+ISLAND_NOTES[shore.id].item.toLowerCase()+'.';
+  render();draw();canvas.focus({preventScroll:true});
+ }
+ function board(){
+  if(!shore||walkDistance>4)return;
+  shore=null;walkTarget=null;keys.clear();moving=false;
+  status.textContent='Ya estamos en la barca. ¿A qué isla vamos?';render();draw();canvas.focus({preventScroll:true});
+ }
+ function walkTo(distance){
+  if(!shore)return;
+  keys.clear();walkTarget=distance;
+  if(preference.matches){walkDistance=distance;walkTarget=null;}
+  render();draw();canvas.focus({preventScroll:true});schedule();
+ }
+ function drawSketch(){
+  const paper=sketch.getContext('2d'),bg=api.assetImage?.(BACKGROUND);if(!bg)return;
+  paper.imageSmoothingEnabled=false;paper.fillStyle='#f6e7c9';paper.fillRect(0,0,160,78);
+  paper.filter='sepia(.7) saturate(.65)';paper.drawImage(bg,52,60,242,145,3,3,154,72);paper.filter='none';
+ }
+ function read(title,lines,id){
+  viewed=id;messageTitle.textContent=title;messageText.textContent=lines.join('\n');message.hidden=false;
+  drawSketch();render();draw();messageClose.focus({preventScroll:true});
+ }
+ function collect(){
+  if(!shore||walkDistance<path().length-5)return;
+  const id=shore.id,note=ISLAND_NOTES[id],known=state.keepsakes?.includes(id);
+  if(!known){state.keepsakes=[...(state.keepsakes??[]),id];persist();api.onSfx?.('chime');}
+  const unlock=!known&&hasIslandMemories(state);
+  const lines=unlock?[...note.lines,'','Ya reunieron los tres recuerdos. Pueden abrir el Cuaderno de las islas.']:note.lines;
+  status.textContent=unlock?'Cuaderno de las islas desbloqueado.':note.item+' guardado.';
+  read(note.title,lines,id+'-note');
+ }
+ function openJournal(){
+  if(!hasIslandMemories(state))return;
+  const pages=Object.values(ISLAND_NOTES).map(note=>[note.item+' · '+note.title,...note.lines].join('\n'));
+  read('Cuaderno de las islas',pages.join('\n\n').split('\n'),'journal');
  }
  function discover(){
   if(!alive||!nearby||route.length)return;
@@ -58,6 +125,19 @@ export function mount(root,_data,api){
  }
  function update(dt){
   moving=false;
+  if(shore){
+   const previous=walkDistance;
+   if(keys.size){
+    const forward=shore.id==='cerezo'?-1:1;
+    let sign=0;for(const key of keys){const [dx,dy]=vectors[key];sign+=dx*forward-dy;}
+    walkDistance=clamp(walkDistance+Math.sign(sign)*76*dt,0,path().length);
+   }else if(walkTarget!==null){
+    const delta=walkTarget-walkDistance,step=76*dt;
+    walkDistance+=Math.sign(delta)*Math.min(step,Math.abs(delta));
+    if(Math.abs(delta)<=step)walkTarget=null;
+   }
+   moving=previous!==walkDistance;render();return;
+  }
   if(keys.size){let dx=0,dy=0;for(const key of keys){dx+=vectors[key]?.[0]||0;dy+=vectors[key]?.[1]||0;}const length=Math.hypot(dx,dy);if(length)moving=move(dx/length*100*dt,dy/length*100*dt);}
   else if(route.length){
    const next=route[0],dx=next.x-boat.x,dy=next.y-boat.y,distance=Math.hypot(dx,dy),step=100*dt;
@@ -80,7 +160,7 @@ export function mount(root,_data,api){
   const bob=preference.matches?0:Math.round(Math.sin(clock*2)*1),x=Math.round(boat.x),y=Math.round(boat.y)+bob;
   const horizontal=heading==='left'||heading==='right',column=horizontal?2:heading==='down'?1:0,atlas=api.assetImage?.(BOATS);
   // Oars rotate around their pins; their blades enter the water behind the hull.
-  const swing=moving&&!preference.matches?Math.sin(clock*5)*.45:.15;
+  const swing=!shore&&moving&&!preference.matches?Math.sin(clock*5)*.45:.15;
   ctx.save();ctx.translate(x,y);
   ctx.fillStyle='#153F4055';ctx.beginPath();ctx.ellipse(0,17,horizontal?54:33,horizontal?25:48,0,0,Math.PI*2);ctx.fill();
   for(const side of [-1,1]){
@@ -95,34 +175,47 @@ export function mount(root,_data,api){
   }
   // Full seated bodies preserve faces and wardrobe. Two real benches support
   // their poses, while the near hull naturally covers the lower seat edge.
-  actor('leo',x-31,y-37);actor('itza',x+1,y-37);
+  if(!shore){actor('leo',x-31,y-37);actor('itza',x+1,y-37);}
   if(atlas){
    const cut=horizontal?82:100;
    ctx.save();if(heading==='left'){ctx.translate(x+64,y-64+cut);ctx.scale(-1,1);ctx.drawImage(atlas,column*128,cut,128,128-cut,0,0,128,128-cut);}
    else ctx.drawImage(atlas,column*128,cut,128,128-cut,x-64,y-64+cut,128,128-cut);ctx.restore();
   }
-  if(moving&&!preference.matches){ctx.fillStyle='#DAEBD088';for(let i=0;i<3;i++)ctx.fillRect(x-18-i*3,y+48+i*5,36+i*6,1);}
+  if(!shore&&moving&&!preference.matches){ctx.fillStyle='#DAEBD088';for(let i=0;i<3;i++)ctx.fillRect(x-18-i*3,y+48+i*5,36+i*6,1);}
  }
  function draw(){
   if(!alive)return;ctx.imageSmoothingEnabled=false;
-  camera.x=Math.round(clamp(boat.x-canvas.width*.5,0,768-canvas.width));camera.y=Math.round(clamp(boat.y-canvas.height*.53,0,512-canvas.height));
+  const focus=shore?shorePoint(path(),walkDistance):boat;
+  camera.x=Math.round(clamp(focus.x-canvas.width*.5,0,768-canvas.width));camera.y=Math.round(clamp(focus.y-canvas.height*.53,0,512-canvas.height));
   ctx.save();ctx.translate(-camera.x,-camera.y);
   const background=api.assetImage?.(BACKGROUND);if(background)ctx.drawImage(background,0,0,768,512);else{ctx.fillStyle='#448D85';ctx.fillRect(0,0,768,512);}
   if(!preference.matches){ctx.fillStyle='#D5EACD77';for(let i=0;i<13;i++){const x=45+(i*83)%690,y=90+(i*59)%306;if(boatWater(x,y))ctx.fillRect(x+Math.round(Math.sin(clock+i)*3),y,6+i%7,1);}}
   for(const island of BOAT_ISLANDS){if(!state.found.includes(island.id))continue;const x=island.arrival.x,y=island.arrival.y;ctx.fillStyle='#F1D889';ctx.fillRect(x-2,y-31,5,1);ctx.fillRect(x,y-33,1,5);}
   drawBoat();
+  if(shore){
+   const end=path().stops.at(-1);
+   if(!state.keepsakes?.includes(shore.id))drawPocketMemory(ctx,shore.id,end.x,end.y);
+   const frame=moving&&!preference.matches?2+Math.floor(clock*6)%4:0;
+   for(const [who,dx,dy] of [['leo',-10,-1],['itza',9,3]]){
+    const sheet=getSelectedLook(outfits(),who)?.sheet,img=api.getCharacterImage?.(sheet)??api.assetImage?.(sheet);
+    if(img){const x=Math.round(focus.x+dx),y=Math.round(focus.y+dy);ctx.fillStyle='#4B53395F';ctx.fillRect(x-6,y-1,13,2);
+     ctx.drawImage(img,frame*32,0,32,48,x-11,y-32,22,33);}
+   }
+  }
   if(route.length){const point=route.at(-1);ctx.fillStyle='#FBE9BC';ctx.fillRect(point.x-3,point.y-1,7,1);ctx.fillRect(point.x,point.y-4,1,7);}
   ctx.restore();canvas.dataset.cameraX=String(camera.x);canvas.dataset.cameraY=String(camera.y);
  }
  function tick(time){raf=0;if(!alive||document.hidden)return;const dt=last?Math.min(.05,(time-last)/1000):0;last=time;clock+=dt;update(dt);draw();schedule();}
- function schedule(){if(alive&&!raf&&!document.hidden&&(!preference.matches||route.length||keys.size))raf=requestAnimationFrame(tick);}
+ function schedule(){if(alive&&!raf&&!document.hidden&&(!preference.matches||route.length||keys.size||walkTarget!==null))raf=requestAnimationFrame(tick);}
  function resize(){if(!alive)return;const viewport=boatingViewport(stage.clientWidth,stage.clientHeight);canvas.width=viewport.width;canvas.height=viewport.height;Object.assign(canvas.style,{width:viewport.cssWidth+'px',height:viewport.cssHeight+'px',left:Math.floor((stage.clientWidth-viewport.cssWidth)/2)+'px',top:Math.floor((stage.clientHeight-viewport.cssHeight)/2)+'px'});canvas.dataset.pixelScale=String(viewport.scale);draw();}
  function pointer(event){
   if(event.button!==0)return;const rect=canvas.getBoundingClientRect(),x=(event.clientX-rect.left)/rect.width*canvas.width+camera.x,y=(event.clientY-rect.top)/rect.height*canvas.height+camera.y;
+  if(viewed)return;
+  if(shore){walkTo(nearestShoreDistance(path(),x,y));return;}
   const island=BOAT_ISLANDS.find(item=>Math.hypot(x-item.arrival.x,y-item.arrival.y)<50);if(island){navigate(island);return;}
   keys.clear();viewed=null;message.hidden=true;destination=null;route=boatRoute(boat,nearestBoatWater(x,y));status.textContent='Remando juntos…';canvas.focus({preventScroll:true});render();schedule();
  }
- function keydown(event){const key=event.key.length===1?event.key.toLowerCase():event.key;if(vectors[key]){event.preventDefault();event.stopPropagation();keys.add(key);route=[];destination=null;viewed=null;message.hidden=true;schedule();}else if(key==='e'){event.preventDefault();event.stopPropagation();discover();}}
+ function keydown(event){const key=event.key.length===1?event.key.toLowerCase():event.key;if(viewed)return;if(vectors[key]){walkTarget=null;event.preventDefault();event.stopPropagation();keys.add(key);route=[];destination=null;viewed=null;message.hidden=true;schedule();}else if(key==='e'){event.preventDefault();event.stopPropagation();if(shore){if(walkDistance>=path().length-5)collect();else if(walkDistance<=4)board();}else discover();}}
  function keyup(event){keys.delete(event.key.length===1?event.key.toLowerCase():event.key);}
  function blur(){keys.clear();}
  function visibility(){last=0;keys.clear();if(document.hidden){cancelAnimationFrame(raf);raf=0;}else{draw();schedule();}}

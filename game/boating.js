@@ -7,7 +7,8 @@ export const BOAT_ISLANDS=Object.freeze([
 ]);
 const count=value=>Number.isInteger(value)&&value>=0?Math.min(999999,value):0;
 export function normalizeBoating(saved){
- return {visits:count(saved?.visits),found:BOAT_ISLANDS.filter(island=>Array.isArray(saved?.found)&&saved.found.includes(island.id)).map(island=>island.id)};
+ const keepsakes=BOAT_ISLANDS.map(island=>island.id).filter(id=>Array.isArray(saved?.keepsakes)&&saved.keepsakes.includes(id));
+ return {...(keepsakes.length?{keepsakes}:{}),visits:count(saved?.visits),found:BOAT_ISLANDS.filter(island=>Array.isArray(saved?.found)&&saved.found.includes(island.id)).map(island=>island.id)};
 }
 export function visitBoating(saved){const state=normalizeBoating(saved);state.visits=count(state.visits+1);return state;}
 export function boatIslandAt(x,y){

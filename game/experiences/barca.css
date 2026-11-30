@@ -43,3 +43,16 @@
  #experience-content .boating-message p{font-size:20px}.boating-message h3{font-size:9px;margin-bottom:8px}.boating-message-close{font-size:8px;min-height:44px}
  #experience-content .boating-help{display:none}
 }
+.boating-shore-actions{position:absolute;bottom:calc(88px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.boating-shore-actions .boating-open-gift{position:static;transform:none;min-width:0;padding:10px 13px}
+.boating-trip[data-boat-mode=ashore] .boating-shore-actions{bottom:calc(18px + env(safe-area-inset-bottom))}
+#experience-content .boating-trip[data-boat-mode=ashore] .boating-status{bottom:calc(100px + env(safe-area-inset-bottom))}
+.boating-message p{white-space:pre-line}
+.boating-sketch{width:100%;height:auto;image-rendering:pixelated;margin:0 0 8px}
+@media(max-width:600px){
+ .boating-shore-actions{width:calc(100% - 16px);gap:4px}
+ .boating-shore-actions button{padding:8px;font-size:8px}
+ #experience-content .boating-counter{font-size:16px;padding:8px}
+ #experience-content .boating-trip[data-boat-island]:not([data-boat-island='']) .boating-status{bottom:calc(187px + env(safe-area-inset-bottom))}
+}
+@media(max-height:480px){.boating-shore-actions{bottom:68px}.boating-shore-actions button{font-size:8px;padding:8px}#experience-content .boating-trip[data-boat-island]:not([data-boat-island='']) .boating-status{bottom:122px}}

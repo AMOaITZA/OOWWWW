@@ -5,7 +5,7 @@ import {catalogs,getLookOptions,getChoice,chooseOutfit,equipmentUrls} from '../g
 test('characters have original, alternate and ceremony looks without layered parts',()=>{
   for(const who of ['leo','itza']){
     const looks=getLookOptions(who);
-    assert.equal(looks.length,3);
+    assert.deepEqual(looks.slice(3).map(look=>look.id),who==='itza'?['hombros','adidas']:['adidas']);
     assert.equal(looks[0].id,'principal');
     assert.equal(looks[1].id,'alternativo');
     assert.equal(looks[2].id,'boda');

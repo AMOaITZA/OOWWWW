@@ -1,6 +1,6 @@
 {
-  "version": 16,
-  "description": "Pesca y baile de Itza, tres recetas para compartir y seis flores para el jardín.",
+  "version": 17,
+  "description": "Cuaderno de las islas, huerto frente a la casa, cocina de frente y conjuntos de calle.",
   "secrets": {
     "chest": "/assets/game/secrets/chest.png",
     "note": "/assets/game/secrets/note.png"
@@ -18,7 +18,9 @@
     "seatedBodies": "/assets/game/home/seated-bodies.png",
     "seatedCrossed": "/assets/game/home/seated-crossed.png",
     "sofaBack": "/assets/game/home/sofa-back-patch.png",
-    "diningMats": "/assets/game/home/dining-mats.png"
+    "diningMats": "/assets/game/home/dining-mats.png",
+    "streetwearDining": "/assets/game/home/streetwear-dining.png",
+    "streetwearTV": "/assets/game/home/streetwear-tv.png"
   },
   "ambient": {
     "pond": "/assets/game/ambient/pond.png"
@@ -65,6 +67,11 @@
           "id": "boda",
           "name": "Traje de boda",
           "sheet": "wedding:leo-walk"
+        },
+        {
+          "id": "adidas",
+          "name": "Adidas morada · tenis blancos",
+          "sheet": "/assets/game/characters/leo/adidas.png"
         }
       ]
     },
@@ -84,6 +91,16 @@
           "id": "boda",
           "name": "Vestido de novia",
           "sheet": "wedding:itza-walk"
+        },
+        {
+          "id": "hombros",
+          "name": "Top negro de hombros descubiertos",
+          "sheet": "/assets/game/characters/itza/hombros.png"
+        },
+        {
+          "id": "adidas",
+          "name": "Chamarra Adidas morada",
+          "sheet": "/assets/game/characters/itza/adidas.png"
         }
       ]
     }
@@ -136,12 +153,15 @@
     "leo": {
       "principal": "/assets/game/moments/seated/leo-principal.png",
       "alternativo": "/assets/game/moments/seated/leo-alternativo.png",
-      "boda": "/assets/game/moments/seated/leo-boda.png"
+      "boda": "/assets/game/moments/seated/leo-boda.png",
+      "adidas": "/assets/game/moments/seated/leo-adidas.png"
     },
     "itza": {
       "principal": "/assets/game/moments/seated/itza-principal.png",
       "alternativo": "/assets/game/moments/seated/itza-alternativo.png",
-      "boda": "/assets/game/moments/seated/itza-boda.png"
+      "boda": "/assets/game/moments/seated/itza-boda.png",
+      "hombros": "/assets/game/moments/seated/itza-hombros.png",
+      "adidas": "/assets/game/moments/seated/itza-adidas.png"
     }
   },
   "appearance": {
@@ -176,11 +196,13 @@
     "view": "/assets/game/coast/view.png"
   },
   "dance": {
-    "bodies": "/assets/game/dance/bodies.png"
+    "bodies": "/assets/game/dance/bodies.png",
+    "streetwear": "/assets/game/dance/streetwear.png"
   },
   "fishingScene": {
     "background": "/assets/game/fishing/scene.png",
-    "poses": "/assets/game/fishing/poses-v16.png"
+    "poses": "/assets/game/fishing/poses-v16.png",
+    "streetwear": "/assets/game/fishing/streetwear.png"
   },
   "cooking": {
     "kitchen": "/assets/game/cooking/kitchen.png",

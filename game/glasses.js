@@ -1,3 +1,4 @@
+import {silhouetteLook} from './wardrobe.js';
 import {hairMaskPixel} from './hair.js';
 
 export const getGlasses=(outfits,who)=>outfits?.[who]?.glasses!==false;
@@ -49,13 +50,13 @@ export function eyeRegion(pixels,profile,who,frame,row=0){
   const box=faceBox(pixels,frame,who,profile,row,cellWidth);if(!box)return null;
   const side=isWalk(profile)?row===1:['kiss','hug'].includes(profile);
   let band;
-  if(isWalk(profile))band=walkingBands[who]?.[profile.slice(5)]?.[row];
+  if(isWalk(profile))band=walkingBands[who]?.[silhouetteLook(profile.slice(5))]?.[row];
   else if(isSeated(profile))band=[9,14,15,7];
   else{const list=pairedBands[profile]?.[who];band=list?.[frame]??list?.[0];}
   if(!band)return null;
   const [x,y,width,height]=band;
   const reference=faceBox(pixels,0,who,profile,row,cellWidth);
-  const vertical=isWalk(profile)&&row===0?frontalOffsets[who]?.[profile.slice(5)]?.[frame]??0:
+  const vertical=isWalk(profile)&&row===0?frontalOffsets[who]?.[silhouetteLook(profile.slice(5))]?.[frame]??0:
     isWalk(profile)?Math.max(-1,Math.min(1,box.top-(reference?.top??box.top))):0;
   return {x,y:y+vertical,width,height,
     side,mirror:cellWidth===64&&side&&who==='itza',closed:frame===1||['kiss','hug'].includes(profile),cellWidth};

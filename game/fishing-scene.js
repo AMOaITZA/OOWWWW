@@ -1,4 +1,4 @@
-import {getChoice,getSelectedLook} from './wardrobe.js';
+import {streetwearRow,getChoice,getSelectedLook} from './wardrobe.js';
 import {getHairColor} from './hair.js';
 import {getGlasses} from './glasses.js';
 import {splitCharacterHeadPixels} from './character-head.js';
@@ -45,7 +45,7 @@ function actorPose({pose,outfits,source,raw,body}){
   const layer=document.createElement('canvas');layer.width=width;layer.height=height;
   const painter=layer.getContext('2d');
   painter.putImageData(new ImageData(split.hair,width,height),0,0);ctx.drawImage(layer,0,0);
-  ctx.drawImage(body,pose*width,looks.indexOf(look)*height,width,height,0,0,width,height);
+  ctx.drawImage(body,pose*width,(streetwearRow('itza',look)>0?streetwearRow('itza',look)-1:looks.indexOf(look))*height,width,height,0,0,width,height);
   painter.putImageData(new ImageData(split.head,width,height),0,0);ctx.drawImage(layer,0,0);
   Object.assign(result.dataset,{fishingActor:'itza',fishingPose:String(pose),fishingLook:look,hairColor:source.dataset?.hairColor||'negro',
     glassesItza:source.dataset?.glassesItza||'on',assetSource:source.src||source.dataset?.assetSource||''});
@@ -68,7 +68,7 @@ export function createFishingScene({stage,api,preference}){
   }
   function actor(pose,x,y){
     const outfits=api.getOutfits?.()??api.save?.outfits??{},selected=getSelectedLook(outfits,'itza');
-    const source=api.getCharacterImage?.(selected?.sheet)??image(selected?.sheet),body=image(FISHING_POSE_URL);
+    const source=api.getCharacterImage?.(selected?.sheet)??image(selected?.sheet),body=image(streetwearRow('itza',selected?.id)>0?'/assets/game/fishing/streetwear.png':FISHING_POSE_URL);
     const sprite=actorPose({pose,outfits,source,raw:image(selected?.sheet),body});
     if(sprite)ctx.drawImage(sprite,x,y);
     return Boolean(sprite);

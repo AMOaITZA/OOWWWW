@@ -20,6 +20,8 @@ export function chooseHairColor(outfits,who,color){
   outfits.itza.hair=color;return true;
 }
 function profileRuns(profile,frame,row){
+  if(profile==='walk-hombros'||profile==='walk-adidas')profile='walk-principal';
+  if(profile==='seat-hombros'||profile==='seat-adidas')profile='seat-principal';
   if(profile.startsWith('walk-'))return HAIR_REGIONS[profile]?.[row]??[];
   if(profile.startsWith('seat-'))return HAIR_REGIONS[profile]??[];
   return WEDDING_HAIR_REGIONS[profile]?.[frame]?.runs??[];

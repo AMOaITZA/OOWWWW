@@ -1,3 +1,4 @@
+import {silhouetteLook} from './wardrobe.js';
 import {hairMaskPixel} from './hair.js';
 
 // Measured on the first native 32×48 frame, in down / right / back order.
@@ -18,7 +19,7 @@ const shapes={
 };
 export function characterHeadPixel(who,look,direction,x,y){
   if(!Number.isInteger(x)||!Number.isInteger(y)||x<0||x>=32||y<0||y>=48)return false;
-  const shape=shapes[who]?.[look]?.[direction];
+  const shape=shapes[who]?.[silhouetteLook(look)]?.[direction];
   if(!shape)return false;
   return y<=shape.bottom||Boolean(shape.neck?.some(([row,left,right])=>y===row&&x>=left&&x<=right));
 }

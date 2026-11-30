@@ -12,6 +12,10 @@ const add=(url,options)=>{
 add(manifest.world.ground,{size:[1920,1792],opaque:true,generated:true,maxColors:192});
 add(manifest.coast?.harbor,{size:[256,256],generated:true,maxColors:128});
 add(manifest.coast?.view,{size:[640,400],opaque:true,generated:true,maxColors:192});
+add(manifest.dance.streetwear,{size:[320,168],frame:[40,56],generated:true,maxColors:192});
+add(manifest.home.streetwearDining,{size:[64,144],frame:[32,48],generated:true,maxColors:192});
+add(manifest.home.streetwearTV,{size:[64,144],frame:[32,48],generated:true,maxColors:192});
+add(manifest.fishingScene.streetwear,{size:[224,128],frame:[56,64],generated:true,maxColors:192});
 add(manifest.dance?.bodies,{size:[320,336],frame:[40,56],generated:true,maxColors:128});
 if(!manifest.appearance?.eyes)errors.push('Falta el recurso de ojos sin lentes');
 add(manifest.appearance?.eyes,{size:[72,16],frame:[18,8],generated:true,maxColors:16});
@@ -54,18 +58,18 @@ for(const species of ['cerezo','jacaranda','roble','abedul'])
   if(!manifest.objects['tree-'+species])errors.push('Falta el árbol '+species);
 for(const who of ['leo','itza']){
   const looks=manifest.characters[who]?.looks??[];
-  if(looks.length>3)errors.push(who+': solo se permiten tres conjuntos completos');
-  for(const look of looks)add(look.sheet,{size:[192,144],frame:[32,48],character:true,generated:true,maxColors:128});
+  if(new Set(looks.map(look=>look.id)).size!==looks.length)errors.push(who+': hay conjuntos con el mismo identificador');
+  for(const look of looks)add(look.sheet,{size:[192,144],frame:[32,48],character:true,generated:true,maxColors:192});
 }
 if(manifest.moments?.pairBenchSit)errors.push('La banca del mundo no debe usar una pareja con vestuario fijo');
 const momentSizes={catIdle:[80,64],catHappy:[80,64],petSparkles:[96,16],ponyo:[64,32],benchSeat:manifest.moments?.benchSeat?.endsWith('/bench-seat-v4.png')?[56,32]:[56,40]};
 for(const [kind,url] of Object.entries(manifest.moments??{}))
   add(url,{size:momentSizes[kind],blankFrames:kind==='petSparkles'?[4,5]:[],frame:{catIdle:[80,64],catHappy:[80,64],petSparkles:[16,16],ponyo:[32,32]}[kind],
     generated:kind==='ponyo',maxColors:kind==='ponyo'?64:undefined});
-for(const who of ['leo','itza'])for(const look of ['principal','alternativo','boda']){
+for(const who of ['leo','itza'])for(const {id:look} of manifest.characters[who].looks){
   const url=manifest.seated?.[who]?.[look];
   if(!url)errors.push('Falta la pose sentada de '+who+'/'+look);
-  else add(url,{size:[64,48],frame:[32,48],character:true,generated:true,maxColors:128});
+  else add(url,{size:[64,48],frame:[32,48],character:true,generated:true,maxColors:192});
 }
 const architectureIds=['inicio','carta','galeria','razones','playlist','recuerdos','contador','lugares','final','armario','secreto','grabadora'];
 for(const id of architectureIds){

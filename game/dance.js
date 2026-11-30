@@ -1,4 +1,4 @@
-import {getChoice,getSelectedLook} from './wardrobe.js';
+import {streetwearRow,getChoice,getSelectedLook} from './wardrobe.js';
 import {characterHeadPixel} from './character-head.js';
 import {hairMaskPixel} from './hair.js';
 
@@ -50,7 +50,8 @@ function dancePortrait(personalized,raw,who,look,direction){
 }
 function actorPose({who,bodyFrame,outfits,getCharacterImage,getRawImage,getDanceImage}){
   const look=getChoice(outfits,who),selected=getSelectedLook(outfits,who);
-  const source=getCharacterImage?.(selected?.sheet),body=getDanceImage?.(DANCE_BODY_URL);
+  const street=streetwearRow(who,look);
+  const source=getCharacterImage?.(selected?.sheet),body=getDanceImage?.(street>=0?'/assets/game/dance/streetwear.png':(DANCE_BODY_URL));
   if(!source||!body)return null;
   let byBody=poseCache.get(source);if(!byBody){byBody=new WeakMap();poseCache.set(source,byBody);}
   let variants=byBody.get(body);if(!variants){variants=new Map();byBody.set(body,variants);}
@@ -59,7 +60,7 @@ function actorPose({who,bodyFrame,outfits,getCharacterImage,getRawImage,getDance
   const ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=false;
   const personalized=pixelsOf(source),raw=pixelsOf(getRawImage?.(selected?.sheet)||source);
   const direction=headDirections[bodyFrame];
-  const row=(who==='itza'?3:0)+Math.max(0,looks.indexOf(look));
+  const row=street>=0?street:(who==='itza'?3:0)+Math.max(0,looks.indexOf(look));
   ctx.drawImage(body,bodyFrame*40,row*56,40,56,0,0,40,56);
   ctx.drawImage(dancePortrait(personalized,raw,who,look,direction),0,0);
   Object.assign(canvas.dataset,{danceCharacter:who,danceLook:look,dancePose:String(bodyFrame),

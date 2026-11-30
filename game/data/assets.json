@@ -189,7 +189,8 @@
   },
   "garden": {
     "garden": "/assets/game/garden/garden.png",
-    "flowers": "/assets/game/garden/flowers.png"
+    "flowers": "/assets/game/garden/flowers.png",
+    "exterior": "/assets/game/garden/exterior.png"
   },
   "boating": {
     "archipelago": "/assets/game/boating/archipelago.png",

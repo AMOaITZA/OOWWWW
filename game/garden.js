@@ -72,12 +72,15 @@ export function gardenViewport(cssWidth,cssHeight){
   return {width,height,scale,cssWidth:width*scale,cssHeight:height*scale};
 }
 export function drawGardenBeds(ctx,{x,y,getImage,state}){
-  const garden=normalizeGarden(state),image=getImage?.('/assets/game/garden/flowers.png');
-  for(let index=0;index<6;index++){
-    const px=Math.round(x+(index%3)*16),py=Math.round(y+Math.floor(index/3)*16);
-    ctx.fillStyle='#8C6749';ctx.fillRect(px,py+5,15,9);ctx.fillStyle='#C5A06D';ctx.fillRect(px,py+4,15,2);
-    ctx.fillStyle=garden.plots[index].watered?'#6A4B3E':'#8A5E40';ctx.fillRect(px+2,py+6,11,5);
-    const plot=garden.plots[index],flower=GARDEN_FLOWERS.find(({id})=>id===plot.flower),stage=gardenStage(plot);
-    if(image&&flower)ctx.drawImage(image,flower.frame*32,(stage-1)*32,32,32,px+1,py-2,13,13);
+  const beds=getImage?.('/assets/game/garden/exterior.png');
+  if(beds)ctx.drawImage(beds,x,y);
+  const flowers=getImage?.('/assets/game/garden/flowers.png');
+  if(!flowers)return;
+  for(const [i,plot] of (state?.plots??[]).entries()){
+    const flower=GARDEN_FLOWERS.find(species=>species.id===plot.flower);
+    if(!flower)continue;
+    const cx=x+20+i%3*27,cy=y+32+Math.floor(i/3)*15;
+    if(plot.watered){ctx.fillStyle='#674637';ctx.fillRect(cx-7,cy-1,15,2);}
+    for(const dx of [-4,4])ctx.drawImage(flowers,flower.frame*32,(gardenStage(plot)-1)*32,32,32,cx+dx-6,cy-11,13,13);
   }
 }

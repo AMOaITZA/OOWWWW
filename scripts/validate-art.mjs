@@ -34,6 +34,7 @@ add(manifest.home?.diningMats,{size:[67,19],opaque:true,maxColors:192});
 add(manifest.cooking?.actions,{size:[128,288],frame:[32,48],generated:true,maxColors:128});
 add(manifest.cooking?.foods,{size:[96,32],frame:[32,32],generated:true,maxColors:128});
 add(manifest.garden?.garden,{size:[640,400],opaque:true,generated:true,maxColors:192});
+add(manifest.garden?.exterior,{size:[96,58],generated:true,maxColors:128});
 add(manifest.garden?.flowers,{size:[192,128],frame:[32,32],generated:true,maxColors:128});
 add(manifest.boating?.archipelago,{size:[768,512],opaque:true,generated:true,maxColors:192});
 add(manifest.boating?.boats,{size:[384,128],generated:true,maxColors:128});

@@ -31,7 +31,7 @@ import {COAST_LAYOUT} from './coast-layout.js';
 import {createCoast} from './coast.js';
 import {createHarbor} from './harbor.js';
 import {createCamera} from './camera.js';
-import {GARDEN_SPOT,gardenAt,gardenObstacles} from './activity-spots.js';
+import {GARDEN_EXTERIOR,GARDEN_SPOT,gardenAt,gardenObstacles} from './activity-spots.js';
 import {drawGardenBeds} from './garden.js';
 
 const $=id=>document.getElementById(id);
@@ -267,7 +267,7 @@ function draw(){
   coast.drawScenery(ctx,ambientFrame);
   const scenery=objects.concat(moments.scenery(),ponyo.scenery(),discoveries.scenery(),travelScenery(assetImage),{
     z:FISHING_SPOT.arrival[1]*TILE-2,draw:drawFishingSign});
-  scenery.push({z:52*TILE,draw:ctx=>drawGardenBeds(ctx,{x:44*TILE-32,y:51*TILE-22,getImage:assetImage,state:save.garden})});
+  scenery.push({z:GARDEN_EXTERIOR.y+GARDEN_EXTERIOR.height-3,draw:ctx=>drawGardenBeds(ctx,{...GARDEN_EXTERIOR,getImage:assetImage,state:save.garden})});
   if(!moments.shouldHidePair())scenery.push({z:pair.y*TILE,draw:ctx=>drawPair(ctx,moments.renderPair(),url=>outfitImage(url,save.outfits),save.outfits)});
   scenery.sort((a,b)=>a.z-b.z);
   for(const item of scenery)item.draw(ctx); // objetos independientes, clasificados por profundidad

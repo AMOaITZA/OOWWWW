@@ -26,3 +26,5 @@
    lower strip sits completely behind the anchored HUD. */
 @media(max-width:700px) and (min-height:521px){.cooking-scene{top:-80px;bottom:auto}}
 @media(max-height:520px){.cooking-scene{top:-45px;bottom:auto}}
+
+.cooking-backdrop{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}

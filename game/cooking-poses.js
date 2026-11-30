@@ -1,45 +1,36 @@
-import {getChoice,getSelectedLook} from './wardrobe.js';
-import {splitCharacterHeadPixels} from './character-head.js';
+import {getSelectedLook} from './wardrobe.js';
 
-const ACTIONS='/assets/game/cooking/actions.png';
-const looks=['principal','alternativo','boda'];
-const elbows=[14,14,16,18,18,17],palms=[23,24,25,26,26,26];
-const gripHeights=[33,30,34,32];
-const pixelCache=new WeakMap(),actorCache=new WeakMap();
-
-function nativePixels(image){
-  if(pixelCache.has(image))return pixelCache.get(image);
-  const canvas=document.createElement('canvas');
-  canvas.width=image.naturalWidth||image.width;canvas.height=image.naturalHeight||image.height;
-  const ctx=canvas.getContext('2d',{willReadFrequently:true});
-  ctx.drawImage(image,0,0);
-  const pixels=ctx.getImageData(0,0,canvas.width,canvas.height);
-  pixelCache.set(image,pixels);return pixels;
-}
+const actors=new WeakMap();
+const skin=(r,g,b)=>(r===199&&g===135&&b===104)||(r===146&&g===103&&b===89)||(r===211&&g===178&&b===160);
 
 export function cookingPose(phase,clock,reduced,busy){
   if(phase==='served')return 3;
   if(phase==='stir'||phase==='cook')return reduced?1:1+Math.floor(clock*3)%2;
   return phase==='prepare'&&busy?1:0;
 }
-
 export function kitchenActor(who,pose,outfits,api){
-  const look=getChoice(outfits,who),url=getSelectedLook(outfits,who)?.sheet;
-  const source=api.getCharacterImage?.(url)??api.assetImage?.(url),atlas=api.assetImage?.(ACTIONS);
-  if(!source||!atlas)return null;
-  let variants=actorCache.get(source);
-  if(!variants){variants=new Map();actorCache.set(source,variants);}
-  const key=who+':'+look+':'+pose;
-  if(variants.has(key))return variants.get(key);
-  const row=(who==='itza'?3:0)+looks.indexOf(look);
+  const url=getSelectedLook(outfits,who)?.sheet;
+  const source=api.getCharacterImage?.(url)??api.assetImage?.(url);
+  if(!source)return null;
+  let frames=actors.get(source);
+  if(!frames){frames=new Map();actors.set(source,frames);}
+  const key=who+pose;if(frames.has(key))return frames.get(key);
   const canvas=document.createElement('canvas');canvas.width=32;canvas.height=48;
-  const ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=false;
-  const {head,hair}=splitCharacterHeadPixels(nativePixels(source),nativePixels(api.assetImage?.(url)??source),
-    {who,look,direction:1,width:32,height:48,offsetX:0,offsetY:0});
-  ctx.putImageData(new ImageData(hair,32,48),0,0);
-  ctx.drawImage(atlas,pose*32,row*48,32,48,0,0,32,48);
-  const face=document.createElement('canvas');face.width=32;face.height=48;
-  face.getContext('2d').putImageData(new ImageData(head,32,48),0,0);ctx.drawImage(face,0,0);
-  const actor={canvas,elbow:elbows[row],gripX:palms[row],gripY:gripHeights[pose]};
-  variants.set(key,actor);return actor;
+  const ctx=canvas.getContext('2d',{willReadFrequently:true});
+  ctx.drawImage(source,0,0,32,48,0,0,32,48);
+  const pixels=ctx.getImageData(0,0,32,48);
+  const right=who==='leo',dir=right?1:-1,palms=[];
+  for(let y=31;y<39;y++)for(let x=right?19:4;x<=(right?28:12);x++){
+    const i=(32*y+x)*4;
+    if(pixels.data[i+3]&&skin(...pixels.data.subarray(i,i+3)))palms.push([x,y]);
+  }
+  const center=axis=>Math.round(palms.reduce((sum,p)=>sum+p[axis],0)/palms.length);
+  const wristX=palms.length?center(0):right?22:9,wristY=palms.length?center(1):35;
+  const reach=pose===1?3:pose===2?2:1;
+  const gripX=wristX+dir*reach,gripY=wristY+(pose===1?-1:0);
+  // Draw a short bent wrist around the hand in the original front-facing outfit.
+  ctx.fillStyle='#49312c';ctx.fillRect(Math.min(wristX,gripX)-1,gripY-1,reach+3,4);
+  ctx.fillStyle='#926759';ctx.fillRect(Math.min(wristX,gripX),gripY,reach+1,3);
+  ctx.fillStyle='#c78768';ctx.fillRect(Math.min(wristX,gripX),gripY,reach+1,2);
+  const actor={canvas,wristX,wristY,gripX,gripY};frames.set(key,actor);return actor;
 }

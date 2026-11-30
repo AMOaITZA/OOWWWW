@@ -13,7 +13,8 @@ export function mount(root,_data,api){
   const preference=window.matchMedia('(prefers-reduced-motion: reduce)');
   const shell=node('section','cooking-room');shell.setAttribute('aria-label','Cocinar juntos');
   const stage=node('div','cooking-stage'),canvas=node('canvas','cooking-scene');canvas.width=640;canvas.height=400;canvas.setAttribute('role','img');
-  stage.append(canvas);
+  const backdrop=node('canvas','cooking-backdrop');backdrop.setAttribute('aria-hidden','true');
+  stage.append(backdrop,canvas);
   const heading=node('div','cooking-heading');heading.append(node('span','','NUESTRA COCINA'),node('h3','','Hecho entre los dos'));
   const cookbook=node('details','cooking-book');const summary=node('summary','','Recetario');cookbook.append(summary);
   const recipes=node('div','cooking-recipes');const recipeButtons=new Map();
@@ -43,15 +44,29 @@ export function mount(root,_data,api){
     const position=parseFloat(getComputedStyle(canvas).objectPosition.split(' ')[1])/100;
     const worktopBottom=box.top+worktopOffset+(box.height-400*scale)*position+267*scale;
     const offset=Math.max(0,Math.ceil(worktopBottom-hud.top+16));
-    if(offset===worktopOffset)return;
-    worktopOffset=offset;canvas.style.transform=`translateY(-${offset}px)`;
+    if(offset!==worktopOffset){worktopOffset=offset;canvas.style.transform=`translateY(-${offset}px)`;}
+    fillBackdrop();
   }
   // Replies can wrap onto extra lines after serving, including on a small
   // phone. Measure the real HUD so the shared plates stay above its edge.
   const framing=new ResizeObserver(fitWorktop);framing.observe(stage);framing.observe(controls);
   let image=null;
-  if(!api.assetImage?.(BACKGROUND)){image=new Image();image.src=BACKGROUND;image.onload=()=>alive&&draw();}
+  if(!api.assetImage?.(BACKGROUND)){image=new Image();image.src=BACKGROUND;image.onload=()=>{if(alive){draw();fillBackdrop();}};}
   const background=()=>api.assetImage?.(BACKGROUND)||(image?.complete&&image.naturalWidth?image:null);
+  // Continue the same room below the framing window when a tall HUD raises it.
+  function fillBackdrop(){
+    const bg=background();if(!bg)return;
+    const bounds=stage.getBoundingClientRect(),box=canvas.getBoundingClientRect();
+    if(!bounds.width||!box.width)return;
+    const scale=Math.max(box.width/640,box.height/400),position=parseFloat(getComputedStyle(canvas).objectPosition.split(' ')[1])/100;
+    const top=(box.top-bounds.top+(box.height-400*scale)*position)/scale;
+    backdrop.width=Math.ceil(bounds.width/scale);backdrop.height=Math.ceil(bounds.height/scale);
+    const back=backdrop.getContext('2d');back.imageSmoothingEnabled=false;
+    const left=Math.round((backdrop.width-640)/2),end=Math.round(top)+400;
+    back.drawImage(bg,left,Math.round(top));
+    for(let y=end;y<backdrop.height;y+=16)for(let x=0;x<backdrop.width;x+=64)
+      back.drawImage(bg,112,226,64,16,x,y,64,16);
+  }
   function save(){api.save.cooking=state;api.onProgressChange?.();}
   function select(id){const restoreFocus=shell.contains(document.activeElement);state=chooseRecipe(state,id);actionAt=clock;cookbook.open=false;reply.textContent='Leo: tú y yo hacemos buen equipo.';api.onLeoSay?.('Tú y yo hacemos buen equipo.');save();render();draw();if(restoreFocus)actions.querySelector('button')?.focus({preventScroll:true});}
   function perform(kind,id){
@@ -88,21 +103,17 @@ export function mount(root,_data,api){
   }
   function rect(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(Math.round(x),Math.round(y),w,h);}
   function heart(x,y){rect(x+1,y,2,1,'#D58589');rect(x+4,y,2,1,'#D58589');rect(x,y+1,7,2,'#D58589');rect(x+1,y+3,5,1,'#D58589');rect(x+2,y+4,3,1,'#D58589');rect(x+3,y+5,1,1,'#D58589');}
-  // Both chefs use the side-on sleeve, elbow and hand of their selected outfit.
-  // Only the forearms reach over the far edge of the counter.
-  function chef(actor,x,y,mirror,forearm=false){
+  function chef(actor,x,handOnly=false){
     if(!actor)return;
-    ctx.save();ctx.translate(x+(mirror?32:0),y);if(mirror)ctx.scale(-1,1);
-    if(forearm){
-      const left=actor.elbow;
-      ctx.drawImage(actor.canvas,left,28,32-left,10,left,28,32-left,10);
-    }else ctx.drawImage(actor.canvas,0,0);
-    ctx.restore();
+    const y=242-actor.wristY*2;
+    if(!handOnly){ctx.drawImage(actor.canvas,x,y,64,96);return;}
+    const left=Math.min(actor.wristX,actor.gripX)-1,top=Math.min(actor.wristY,actor.gripY)-1;
+    const width=Math.abs(actor.gripX-actor.wristX)+3;
+    ctx.drawImage(actor.canvas,left,top,width,5,x+left*2,y+top*2,width*2,10);
   }
-  function utensil(actor,x,y,mirror,knife){
+  function utensil(actor,x,direction,knife){
     if(!actor)return;
-    const handX=x+(mirror?31-actor.gripX:actor.gripX),handY=y+actor.gripY;
-    const direction=mirror?-1:1;
+    const handX=x+actor.gripX*2,handY=242+(actor.gripY-actor.wristY)*2;
     for(let i=1;i<=6;i++){
       const px=handX+direction*Math.round(i/2),py=handY+i;
       rect(px,py,2,2,'#785035');rect(px,py,1,1,'#C6935D');
@@ -140,7 +151,7 @@ export function mount(root,_data,api){
     const phase=cookingStage(state),recipe=recipeById(state.recipe),active=!preference.matches&&clock-actionAt<.65;
     const pose=cookingPose(phase,clock,preference.matches,active),outfits=api.getOutfits?.()??api.save.outfits??{};
     const leo=kitchenActor('leo',pose,outfits,api),itza=kitchenActor('itza',pose,outfits,api);
-    chef(leo,270,209,false);chef(itza,328,209,true);
+    chef(leo,244);chef(itza,320);
     if(bg)ctx.drawImage(bg,160,242,320,145,160,242,320,145);
     if(phase==='served'){
       const food=api.assetImage?.('/assets/game/cooking/foods.png');
@@ -149,8 +160,8 @@ export function mount(root,_data,api){
     }else{
       worktop(recipe,phase);
       if(phase!=='choose'){
-        utensil(leo,270,209,false,phase==='prepare');utensil(itza,328,209,true,false);
-        chef(leo,270,209,false,true);chef(itza,328,209,true,true);
+        utensil(leo,244,1,phase==='prepare');utensil(itza,320,-1,false);
+        chef(leo,244,true);chef(itza,320,true);
       }
     }
     canvas.dataset.cookingAnimation=active?'working':phase==='served'?'shared':'idle';

@@ -6,6 +6,7 @@ import {ISLAND_NOTES,SHORE_PATHS,shorePoint,nearestShoreDistance,hasIslandMemori
 import './barca.css';
 
 const BACKGROUND='/assets/game/boating/archipelago.png',BOATS='/assets/game/boating/boats.png';
+const BOAT_SCALE=0.75;
 const vectors={ArrowUp:[0,-1],w:[0,-1],ArrowDown:[0,1],s:[0,1],ArrowLeft:[-1,0],a:[-1,0],ArrowRight:[1,0],d:[1,0]};
 const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
 
@@ -185,32 +186,32 @@ export function mount(root,_data,api){
   if(seated){ctx.drawImage(seated,0,0,32,48,x,y,32,48);return;}
   const source=api.getCharacterImage?.(getSelectedLook(choices,who)?.sheet);if(source)ctx.drawImage(source,0,0,32,38,x,y,32,38);
  }
+ function drawHull(atlas,column,top=0){
+  if(!atlas)return;
+  ctx.save();
+  if(heading==='left')ctx.scale(-1,1);
+  ctx.drawImage(atlas,column*128,top,128,128-top,-64,top-64,128,128-top);
+  ctx.restore();
+ }
  function drawBoat(){
   const bob=preference.matches?0:Math.round(Math.sin(clock*2)*1),x=Math.round(boat.x),y=Math.round(boat.y)+bob;
   const horizontal=heading==='left'||heading==='right',column=horizontal?2:heading==='down'?1:0,atlas=api.assetImage?.(BOATS);
   // Oars rotate around their pins; their blades enter the water behind the hull.
   const swing=!shore&&moving&&!preference.matches?Math.sin(clock*5)*.45:.15;
-  ctx.save();ctx.translate(x,y);
+  ctx.save();ctx.translate(x,y);ctx.scale(BOAT_SCALE,BOAT_SCALE);
   ctx.fillStyle='#153F4055';ctx.beginPath();ctx.ellipse(0,17,horizontal?54:33,horizontal?25:48,0,0,Math.PI*2);ctx.fill();
   for(const side of [-1,1]){
    ctx.save();ctx.translate(side*(horizontal?20:29),4);ctx.rotate(side*(.6+swing));
    ctx.fillStyle='#68462D';ctx.fillRect(side<0?-44:0,-2,44,4);ctx.fillStyle='#C58B4F';ctx.fillRect(side<0?-43:1,-1,42,2);
    ctx.fillStyle='#8D5D36';ctx.fillRect(side<0?-48:37,-4,12,8);ctx.fillStyle='#D4A562';ctx.fillRect(side<0?-47:38,-3,10,5);ctx.restore();
   }
-  ctx.restore();
-  if(atlas){
-   ctx.save();if(heading==='left'){ctx.translate(x+64,y-64);ctx.scale(-1,1);ctx.drawImage(atlas,column*128,0,128,128,0,0,128,128);}
-   else ctx.drawImage(atlas,column*128,0,128,128,x-64,y-64,128,128);ctx.restore();
-  }
+  drawHull(atlas,column);
   // Full seated bodies preserve faces and wardrobe. Two real benches support
   // their poses, while the near hull naturally covers the lower seat edge.
-  if(!shore){actor('leo',x-31,y-37);actor('itza',x+1,y-37);}
-  if(atlas){
-   const cut=horizontal?82:100;
-   ctx.save();if(heading==='left'){ctx.translate(x+64,y-64+cut);ctx.scale(-1,1);ctx.drawImage(atlas,column*128,cut,128,128-cut,0,0,128,128-cut);}
-   else ctx.drawImage(atlas,column*128,cut,128,128-cut,x-64,y-64+cut,128,128-cut);ctx.restore();
-  }
-  if(!shore&&moving&&!preference.matches){ctx.fillStyle='#DAEBD088';for(let i=0;i<3;i++)ctx.fillRect(x-18-i*3,y+48+i*5,36+i*6,1);}
+  if(!shore){actor('leo',-31,-37);actor('itza',1,-37);}
+  drawHull(atlas,column,horizontal?82:100);
+  if(!shore&&moving&&!preference.matches){ctx.fillStyle='#DAEBD088';for(let i=0;i<3;i++)ctx.fillRect(-18-i*3,48+i*5,36+i*6,1);}
+  ctx.restore();
  }
  function draw(){
   if(!alive)return;ctx.imageSmoothingEnabled=false;

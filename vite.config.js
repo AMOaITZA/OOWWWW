@@ -1,11 +1,11 @@
 import { defineConfig } from 'vite';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { cpSync, existsSync, mkdirSync } from 'node:fs';
+import { cpSync } from 'node:fs';
 
 const root = dirname(fileURLToPath(import.meta.url));
 
-// Los assets tradicionales y los del juego se usan en rutas JSON y JS clásicos:
+// El juego usa rutas de imágenes y audio desde JSON y JavaScript:
 // Vite no los reconoce necesariamente como imports, por eso se copian íntegros.
 function preserveStaticAssets() {
   return {
@@ -13,13 +13,7 @@ function preserveStaticAssets() {
     apply: 'build',
     closeBundle() {
       const output = resolve(root, 'dist');
-      for (const folder of ['assets', 'js']) {
-        const src = resolve(root, folder);
-        if (!existsSync(src)) continue;
-        const dest = resolve(output, folder);
-        mkdirSync(dest, { recursive: true });
-        cpSync(src, dest, { recursive: true, force: true });
-      }
+      cpSync(resolve(root, 'assets'), resolve(output, 'assets'), { recursive: true });
     },
   };
 }
@@ -29,7 +23,7 @@ export default defineConfig({
   build: {
     rollupOptions: {
       input: {
-        classic: resolve(root, 'index.html'),
+        home: resolve(root, 'index.html'),
         game: resolve(root, 'game.html'),
       },
     },

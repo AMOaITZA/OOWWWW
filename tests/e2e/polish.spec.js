@@ -105,10 +105,11 @@ test('range controls do not send movement keys to the world',async({page})=>{
   expect(JSON.parse(after).position).toEqual(JSON.parse(original).position);
 });
 
-test('classic page remains available with its original sections',async({page})=>{
+test('the homepage opens the game directly',async({page})=>{
   await page.goto('/');
-  for(const id of ['hero','carta','galeria','razones','playlist','detalles','contador','lugares','final'])
-    await expect(page.locator('#'+id)).toHaveCount(1);
+  await page.locator('#start-game').click();
+  await expect(page.locator('#world')).toBeVisible();
+  await expect(page.getByRole('link',{name:/modo clásico/i})).toHaveCount(0);
 });
 
 test('reduced motion keeps wedding artwork still and navigation usable',async({page})=>{

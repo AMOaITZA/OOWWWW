@@ -1,6 +1,6 @@
 # OOWWWW — juego RPG (beta)
 
-El sitio clásico permanece en `/` y el videojuego en `/game.html`.
+La portada `/` abre el videojuego en `/game.html`.
 El desarrollo está en la rama `feat/game-phase-0`, asociada al Pull Request
 n.º 1. No se fusiona con `main` sin aprobación explícita.
 
@@ -138,7 +138,7 @@ sin interacción del visitante.
   al entrar al mundo.
 - Press Start 2P, Silkscreen (400/700) y VT323 se sirven localmente desde
   `assets/game/fonts/`, con sus licencias SIL OFL. El juego ya no depende de
-  Google Fonts para mostrar su tipografía. El modo clásico conserva su código.
+  Google Fonts para mostrar su tipografía.
 
 Consulta la [guía visual](../docs/ART-DIRECTION.md), el
 [inventario y prompts](../docs/ART-INVENTORY.md) y el
@@ -149,7 +149,7 @@ Consulta la [guía visual](../docs/ART-DIRECTION.md), el
 
 Se crearon e integraron siete PNG: dos hojas de segundos conjuntos, pareja
 sentada cotidiana, pareja sentada de boda, castillo completo, arco floral y
-fondo cinematográfico. Los originales y el sitio clásico siguen presentes.
+fondo cinematográfico. Los recursos originales se conservan.
 Los personajes V3 traen la iluminación integrada en su arte. La paleta de piel
 de referencia se mantiene y se comprueba en las caras de los fotogramas reales.
 

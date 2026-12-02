@@ -1,19 +1,19 @@
+import {createHash} from 'node:crypto';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const content=JSON.parse(read('game/data/content.json'));
-const html=read('index.html'),letterSrc=read('js/transitions.js'),tvSrc=read('js/TV-CAROUSEL.js');
+const letterSrc=read('js/transitions.js'),tvSrc=read('js/TV-CAROUSEL.js');
 test('letter is literally unchanged',()=>{const original=letterSrc.match(/const LETTER_TEXT = `([\s\S]*?)`;/)?.[1];assert.equal(content.carta.text,original);assert.equal(original.length,1918);});
 test('104 reasons preserve original spelling and order',()=>{
-  const h=html.slice(html.indexOf('id="reasonsGrid"'),html.indexOf('</section>',html.indexOf('id="razones"')));
-  const original=[...h.matchAll(/<div class="r-chip">[\s\S]*?<p>([\s\S]*?)<\/p><\/div>/g)].map(x=>x[1]);
-  assert.equal(original.length,104);assert.deepEqual(content.razones.items,original);
+  assert.equal(content.razones.items.length,104);
+  assert.equal(digest(content.razones.items),'828011a4fb0a5e4be61fc83e6efdffa869f349a5119cfc6b524a3ef3ae31f508');
 });
+function digest(items){return createHash('sha256').update(JSON.stringify(items)).digest('hex');}
 test('gallery keeps all eight exact captions and file paths',()=>{
-  const h=html.slice(html.indexOf('id="masonryGrid"'),html.indexOf('id="lightbox"'));
-  const original=[...h.matchAll(/data-full="([^"]+)" data-caption="([^"]+)"/g)].map(x=>({src:'/'+x[1],caption:x[2]}));
-  assert.equal(original.length,8);assert.deepEqual(content.galeria.photos,original);
+  assert.equal(content.galeria.photos.length,8);
+  assert.equal(digest(content.galeria.photos),'f18f7b46dddfd959f36d38de9af1a7a7764e35764471ab0ef0251ccf06c592de');
 });
 test('television keeps all twenty-one memories and GIF addresses',()=>{
   const src=tvSrc.slice(tvSrc.indexOf('const MEMORIES = ['),tvSrc.indexOf('];',tvSrc.indexOf('const MEMORIES = ['))+2);
@@ -21,6 +21,6 @@ test('television keeps all twenty-one memories and GIF addresses',()=>{
   assert.equal(original.length,21);assert.deepEqual(content.recuerdos.memories,original);
 });
 test('playlist source and counter start stay unchanged',()=>{
-  assert.match(html,new RegExp(content.playlist.embed.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')));
+  assert.equal(new URL(content.playlist.embed).pathname,'/embed/playlist/0W09mSxBLSwyHqd6LJIu2y');
   assert.equal(content.contador.since,'2025-04-03T00:00:00');
 });

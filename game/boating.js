@@ -1,9 +1,9 @@
 export const BOATING_SIZE=Object.freeze({width:768,height:512});
-export const BOAT_START=Object.freeze({x:384,y:316});
+export const BOAT_START=Object.freeze({x:381,y:351});
 export const BOAT_ISLANDS=Object.freeze([
-  {id:'cerezo',label:'Isla del cerezo',short:'Cerezo',arrival:{x:275,y:237},gift:'Una cajita de cartas',message:'Si un día no encuentras las palabras, aquí te dejo las mías: te elegiría en todos los mundos.'},
-  {id:'estrellas',label:'Isla de las estrellas',short:'Estrellas',arrival:{x:465,y:215},gift:'Una estrella para tu bolsillo',message:'De todos los cielos que podría mirar, mis estrellas favoritas siguen siendo tus ojos.'},
-  {id:'jardin',label:'Isla del jardín',short:'Jardín',arrival:{x:460,y:338},gift:'Una flor que nunca se marchita',message:'Para que siempre lleves contigo un pedacito de este lugar. Gracias por hacer de cualquier sitio nuestro hogar.'}
+  {id:'cerezo',label:'Isla del cerezo',short:'Cerezo',arrival:{x:255,y:218},gift:'Una cajita de cartas',message:'Si un día no encuentras las palabras, aquí te dejo las mías: te elegiría en todos los mundos.'},
+  {id:'estrellas',label:'Isla de las estrellas',short:'Estrellas',arrival:{x:486,y:185},gift:'Una estrella para tu bolsillo',message:'De todos los cielos que podría mirar, mis estrellas favoritas siguen siendo tus ojos.'},
+  {id:'jardin',label:'Isla del jardín',short:'Jardín',arrival:{x:465,y:330},gift:'Una flor que nunca se marchita',message:'Para que siempre lleves contigo un pedacito de este lugar. Gracias por hacer de cualquier sitio nuestro hogar.'}
 ]);
 const count=value=>Number.isInteger(value)&&value>=0?Math.min(999999,value):0;
 export function normalizeBoating(saved){
@@ -24,8 +24,8 @@ export function openBoatGift(saved,id,position){
 // Docks remain outside these land silhouettes so the boat never crosses land.
 export function boatWater(x,y){
  if(!Number.isFinite(x)||!Number.isFinite(y)||x<35||x>733||y<66||y>414)return false;
- if(x>326&&x<436&&y>346)return false;
- return ![[154,157,130,101],[592,139,134,101],[602,297,136,104]].some(([cx,cy,rx,ry])=>((x-cx)/rx)**2+((y-cy)/ry)**2<1);
+ if(x>334&&x<422&&y>352)return false;
+ return ![[154,157,120,91],[592,139,118,91],[602,297,136,104]].some(([cx,cy,rx,ry])=>((x-cx)/rx)**2+((y-cy)/ry)**2<1);
 }
 export function nearestBoatWater(x,y){
  const px=Number.isFinite(x)?x:BOAT_START.x,py=Number.isFinite(y)?y:BOAT_START.y;

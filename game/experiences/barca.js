@@ -6,7 +6,8 @@ import {ISLAND_NOTES,SHORE_PATHS,shorePoint,nearestShoreDistance,hasIslandMemori
 import './barca.css';
 
 const BACKGROUND='/assets/game/boating/archipelago.png',BOATS='/assets/game/boating/boats.png';
-const BOAT_SCALE=0.75;
+// A 36 px frame gives the hull an 18 px beam beside the 40 px village pier.
+const BOAT_SCALE=36/128;
 const vectors={ArrowUp:[0,-1],w:[0,-1],ArrowDown:[0,1],s:[0,1],ArrowLeft:[-1,0],a:[-1,0],ArrowRight:[1,0],d:[1,0]};
 const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
 

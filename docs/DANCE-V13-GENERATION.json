@@ -40,7 +40,7 @@
     "exec-0de569b2-ccdd-419d-9b95-0b903ab6157e.png"
   ],
   "note": "Original generated modular dance bodies, refined twice with image_gen so hands rise around the full-size head area. Green studio placeholder heads are removed during technical pixel-grid packing. Neck anchors, skin palette matching, binary alpha and shared 128-color palette preserve the drawn limb poses. Personalized heads, hair and eyewear are supplied by the normal renderer.",
-  "sha256": "2d372aeb5406c54360ecd88bbce157e1aa7a6608d2d3ede7c177277935510583",
+  "sha256": "b4b8b405bed4fafc1c5438b706b49282fa9c595286621c81b5ec3e2490ed3218",
   "regions": [
     {
       "row": 0,
@@ -954,5 +954,6 @@
         "scale": 0.296
       }
     }
-  ]
+  ],
+  "dailyOutfits": "La ropa de diario de Itza se ajustó a las proporciones del segundo conjunto."
 }

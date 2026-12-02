@@ -15,7 +15,7 @@ const frontal=[
   ['leo','principal',[[10,19],[21,19]],[17,21]],
   ['leo','alternativo',[[9,18],[21,18]],[16,22]],
   ['leo','boda',[[10,18],[21,18]],[17,21]],
-  ['itza','principal',[[10,18],[20,18]],[16,21]],
+  ['itza','principal',[[10,18],[20,18]],[16,22]],
   ['itza','alternativo',[[10,18],[20,18]],[16,22]],
   ['itza','boda',[[9,18],[19,18]],[15,21]]
 ];
@@ -28,7 +28,7 @@ test('both native eyes have matching pupils instead of a remaining lens fragment
       const hair=who==='itza'?recolorHairPixels(source,'walk-'+look,color):source.data;
       const result=removeGlassesPixels({...source,data:hair},'walk-'+look,[who],patches);
       for(let frame=0;frame<6;frame++)for(const [x,y] of eyes){
-        const offset=who==='itza'&&look==='alternativo'&&frame>=2?-1:0;
+        const offset=who==='itza'&&look!=='boda'&&frame>=2?-1:0;
         // The bottom of the open pupil is dark on both sides; a blink is a
         // deliberate two-pixel lid on its own row, never a mismatched eye.
         const eyeY=y+offset+(frame===1?0:2);
@@ -45,7 +45,7 @@ test('the central old bridge is cleared to a single centered nose shadow',()=>{
       `assets/game/characters/${who}/look-0${look==='principal'?1:2}.png`);
     const result=removeGlassesPixels(source,'walk-'+look,[who],patches);
     for(let frame=0;frame<6;frame++){
-      const y=nose[1]+(who==='itza'&&look==='alternativo'&&frame>=2?-1:0);
+      const y=nose[1]+(who==='itza'&&look!=='boda'&&frame>=2?-1:0);
       assert.deepEqual(pixel(result,source.width,frame,nose[0],y),[146,103,89]);
       // Adjacent pixels are skin rather than a second rim/dotted nose column.
       for(const dx of [-1,1])assert.deepEqual(pixel(result,source.width,frame,nose[0]+dx,y),[199,135,104]);

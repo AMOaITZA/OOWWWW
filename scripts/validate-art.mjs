@@ -12,10 +12,10 @@ const add=(url,options)=>{
 add(manifest.world.ground,{size:[1920,1792],opaque:true,generated:true,maxColors:192});
 add(manifest.coast?.harbor,{size:[256,256],generated:true,maxColors:128});
 add(manifest.coast?.view,{size:[640,400],opaque:true,generated:true,maxColors:192});
-add(manifest.dance.streetwear,{size:[320,168],frame:[40,56],generated:true,maxColors:192});
-add(manifest.home.streetwearDining,{size:[64,144],frame:[32,48],generated:true,maxColors:192});
-add(manifest.home.streetwearTV,{size:[64,144],frame:[32,48],generated:true,maxColors:192});
-add(manifest.fishingScene.streetwear,{size:[224,128],frame:[56,64],generated:true,maxColors:192});
+add(manifest.dance.streetwear,{size:[320,112],frame:[40,56],generated:true,maxColors:192});
+add(manifest.home.streetwearDining,{size:[64,96],frame:[32,48],generated:true,maxColors:192});
+add(manifest.home.streetwearTV,{size:[64,96],frame:[32,48],generated:true,maxColors:192});
+add(manifest.fishingScene.streetwear,{size:[224,64],frame:[56,64],generated:true,maxColors:192});
 add(manifest.dance?.bodies,{size:[320,336],frame:[40,56],generated:true,maxColors:128});
 if(!manifest.appearance?.eyes)errors.push('Falta el recurso de ojos sin lentes');
 add(manifest.appearance?.eyes,{size:[72,16],frame:[18,8],generated:true,maxColors:16});

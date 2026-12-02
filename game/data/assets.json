@@ -96,11 +96,6 @@
           "id": "hombros",
           "name": "Top negro de hombros descubiertos",
           "sheet": "/assets/game/characters/itza/hombros.png"
-        },
-        {
-          "id": "adidas",
-          "name": "Chamarra Adidas morada",
-          "sheet": "/assets/game/characters/itza/adidas.png"
         }
       ]
     }
@@ -160,8 +155,7 @@
       "principal": "/assets/game/moments/seated/itza-principal.png",
       "alternativo": "/assets/game/moments/seated/itza-alternativo.png",
       "boda": "/assets/game/moments/seated/itza-boda.png",
-      "hombros": "/assets/game/moments/seated/itza-hombros.png",
-      "adidas": "/assets/game/moments/seated/itza-adidas.png"
+      "hombros": "/assets/game/moments/seated/itza-hombros.png"
     }
   },
   "appearance": {

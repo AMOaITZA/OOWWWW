@@ -12,14 +12,13 @@ const shapes={
     boda:[{bottom:26,neck:[[27,15,17]]},{bottom:25,neck:[[26,17,19]]},{bottom:25}]
   },
   itza:{
-    principal:[{bottom:25,neck:[[26,14,17],[27,14,17]]},{bottom:24},{bottom:24}],
     alternativo:[{bottom:26,neck:[[27,14,17]]},{bottom:25,neck:[[26,20,22],[27,20,22]]},{bottom:26}],
     boda:[{bottom:26,neck:[[27,11,15]]},{bottom:25,neck:[[26,18,20],[27,19,21]]},{bottom:25}]
   }
 };
 export function characterHeadPixel(who,look,direction,x,y){
   if(!Number.isInteger(x)||!Number.isInteger(y)||x<0||x>=32||y<0||y>=48)return false;
-  const shape=shapes[who]?.[silhouetteLook(look)]?.[direction];
+  const shape=shapes[who]?.[silhouetteLook(who,look)]?.[direction];
   if(!shape)return false;
   return y<=shape.bottom||Boolean(shape.neck?.some(([row,left,right])=>y===row&&x>=left&&x<=right));
 }

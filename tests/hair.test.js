@@ -68,7 +68,7 @@ test('the side locks beside the cheek and shoulder recolor in every walking fram
   // These coordinates are traced on the source sprites, including the exact
   // formerly black strips in the user's alternate and wedding side views.
   const locks=[
-    ['walk-principal',walking[0][1],[[17,18],[17,24],[17,29]]],
+    ['walk-principal',walking[0][1],[[18,14],[17,19],[17,22],[18,27]]],
     ['walk-alternativo',walking[1][1],[[18,14],[17,19],[17,22],[18,27]]],
     ['walk-boda',walking[2][1],[[17,20],[18,23],[18,25]]]
   ];
@@ -151,11 +151,7 @@ test('front glasses and central leather/hoodie clothing remain byte-identical',(
         // hair lock, not the gown. Keep the protected gown/neck rectangle
         // through x18; its formerly black lock is tested separately below.
         unchangedRect(original,result,32,frame,0,12,28,profile==='walk-boda'?18:profile==='walk-principal'||profile.startsWith('seat-')?21:22,33,profile+' central outfit');
-        if(profile==='walk-principal'){
-          unchangedRect(original,result,32,frame,1,18,27,22,37,profile+' side jacket');
-          unchangedRect(original,result,32,frame,1,17,34,22,37,profile+' lower side jacket');
-        }
-        if(profile==='walk-alternativo'){
+        if(profile==='walk-principal'||profile==='walk-alternativo'){
           unchangedRect(original,result,32,frame,1,20,27,22,37,profile+' side jacket');
           unchangedRect(original,result,32,frame,1,17,30,22,37,profile+' lower side jacket');
           unchangedRect(original,result,32,frame,1,13,27,16,34,profile+' rear hoodie');
@@ -164,14 +160,18 @@ test('front glasses and central leather/hoodie clothing remain byte-identical',(
     }
   }
 });
-test('alternate cap fabric remains original black',()=>{
-  for(const [profile,path] of [walking[1],sitting[1]]){
-    const original=png(path),columns=original.width/32;
+test('the bare crown of each daily outfit takes the chosen hair color',()=>{
+  for(const [profile,path] of [...walking,...sitting].filter(([profile])=>!profile.endsWith('boda'))){
+    const source=png(path);
     for(const color of colors){
-      const result=recolorHairPixels(original,profile,color);
-      for(let frame=0;frame<columns;frame++){
-        unchangedRect(original,result,32,frame,0,10,0,23,10,'cap crown');
-        if(profile==='walk-alternativo')unchangedRect(original,result,32,frame,1,3,15,9,19,'projecting cap bill');
+      const result=recolorHairPixels(source,profile,color);
+      for(let frame=0;frame<source.width/32;frame++){
+        let changed=0;
+        for(let y=5;y<10;y++)for(let x=12;x<22;x++){
+          const i=(y*source.width+frame*32+x)*4;
+          if(result[i]!==source.data[i])changed++;
+        }
+        assert.ok(changed>=15,profile+' crown '+frame);
       }
     }
   }
@@ -191,6 +191,24 @@ test('all 16 shared ceremony frames change Itza hair while preserving Leo and co
         }
         assert.ok(changed>=50,profile+' '+frame+' '+color+' visible Itza hair');
       }
+    }
+  }
+});
+
+test('the daily outfits share the same face and silhouette in every walking and seated frame',()=>{
+  for(const paths of [
+    ['look-02','look-01','hombros'].map(id=>'assets/game/characters/itza/'+id+'.png'),
+    ['alternativo','principal','hombros'].map(id=>'assets/game/moments/seated/itza-'+id+'.png')
+  ]){
+    const [reference,...looks]=paths.map(png);
+    for(const look of looks){
+      assert.equal(look.width,reference.width);assert.equal(look.height,reference.height);
+      for(let y=0;y<look.height;y++)for(let x=0;x<look.width;x++){
+        const i=(y*look.width+x)*4;
+        assert.equal(look.data[i+3],reference.data[i+3],`Silhouette at ${x},${y}`);
+        if(y%48<24)samePixel(reference.data,look.data,i,'Everyday face '+x+','+y);
+      }
+      assert.notDeepEqual(look.data,reference.data);
     }
   }
 });

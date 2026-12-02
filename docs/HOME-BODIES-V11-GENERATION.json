@@ -26,7 +26,7 @@
     "itza-boda"
   ],
   "notes": "Only generated seated bodies are packed. Personalized heads and long hair are composed at runtime from the existing walking renderer. No facial patch is baked into this resource.",
-  "sha256": "49ffbd4e424a1030ce50e4668d2cd3da8539f2697cffa00483ee7253af8358d4",
+  "sha256": "b29b774854aedcffa129a0ce2d34eddb5aaac55641a9a61799ba01b3ed3bc1a6",
   "regions": [
     {
       "row": 0,
@@ -412,5 +412,6 @@
         "height": 42
       }
     }
-  ]
+  ],
+  "dailyOutfits": "La ropa de diario de Itza se ajustó a las proporciones del segundo conjunto."
 }

@@ -135,7 +135,7 @@ test('all wardrobe outfits are available and alternate choices persist independe
   }
   const place=await loadAt(page,'armario');
   await tapPlace(page,place);
-  await expect(page.getByRole('group',{name:'Conjuntos completos',exact:true}).getByRole('button')).toHaveCount(5);
+  await expect(page.getByRole('group',{name:'Conjuntos completos',exact:true}).getByRole('button')).toHaveCount(4);
   await expect(page.getByRole('button',{name:'Segundo conjunto',exact:true})).toBeEnabled();
   await page.getByRole('button',{name:'Segundo conjunto',exact:true}).click();
   await expect(page.getByRole('button',{name:'Segundo conjunto',exact:true})).toHaveAttribute('aria-pressed','true');
@@ -159,8 +159,7 @@ test('all wardrobe outfits are available and alternate choices persist independe
   await expect(page.getByRole('button',{name:'Traje de boda'})).toBeEnabled();
   await page.locator('[data-wardrobe-focus="look-adidas"]').click();
   await page.locator('[data-wardrobe-focus="who-itza"]').click();
-  await page.locator('[data-wardrobe-focus="look-adidas"]').click();
-  await expect(page.locator('.wardrobe-preview')).toHaveAttribute('aria-label',/Chamarra Adidas morada/);
+  await expect(page.locator('[data-wardrobe-focus="look-adidas"]')).toHaveCount(0);
   await page.locator('[data-wardrobe-focus="look-hombros"]').click();
   await page.locator('[data-wardrobe-focus="hair-rubio"]').click();
   await page.locator('[data-wardrobe-focus="glasses-false"]').click();

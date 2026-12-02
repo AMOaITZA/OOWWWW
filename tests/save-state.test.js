@@ -55,3 +55,12 @@ test('new shared activities and photo metadata survive alongside earlier memorie
     writeSave(save);assert.deepEqual(loadSave(),save);
   });
 });
+
+test('retiring Itza’s Adidas jacket preserves Leo’s outfit, face options and island progress',()=>{
+  const old={outfits:{itza:{look:'adidas',hair:'rosa',glasses:false},leo:{look:'adidas'}},boating:{keepsakes:['cerezo']}};
+  withStorage(JSON.stringify(old),()=>{
+    const save=loadSave();writeSave(save);
+    assert.deepEqual(loadSave().outfits,{itza:{look:'principal',hair:'rosa',glasses:false},leo:{look:'adidas'}});
+    assert.deepEqual(save.boating,old.boating);
+  });
+});

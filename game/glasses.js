@@ -14,7 +14,7 @@ const isSeated=profile=>profile.startsWith('seat-');
 // Traced eye bands on the native sheets. In particular bridal veil shadows
 // are not skin: they must never expand a face box or stretch an eye patch.
 const walkingBands={
-  itza:{principal:[[8,16,16,6],[19,16,7,5]],alternativo:[[8,16,16,7],[20,17,7,6]],boda:[[7,16,16,6],[20,15,7,6]]},
+  itza:{alternativo:[[8,16,16,7],[20,17,7,6]],boda:[[7,16,16,6],[20,15,7,6]]},
   leo:{principal:[[8,17,18,5],[18,16,7,4]],alternativo:[[6,16,21,7],[18,17,8,6]],boda:[[8,16,18,6],[19,16,7,5]]}
 };
 const pairedBands={
@@ -26,11 +26,11 @@ const pairedBands={
   'wedding-bench-v2':{leo:[[14,14,16,6]],itza:[[34,14,15,6]]},
   'wedding-bench':{leo:[[14,14,16,6]],itza:[[34,14,15,6]]}
 };
-// Only the casual cap sheet moves its frontal face upward in frames 2–5.
+// Itza's everyday frontal face moves up one pixel during the walking cycle.
 // A skin-bounding-box heuristic mistook small fringe/blink changes in the
 // wedding sheets for head movement, leaving a rim behind in the last frame.
 const frontalOffsets={
-  itza:{principal:[0,0,0,0,0,0],alternativo:[0,0,-1,-1,-1,-1],boda:[0,0,0,0,0,0]},
+  itza:{alternativo:[0,0,-1,-1,-1,-1],boda:[0,0,0,0,0,0]},
   leo:{principal:[0,0,0,0,0,0],alternativo:[0,0,0,0,0,0],boda:[0,0,0,0,0,0]}
 };
 function faceBox(pixels,frame,who,profile,row,cellWidth){
@@ -50,13 +50,13 @@ export function eyeRegion(pixels,profile,who,frame,row=0){
   const box=faceBox(pixels,frame,who,profile,row,cellWidth);if(!box)return null;
   const side=isWalk(profile)?row===1:['kiss','hug'].includes(profile);
   let band;
-  if(isWalk(profile))band=walkingBands[who]?.[silhouetteLook(profile.slice(5))]?.[row];
+  if(isWalk(profile))band=walkingBands[who]?.[silhouetteLook(who,profile.slice(5))]?.[row];
   else if(isSeated(profile))band=[9,14,15,7];
   else{const list=pairedBands[profile]?.[who];band=list?.[frame]??list?.[0];}
   if(!band)return null;
   const [x,y,width,height]=band;
   const reference=faceBox(pixels,0,who,profile,row,cellWidth);
-  const vertical=isWalk(profile)&&row===0?frontalOffsets[who]?.[silhouetteLook(profile.slice(5))]?.[frame]??0:
+  const vertical=isWalk(profile)&&row===0?frontalOffsets[who]?.[silhouetteLook(who,profile.slice(5))]?.[frame]??0:
     isWalk(profile)?Math.max(-1,Math.min(1,box.top-(reference?.top??box.top))):0;
   return {x,y:y+vertical,width,height,
     side,mirror:cellWidth===64&&side&&who==='itza',closed:frame===1||['kiss','hug'].includes(profile),cellWidth};

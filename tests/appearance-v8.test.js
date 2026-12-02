@@ -17,8 +17,8 @@ const pixel=(data,width,frame,row,x,y,cell=32)=>data.subarray(((row*48+y)*width+
 
 test('casual fringe and inner locks follow the chosen color in all six animation cells',()=>{
   const reported=[
-    [walking[0],0,[[21,12],[23,15],[10,28],[22,29]]],
-    [walking[0],1,[[13,25],[13,28],[9,35],[12,36]]],
+    [walking[0],0,[[21,12],[25,22],[6,29],[25,31]]],
+    [walking[0],1,[[14,12],[13,13],[9,23],[11,28],[8,31]]],
     [walking[1],0,[[25,16],[25,22],[6,29],[25,31]]],
     [walking[1],1,[[14,12],[13,13],[9,23],[11,28],[8,31]]],
     [walking[1],2,[[15,25],[21,24],[24,27],[24,28]]]

@@ -8,8 +8,11 @@ export const catalogs={
 };
 export const CHARACTERS=['leo','itza'];
 export const LOOK_LIMIT=Math.max(...CHARACTERS.map(who=>catalogs[who].length));
-export const streetwearRow=(who,look)=>who==='leo'?(look==='adidas'?0:-1):look==='hombros'?1:look==='adidas'?2:-1;
-export const silhouetteLook=look=>look==='hombros'||look==='adidas'?'principal':look;
+export const streetwearRow=(who,look)=>who==='leo'?(look==='adidas'?0:-1):look==='hombros'?1:-1;
+export function silhouetteLook(who,look){
+  if(who==='itza'&&['principal','alternativo','hombros'].includes(look))return 'alternativo';
+  return who==='leo'&&look==='adidas'?'principal':look;
+}
 export function getLookOptions(who){return catalogs[who]||[];}
 export function getChoice(outfits,who,isAvailable=()=>true){
   const available=getLookOptions(who).filter(look=>isAvailable(look.sheet));

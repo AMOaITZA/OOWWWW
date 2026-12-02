@@ -38,8 +38,7 @@ function posedActor({who,pose,frame,outfits,getCharacterImage,getRawImage,getPos
       const original=((direction*48+y)*raw.width+index*32+x)*4;
       const hair=who==='itza'&&hairMaskPixel('walk-'+look,index,direction,x,y)&&
         rawHairPixel(...raw.data.subarray(original,original+3));
-      // The cap look has shorter hair. Its real upper back must fill the
-      // transparent hair-clearance region above the generated seated torso.
+      // Use the equipped shirt where the rear locks part above the seated torso.
       const upperBack=pose==='tv'&&y<36&&!output.data[(y*32+x)*4+3];
       if(!hair&&!upperBack)continue;
     }

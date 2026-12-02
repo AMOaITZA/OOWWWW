@@ -24,7 +24,7 @@
     "itza-boda"
   ],
   "notes": "Generated seated backs, visibly folded knees. Generated heads/hair are removed; actual personalized walking heads/hair are composed at runtime. Palette reused from the original seated-body atlas. Front-facing dinner poses remain in their original resource.",
-  "sha256": "f6df0f6023db4cde75ecedffb7e766e999d8f2d5c6317869f2d50e55ea168866",
+  "sha256": "46351504cfd3e47bc1089edf7012cf0960ad0ff2091bbf6b5f6388723c4d74fc",
   "regions": [
     {
       "row": 0,
@@ -218,5 +218,6 @@
         "height": 44
       }
     }
-  ]
+  ],
+  "dailyOutfits": "La ropa de diario de Itza se ajustó a las proporciones del segundo conjunto."
 }

@@ -5,9 +5,11 @@ export function loadSave() {
     const data=JSON.parse(localStorage.getItem(KEY));
     if(!data || typeof data!=='object') return structuredClone(DEFAULT);
     const x=Number(data.position?.x),y=Number(data.position?.y);
+    const outfits=data.outfits&&typeof data.outfits==='object'?data.outfits:{leo:{},itza:{}};
+    if(outfits.itza?.look==='adidas')outfits.itza.look='principal';
     return {position:{x:Number.isFinite(x)?x:30,y:Number.isFinite(y)?y:25},
       direction:['up','down','left','right'].includes(data.direction)?data.direction:'down',
-      outfits:data.outfits&&typeof data.outfits==='object'?data.outfits:{leo:{},itza:{}},
+      outfits,
       visited:Array.isArray(data.visited)?data.visited:[],
       dayNight:data.dayNight&&typeof data.dayNight==='object'?data.dayNight:undefined,
       leoVoice:data.leoVoice&&typeof data.leoVoice==='object'?data.leoVoice:undefined,

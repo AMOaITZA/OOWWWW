@@ -5,7 +5,7 @@ import {HAWAII_ZONES} from '../../game/hawaii.js';
 const key='oowwww-game-v1';
 const shore={x:COAST_LAYOUT.shoreArrival[0],y:COAST_LAYOUT.shoreArrival[1]};
 const harbor={x:COAST_LAYOUT.hawaiiArrival[0],y:COAST_LAYOUT.hawaiiArrival[1]};
-const outfits={leo:{look:'principal',glasses:false},itza:{look:'principal',hair:'rosa',glasses:false}};
+const outfits={leo:{look:'principal',glasses:true},itza:{look:'principal',hair:'rosa',glasses:true}};
 test.use({hasTouch:true});
 const saved=page=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)),key);
 async function enter(page,{position={x:30,y:25},reduced=false,choices=outfits}={}){
@@ -89,7 +89,7 @@ test('a physical harbor boards Hawaii and its fullscreen dance draws eight diffe
   await expect(page.locator('.hawaii-map')).toBeVisible();await fullSurface(page,'.hawaii-stage');
   await expect(page.locator('.experience-hero')).toBeHidden();
   await expect(page.locator('.hawaii-map')).toHaveAttribute('data-itza-hair','rosa');
-  await expect(page.locator('.hawaii-map')).toHaveAttribute('data-itza-glasses','false');
+  await expect(page.locator('.hawaii-map')).toHaveAttribute('data-itza-glasses','true');
   await zone(page,'dance');await page.getByRole('button',{name:'Bailar con Leo',exact:true}).click();
   await expect.poll(()=>page.evaluate(()=>[window.__danceBodies.leo.length,window.__danceBodies.itza.length]),{timeout:9000}).toEqual([8,8]);
   const hashes=await page.evaluate(()=>[window.__danceHashes.leo.length,window.__danceHashes.itza.length]);
@@ -108,7 +108,7 @@ test('a physical harbor boards Hawaii and its fullscreen dance draws eight diffe
 
 test('phone coast and Hawaii fill portrait and landscape with reachable HUD controls and stable world coordinates',async({page})=>{
   const check=watchErrors(page);await page.setViewportSize({width:390,height:844});
-  await enter(page,{position:shore,reduced:true,choices:{leo:{look:'boda',glasses:false},itza:{look:'boda',hair:'rubio',glasses:false}}});
+  await enter(page,{position:shore,reduced:true,choices:{leo:{look:'boda',glasses:true},itza:{look:'boda',hair:'rubio',glasses:true}}});
   await interact(page);await page.getByRole('button',{name:'Ver fuegos artificiales',exact:true}).tap();
   for(const size of [{width:390,height:844},{width:844,height:390}]){
     await page.setViewportSize(size);await fullSurface(page,'#game-frame');
@@ -132,5 +132,5 @@ test('phone coast and Hawaii fill portrait and landscape with reachable HUD cont
   await zone(page,'giraffe');await page.getByRole('button',{name:'Acariciar a la jirafa',exact:true}).click();
   await page.getByRole('button',{name:'Volver a nuestro mundo',exact:true}).click();
   expect((await saved(page)).position).toEqual(harbor);
-  expect((await saved(page)).outfits.itza).toEqual({look:'boda',hair:'rubio',glasses:false});check();
+  expect((await saved(page)).outfits.itza).toEqual({look:'boda',hair:'rubio',glasses:true});check();
 });

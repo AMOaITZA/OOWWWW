@@ -29,8 +29,13 @@ export function cookingStage(value){
   return !state.recipe?'choose':state.served?'served':state.prepared.length<3?'prepare':state.stirs<4?'stir':state.heat<3?'cook':'serve';
 }
 export function chooseRecipe(value,id){
-  const state=normalizeCooking(value);if(!recipeById(id))return state;
-  return {...state,recipe:id,prepared:[],stirs:0,heat:0,served:false};
+  const state=normalizeCooking(value);if(!recipeById(id)||state.recipe===id)return state;
+  return restartRecipe({...state,recipe:id});
+}
+export function restartRecipe(value){
+  const state=normalizeCooking(value);
+  if(!state.recipe)return state;
+  return {...state,prepared:[],stirs:0,heat:0,served:false};
 }
 export function prepareIngredient(value,id){
   const state=normalizeCooking(value),recipe=recipeById(state.recipe);

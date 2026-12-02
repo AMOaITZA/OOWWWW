@@ -27,3 +27,10 @@
 @keyframes recorder-reel{to{transform:rotate(360deg)}}
 @media(max-width:480px){#experience-content .voice-recorder{gap:15px}#experience-content .recorder-list{grid-template-columns:1fr}#experience-content .cassette-love{font-size:9px;letter-spacing:.5px}#experience-content .cassette-reel{border-width:8px}#experience-content .recorder-controls{gap:9px;padding:12px}#experience-content .recorder-button{font-size:10px;padding:10px 7px}#experience-content .recorder-track-title{font-size:14px}#experience-content .recorder-status,#experience-content .recorder-intro{font-size:22px}#experience-content .recorder-clock{font-size:19px}}
 @media(prefers-reduced-motion:reduce){#experience-content .is-playing .cassette-reel{animation:none}}
+
+#experience-content .recorder-note{padding:14px;background:#fff5df;border:1px solid #d8b994;color:#634d40}
+#experience-content .recorder-note h4{font:12px/1.4 'Silkscreen',monospace;margin:0 0 6px}
+#experience-content .recorder-note p{font:20px/1.2 'VT323',monospace;margin:4px 0}
+#experience-content .recorder-note-text{white-space:pre-line}
+
+#experience-content .recorder-cassette.recorder-quiet{width:min(230px,88%);margin:0}

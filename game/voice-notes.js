@@ -1,3 +1,6 @@
+import {hasIslandMemories} from './island-memories.js';
+import messages from './data/notas-personales.json' with {type:'json'};
+
 export const VOICE_NOTE_PATTERN=/^\/assets\/game\/voice-notes\/(mensaje-(\d{2})\.mp3)$/;
 
 export function createVoiceNoteCatalog(files={}){
@@ -12,6 +15,18 @@ let installed={};
 // import the pure catalog/player helpers for unit tests without a bundler.
 try{installed=import.meta.glob('/assets/game/voice-notes/*.mp3',{eager:true,query:'?url',import:'default'});}catch{}
 export const voiceNotes=createVoiceNoteCatalog(installed);
+export function milestoneNotes(save={},tracks=voiceNotes){
+  const milestones=[
+    ['ponyo','Cuando conocimos a Ponyo','Acaricia a Ponyo junto a los gatitos.',save.metPonyo===true],
+    ['cuaderno','Las páginas de nuestras islas','Recoge el sketchbook y los dos poemas.',hasIslandMemories(save.boating)],
+    ['fuegos','Bajo los fuegos artificiales','Siéntate en la orilla y enciende los fuegos artificiales.',Number.isInteger(save.lakeside?.shows)&&save.lakeside.shows>0]
+  ];
+  const slots=milestones.map(([key,title,hint,unlocked],index)=>{
+    const filename='mensaje-0'+(index+1)+'.mp3';
+    return {...tracks.find(track=>track.filename===filename),filename,title,hint,unlocked,text:unlocked&&typeof messages[key]==='string'?messages[key].trim():''};
+  });
+  return [...slots,...tracks.filter(track=>track.number>3).map(track=>({...track,unlocked:true}))];
+}
 const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
 export function normalizeVoiceNoteState(saved,tracks){
   const selected=tracks.find(track=>track.filename===saved?.filename)??tracks[0];

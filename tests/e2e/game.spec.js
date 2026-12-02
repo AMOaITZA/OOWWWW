@@ -162,9 +162,9 @@ test('all wardrobe outfits are available and alternate choices persist independe
   await expect(page.locator('[data-wardrobe-focus="look-adidas"]')).toHaveCount(0);
   await page.locator('[data-wardrobe-focus="look-hombros"]').click();
   await page.locator('[data-wardrobe-focus="hair-rubio"]').click();
-  await page.locator('[data-wardrobe-focus="glasses-false"]').click();
-  await expect(page.locator('.wardrobe-preview')).toHaveAttribute('aria-label',/Top negro.*rubio.*sin lentes/);
-  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('oowwww-game-v1')).outfits)).toMatchObject({itza:{look:'hombros',hair:'rubio',glasses:false},leo:{look:'adidas'}});
+  await expect(page.getByRole('button',{name:'Sin lentes'})).toHaveCount(0);
+  await expect(page.locator('.wardrobe-preview')).toHaveAttribute('aria-label',/Top negro.*rubio.*con lentes/);
+  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('oowwww-game-v1')).outfits)).toMatchObject({itza:{look:'hombros',hair:'rubio'},leo:{look:'adidas'}});
   expect(failures).toEqual([]);
 });
 test('overview navigates without teleporting and can be closed',async({page})=>{

@@ -4,7 +4,7 @@ const key='oowwww-game-v1';
 const ids=['freddy','bonnie','chica','foxy','golden-freddy'];
 const fishingMapName='Pesca · Lago de los peluches';
 const ponyoMapName='Ponyo · Acariciar';
-const outfits={leo:{look:'alternativo',glasses:false},itza:{look:'boda',hair:'rubio',glasses:false}};
+const outfits={leo:{look:'alternativo',glasses:true},itza:{look:'boda',hair:'rubio',glasses:true}};
 
 async function enter(page,{position={x:50,y:34},fishing,reduced=true}={}){
   await page.emulateMedia({reducedMotion:reduced?'reduce':'no-preference'});
@@ -65,6 +65,7 @@ test('five actual catches persist the collection and unlock an interactive Ponyo
   await page.locator('#map-button').click();await page.getByRole('button',{name:ponyoMapName,exact:true}).click();
   await expect.poll(async()=>JSON.stringify((await state(page)).position),{timeout:20000}).toBe(JSON.stringify({x:71,y:50}));
   await interact(page);await expect(page.locator('#leo-bubble')).toHaveText('Leo: ponyo ponyo que divertida es');
+  expect((await state(page)).metPonyo).toBe(true);
   expect((await state(page)).fishing.collection).toEqual(completed.fishing.collection);
   expect(errors).toEqual([]);expect(failed).toEqual([]);
 });
@@ -92,7 +93,7 @@ test('the house changes real scenes for meals, sleep and television without chan
     await expect(scene).toHaveAttribute('data-leo-look','alternativo');
     await expect(scene).toHaveAttribute('data-itza-look','boda');
     await expect(scene).toHaveAttribute('data-itza-hair','rubio');
-    await expect(scene).toHaveAttribute('data-itza-glasses','false');
+    await expect(scene).toHaveAttribute('data-itza-glasses','true');
     fingerprints.push(await scene.evaluate(canvas=>canvas.toDataURL()));
     expect((await state(page)).outfits).toEqual(outfits);
   }
@@ -101,11 +102,11 @@ test('the house changes real scenes for meals, sleep and television without chan
   expect(sources.some(source=>source.src.includes('/home/seated-bodies.png'))).toBe(true);
   for(const pose of ['eat','tv']){
     expect(sources.some(source=>source.pose===pose&&source.character==='itza'&&source.look==='boda'&&
-      source.profile==='walk-boda'&&source.color==='rubio'&&source.itzaGlasses==='off')).toBe(true);
+      source.profile==='walk-boda'&&source.color==='rubio'&&source.itzaGlasses==='on')).toBe(true);
     expect(sources.some(source=>source.pose===pose&&source.character==='leo'&&source.look==='alternativo'&&
-      source.leoGlasses==='off')).toBe(true);
+      source.leoGlasses==='on')).toBe(true);
   }
-  expect(sources.some(source=>source.profile==='walk-boda'&&source.color==='rubio'&&source.itzaGlasses==='off')).toBe(true);
+  expect(sources.some(source=>source.profile==='walk-boda'&&source.color==='rubio'&&source.itzaGlasses==='on')).toBe(true);
   expect((await state(page)).home.activity).toBe('tv');
   await page.locator('#close-experience').click();await interact(page);
   await expect(scene).toHaveAttribute('data-activity','tv');

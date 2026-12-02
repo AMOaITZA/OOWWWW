@@ -246,3 +246,5 @@
   #experience[data-presentation='scene'] .cooking-book{right:calc(68px + env(safe-area-inset-right));width:calc(100% - 208px)}
   #experience[data-presentation='scene'] .garden-top{right:calc(68px + env(safe-area-inset-right))}
 }
+
+#experience-content .scene-loading{position:absolute;top:46%;left:50%;transform:translate(-50%,-50%);width:max-content;max-width:85%;margin:0;padding:14px 20px;background:#fff0d7;color:#614b3e;border:1px solid #b59270;font:22px/1.25 'VT323',monospace;text-align:center}

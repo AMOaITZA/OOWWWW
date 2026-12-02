@@ -24,34 +24,19 @@ async function enter(page,{position={x:14,y:42},outfits={leo:{look:'principal',g
   await expect(page.locator('#world')).toBeVisible();
 }
 const saved=page=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)),key);
-const preview=page=>page.locator('.wardrobe-preview').evaluate(canvas=>canvas.toDataURL());
 async function interact(page){await page.locator('#world').focus();await page.keyboard.press('e');}
 
-test('glasses change real previews independently for Itza and Leo and persist across outfits',async({page})=>{
-  const errors=[];page.on('pageerror',error=>errors.push(error.message));
-  await enter(page);await interact(page);await expect(page.locator('.wardrobe-preview')).toBeVisible();
-  await page.getByRole('button',{name:'Lado',exact:true}).click();
-  await page.getByRole('button',{name:'Leo',exact:true}).click();const leoBefore=await preview(page);
-  await page.getByRole('button',{name:'Itza',exact:true}).click();
-  const itzaGlasses=page.getByRole('group',{name:'Lentes de Itza',exact:true});
-  for(const look of ['Conjunto original','Segundo conjunto','Vestido de novia']){
-    await page.getByRole('group',{name:'Conjuntos completos',exact:true}).getByRole('button',{name:look,exact:true}).click();
-    await itzaGlasses.getByRole('button',{name:'Con lentes',exact:true}).click();const before=await preview(page);
-    await itzaGlasses.getByRole('button',{name:'Sin lentes',exact:true}).click();
-    await expect(itzaGlasses.getByRole('button',{name:'Sin lentes',exact:true})).toHaveAttribute('aria-pressed','true');
-    expect(await preview(page)).not.toBe(before);expect((await saved(page)).outfits.leo.glasses).toBe(true);
-    await itzaGlasses.getByRole('button',{name:'Con lentes',exact:true}).click();expect(await preview(page)).toBe(before);
+test('both characters wear their glasses after loading an older outfit',async({page})=>{
+  await enter(page,{outfits:{itza:{look:'principal',hair:'rosa',glasses:false},leo:{look:'alternativo',glasses:false}}});
+  await interact(page);
+  for(const person of ['Itza','Leo']){
+    await page.getByRole('button',{name:person,exact:true}).click();
+    await expect(page.locator('.wardrobe-preview')).toHaveAttribute('aria-label',/con lentes/);
+    await expect(page.getByRole('button',{name:/sin lentes/i})).toHaveCount(0);
   }
-  await itzaGlasses.getByRole('button',{name:'Sin lentes',exact:true}).click();
-  await page.getByRole('button',{name:'Leo',exact:true}).click();expect(await preview(page)).toBe(leoBefore);
-  const leoGlasses=page.getByRole('group',{name:'Lentes de Leo',exact:true});
-  await leoGlasses.getByRole('button',{name:'Sin lentes',exact:true}).click();expect(await preview(page)).not.toBe(leoBefore);
-  expect((await saved(page)).outfits.itza.glasses).toBe(false);expect((await saved(page)).outfits.leo.glasses).toBe(false);
-  await page.keyboard.press('Escape');await page.reload();await page.locator('#start-game').click();await interact(page);
-  await expect(itzaGlasses.getByRole('button',{name:'Sin lentes',exact:true})).toHaveAttribute('aria-pressed','true');
-  await page.getByRole('button',{name:'Leo',exact:true}).click();
-  await expect(leoGlasses.getByRole('button',{name:'Sin lentes',exact:true})).toHaveAttribute('aria-pressed','true');
-  expect(errors).toEqual([]);
+  const outfits=(await saved(page)).outfits;
+  expect(outfits.itza).toEqual({look:'principal',hair:'rosa',glasses:true});
+  expect(outfits.leo).toEqual({look:'alternativo',glasses:true});
 });
 
 test('the secret is discovered by visiting, reveals eight loving answers and keeps progress',async({page})=>{
@@ -97,8 +82,8 @@ test('the empty recorder opens on mobile without missing audio requests or autop
     page.on('request',request=>{if(/\/voice-notes\/.*\.mp3(?:\?|$)/.test(request.url()))requests.push(request.url());});
     page.on('pageerror',error=>errors.push(error.message));
     await enter(page,{position:{x:98,y:23}});await interact(page);
-    await expect(page.locator('.voice-recorder')).toBeVisible();await expect(page.locator('.recorder-status')).toContainText('Pronto habrá mensajes');
-    await expect(page.getByRole('button',{name:'Reproducir mensaje',exact:true})).toBeDisabled();
+    await expect(page.locator('.voice-recorder')).toBeVisible();await expect(page.locator('.recorder-status')).toContainText('momentos juntos');
+    await expect(page.getByRole('button',{name:'Reproducir mensaje',exact:true})).toHaveCount(0);
     const audio=await page.locator('.voice-note-audio').elementHandle();expect(await audio.getAttribute('src')).toBeNull();
     expect(await page.evaluate(()=>window.__mediaPlayCalls)).toBe(0);
     expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1);

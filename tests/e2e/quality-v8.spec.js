@@ -108,7 +108,7 @@ test('real screen taps map to the same world tile before and after phone rotatio
   }finally{await context.close();}
 });
 
-test('all Itza outfits retain four independent hair choices when glasses are removed',async({page})=>{
+test('Itza keeps her glasses with all four hair choices and every wardrobe view',async({page})=>{
   const errors=[];page.on('pageerror',error=>errors.push(error.message));
   await enter(page,{position:{x:14,y:42}});await page.locator('#world').focus();await page.keyboard.press('e');
   await expect(page.locator('.wardrobe-preview')).toBeVisible();
@@ -116,15 +116,12 @@ test('all Itza outfits retain four independent hair choices when glasses are rem
     await page.getByRole('group',{name:'Conjuntos completos',exact:true}).getByRole('button',{name:label,exact:true}).click();
     for(const [color,name] of [['negro','Negro'],['cafe','Café'],['rosa','Rosa pastel'],['rubio','Rubio claro']]){
       await page.getByRole('group',{name:'Color de cabello de Itza',exact:true}).getByRole('button',{name,exact:true}).click();
-      for(const [glasses,label] of [[true,'Con lentes'],[false,'Sin lentes']]){
-        await page.getByRole('group',{name:'Lentes de Itza',exact:true}).getByRole('button',{name:label,exact:true}).click();
-        for(const facing of ['Frente','Lado','Espalda']){
-          await page.getByRole('group',{name:'Dirección de la vista previa',exact:true}).getByRole('button',{name:facing,exact:true}).click();
-          await expect(page.locator('.wardrobe-preview')).toHaveAttribute('aria-label',new RegExp(name.toLowerCase()+', '+(glasses?'con':'sin')+' lentes'));
-        }
-        const state=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)).outfits,saveKey);
-        expect(state.itza).toEqual({look,hair:color,glasses});expect(state.leo).toEqual({look:'principal'});
+      for(const facing of ['Frente','Lado','Espalda']){
+        await page.getByRole('group',{name:'Dirección de la vista previa',exact:true}).getByRole('button',{name:facing,exact:true}).click();
+        await expect(page.locator('.wardrobe-preview')).toHaveAttribute('aria-label',new RegExp(name.toLowerCase()+', con lentes'));
       }
+      const state=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)).outfits,saveKey);
+      expect(state.itza).toEqual({look,hair:color,glasses:true});expect(state.leo).toEqual({look:'principal'});
     }
   }
   await page.getByRole('button',{name:'Frente',exact:true}).click();

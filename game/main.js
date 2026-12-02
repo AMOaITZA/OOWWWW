@@ -7,7 +7,7 @@ import {TILE,WIDTH,HEIGHT,initWorld,walkable,closestWalkable,findPath,groundTile
 import {createPair,drawPair,advancePairAnimation} from './pair.js';
 import {nearestPlace,sceneObjects} from './places.js';
 import {loadSave,writeSave} from './save.js';
-import {assetImage,outfitImage,weddingCharacterImage,prepareWorldAssets,prepareOutfit,groundImage,ambientImage,objectImage,momentImage,seatedImage,placeImage} from './assets.js';
+import {assetImage,outfitImage,weddingCharacterImage,prepareVillageAssets,prepareSceneAssets,prepareOutfit,groundImage,ambientImage,objectImage,momentImage,seatedImage,placeImage} from './assets.js';
 import {createHost} from './experiences/host.js';
 import {createMap} from './map.js';
 import {createMusicPlayer} from './music.js';
@@ -32,13 +32,14 @@ import {createCoast} from './coast.js';
 import {createHarbor} from './harbor.js';
 import {createCamera} from './camera.js';
 import {GARDEN_EXTERIOR,GARDEN_SPOT,gardenAt,gardenObstacles} from './activity-spots.js';
-import {drawGardenBeds} from './garden.js';
+import {drawGardenBeds,syncGardenGrowth} from './garden.js';
 
 const $=id=>document.getElementById(id);
 const canvas=$('world'),ctx=canvas.getContext('2d',{alpha:false});
 ctx.imageSmoothingEnabled=false;
 const save=loadSave();save.outfits??={leo:{},itza:{}};
 save.fishing=normalizeFishing(save.fishing);
+if(save.garden)save.garden=syncGardenGrowth(save.garden);
 const pair=createPair(save);
 const motionPreference=window.matchMedia('(prefers-reduced-motion: reduce)');
 const ambient=createAmbient({decor,getPondImage:()=>ambientImage('pond')});
@@ -46,7 +47,13 @@ const moments=createMoments({spots:momentSpots,pair,getImage:momentImage,bubble:
   getOutfits:()=>save.outfits,getSeatedImage:(who,look)=>seatedImage(who,look,save.outfits),
   getExtraObstacles:()=>ponyo.bounds(),onSay:line=>voice.speak(line)});
 const ponyo=createPonyo({getImage:()=>momentImage('ponyo'),getUnlocked:()=>hasAllPlushies(save.fishing),
-  onPet:line=>{pair.direction='up';effects.meow();moments.say(line);}});
+  onPet:line=>{
+    const first=!save.metPonyo;
+    pair.direction='up';
+    if(first){save.metPonyo=true;persist();}
+    effects.meow();moments.say(line);
+    status(first?'Conociste a Ponyo. Hay una nueva nota en la grabadora de Leo.':'Acariciando a Ponyo');
+  }});
 const discoveries=createHiddenSecrets({save,getImage:kind=>assetImage('/assets/game/secrets/'+kind+'.png'),
   onDiscover:({isNew})=>{
     path=[];targetPlace=null;pair.moving=false;persist();host.open('hallazgo');
@@ -65,6 +72,8 @@ let viewportScale=2,bottomInset=64;
 let pendingLayout=0;
 let ambientTime=0;
 let pendingPonyoWelcome=false;
+const enterButton=$('enter-place');
+let door=null;
 const status=text=>{$('world-status').textContent=text;};
 function persist(){
   save.position={x:Math.round(pair.x),y:Math.round(pair.y)};
@@ -116,7 +125,7 @@ const host=createHost({
 });
 const coast=createCoast({pair,save,getOutfits:()=>save.outfits,
   getCharacterImage:url=>outfitImage(url,save.outfits),getRawImage:assetImage,assetImage,
-  onChange:()=>{if(coast.isSitting()){path=[];targetPlace=null;pressed.clear();pair.moving=false;}persist();},
+  onChange:()=>{if(coast.isSitting()){prepareSceneAssets('mirador');path=[];targetPlace=null;pressed.clear();pair.moving=false;}persist();},
   onSay:line=>voice.speak(line),onNight:()=>lighting.setMode('night')});
 const harbor=createHarbor({pair,onTravel:()=>host.open('hawai'),onBoat:()=>host.open('barca'),onSay:line=>voice.speak(line),
   onBoard:()=>{path=[];targetPlace=null;pressed.clear();pair.moving=false;persist();}});
@@ -125,9 +134,24 @@ function interactMoment(spot){
   if(result&&spot.kind==='cats')effects.meow();
   return result;
 }
+function nearestDoor(){
+  return places.find(place=>Math.hypot(pair.x-place.arrival[0],pair.y-place.arrival[1])<=1.25);
+}
+function updateEntrance(available){
+  const next=available&&!path.length&&!moments.isTransitioning()&&!moments.isSitting()&&!harbor.isOpen()&&!coast.isSitting()?nearestDoor():null;
+  if(door===next)return;
+  door=next;enterButton.hidden=!door;
+  if(!door)return;
+  enterButton.textContent=door.hidden&&!save.visited.includes(door.id)?'Explorar la entrada':
+    door.id==='casita'?'Entrar a la casita':'Entrar · '+door.name;
+}
+enterButton.addEventListener('click',()=>{
+  if(door&&door===nearestDoor()&&!host.isOpen()&&!overview.isOpen()&&!camera.isOpen())openPlace(door);
+});
 function goTo(x,y,place=null){
   if(coast.isSitting())coast.stand();
   if(moments.isSitting()&&moments.seatId()!==place?.id)moments.stand();
+  if(place&&places.includes(place)&&place===nearestDoor()&&!path.length){openPlace(place);return;}
   const point=closestWalkable(x,y);
   if(!point){status('No se puede llegar a ese lugar');return;}
   const route=findPath(pair,point);
@@ -135,14 +159,15 @@ function goTo(x,y,place=null){
   else if(pair.x===point.x&&pair.y===point.y){
     path=[];targetPlace=null;
     if(ponyo.isSpot(place)){
-      ponyo.arrive();status('Acariciando a Ponyo');
+      ponyo.arrive();
     }else if(discoveries.isSpot(place)){
       discoveries.arrive(place);
     }else if(place?.id==='pesca'||place?.id==='huerto'||isTravelSpot(place))openPlace(place);
     else if(place&&moments.isMoment(place)){
       interactMoment(place);
       status(place.kind==='cats'?'Acariciando a los gatitos':moments.isSitting()?'Descansando juntos en la banca':'Seguimos explorando');
-    }else status(place?'Toca otra vez '+place.name:'Ya estamos aquí');
+    }else if(place)openPlace(place);
+    else status('Ya estamos aquí');
   }else status('No se puede llegar a ese lugar');
 }
 function openPlace(place){
@@ -234,13 +259,13 @@ function step(dt){
       if(!path.length){
         pair.moving=false;
         if(ponyo.isSpot(targetPlace)){
-          targetPlace=null;ponyo.arrive();status('Acariciando a Ponyo');
+          targetPlace=null;ponyo.arrive();
         }else if(discoveries.isSpot(targetPlace)){
           const found=targetPlace;targetPlace=null;discoveries.arrive(found);
         }else if(targetPlace&&moments.isMoment(targetPlace)){
           const spot=targetPlace;targetPlace=null;interactMoment(spot);
           status(spot.kind==='cats'?'Acariciando a los gatitos':moments.isSitting()?'Descansando juntos en la banca':'Seguimos explorando');
-        }else status(targetPlace?'Llegamos a '+targetPlace.name+'. Toca otra vez para entrar.':'Explora nuestro mundo');
+        }else status(targetPlace?'Llegamos a '+targetPlace.name+'.':'Explora nuestro mundo');
         persist();
       }
     }else{pair.x+=dx/dist*speed;pair.y+=dy/dist*speed;}
@@ -293,6 +318,7 @@ function tick(time){
     reducedMotion:motionPreference.matches});
   step(dt);advancePairAnimation(pair,dt);
   const worldActive=active&&!document.hidden&&!host.isOpen()&&!overview.isOpen();
+  updateEntrance(worldActive&&!camera.isOpen());
   coast.tick(dt,{active:worldActive,night:lighting.sample().phase==='night'});
   coast.sync({active:worldActive,near:Math.hypot(pair.x-COAST_LAYOUT.shoreArrival[0],pair.y-COAST_LAYOUT.shoreArrival[1])<.6});
   harbor.tick(dt,{visible:worldActive&&!coast.isSitting()});
@@ -343,6 +369,13 @@ const frameObserver=new ResizeObserver(requestLayout);
 frameObserver.observe($('game-frame'));
 $('start-game').addEventListener('click',()=>{
   void voice.unlock();void effects.unlock();
+  const warmScenes=async()=>{
+    for(const id of ['casita','cocina','hawai','barca']){
+      await new Promise(resolve=>(window.requestIdleCallback||window.setTimeout)(resolve));
+      await prepareSceneAssets(id);
+    }
+  };
+  if(!navigator.connection?.saveData)void warmScenes();
   $('title-screen').hidden=true;$('game-screen').hidden=false;active=true;layout();canvas.focus();persist();status('Toca para caminar');
 });
 $('help-button').addEventListener('click',()=>{
@@ -362,6 +395,8 @@ window.addEventListener('keydown',event=>{
   const key=event.key.toLowerCase();
   if(active&&key==='e'&&!event.repeat&&!host.isOpen()&&!overview.isOpen()){
     if(coast.isSitting()){event.preventDefault();coast.stand();return;}
+    const doorHere=nearestDoor();
+    if(doorHere&&!path.length){event.preventDefault();openPlace(doorHere);return;}
     const spot=[...momentSpots,FISHING_SPOT,...TRAVEL_SPOTS,GARDEN_SPOT,...SECRETS,...(hasAllPlushies(save.fishing)?[PONYO_SPOT]:[])]
       .map(item=>({item,distance:Math.hypot(pair.x-item.arrival[0],pair.y-item.arrival[1])}))
       .filter(item=>item.distance<=4).sort((a,b)=>a.distance-b.distance)[0]?.item;
@@ -393,7 +428,7 @@ window.addEventListener('pagehide',persist);
 updatePlaceCounter();
 const startButton=$('start-game');
 startButton.disabled=true;startButton.textContent='Cargando…';
-Promise.allSettled([prepareWorldAssets(),prepareOutfit(save.outfits)]).then(results=>{
+Promise.allSettled([prepareVillageAssets(),prepareOutfit(save.outfits)]).then(results=>{
   startButton.disabled=false;startButton.textContent='Entrar';
   const loading=$('asset-status');
   if(loading)loading.textContent=results.some(result=>result.status==='rejected')

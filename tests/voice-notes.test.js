@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createVoiceNoteCatalog,voiceNotes,normalizeVoiceNoteState,createVoiceNotePlayer,voiceNoteTime} from '../game/voice-notes.js';
+import {createVoiceNoteCatalog,milestoneNotes,voiceNotes,normalizeVoiceNoteState,createVoiceNotePlayer,voiceNoteTime} from '../game/voice-notes.js';
 
 const files={'/assets/game/voice-notes/mensaje-12.mp3':'/assets/twelve.mp3','/assets/game/voice-notes/mensaje-01.mp3':'/assets/one.mp3'};
 const tracks=createVoiceNoteCatalog(files);
@@ -75,4 +75,16 @@ test('blocked audio reports a readable error without throwing to the app',async(
   audio.play=()=>Promise.reject(new Error('device unavailable'));
   const player=createVoiceNotePlayer({audio,tracks,onError:error=>errors.push(error.message)});
   assert.equal(await player.play(),false);assert.deepEqual(errors,['device unavailable']);
+});
+
+test('the three personal notes require distinct encounters and accept recordings added later',()=>{
+  const islands=['jardin','cerezo','estrellas'];
+  const old={fishing:{catches:5},boating:{found:islands},lakeside:{sits:1,wishes:1}};
+  assert.deepEqual(milestoneNotes(old,tracks).map(n=>n.unlocked),[false,false,false,true]);
+  for(const [field,value,index] of [['metPonyo',true,0],['boating',{keepsakes:islands},1],['lakeside',{shows:1},2]]){
+    const notes=milestoneNotes({...old,[field]:value},[]);
+    assert.deepEqual(notes.map(n=>n.unlocked),[0,1,2].map(i=>i===index));
+    assert.equal(notes[index].url,undefined);
+  }
+  assert.equal(milestoneNotes({metPonyo:true},tracks)[0].url,'/assets/one.mp3');
 });

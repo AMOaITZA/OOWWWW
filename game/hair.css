@@ -28,7 +28,6 @@
 #experience-content .hair-color-options button{display:flex;align-items:center;justify-content:center;gap:9px;min-height:48px;padding:10px 9px;border:2px solid #ccb194;background:#f7e8d3;color:#70513e;box-shadow:0 2px 0 #e1c8ab;font:11px/1.5 'Silkscreen',monospace;min-width:0;overflow-wrap:anywhere}
 #experience-content .hair-color-options button::before{content:'';display:block;width:18px;height:18px;flex:0 0 18px;background:var(--hair-swatch);border:2px solid #795448;box-shadow:inset 3px 3px #ffffff40}
 #experience-content .hair-color-options button[aria-pressed=true]{background:#ead0d0;border-color:#a56e7b;color:#6d4553;outline:1px solid #c6939f;outline-offset:2px;box-shadow:none}
-#experience-content .glasses-picker .hair-color-options button::before{display:none}
 #experience-content .wardrobe-layout button:focus-visible{outline:3px solid #bd8647;outline-offset:3px}
 #experience-content .wardrobe-layout button:disabled{opacity:.48;cursor:default}
 @media(hover:hover){#experience-content .wardrobe-layout button:not(:disabled):hover{filter:brightness(1.035)}}

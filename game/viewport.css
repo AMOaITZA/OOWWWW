@@ -106,3 +106,6 @@ html,body,#app{width:100%;height:100%;overflow:hidden;overscroll-behavior:none}
   .game-footer{bottom:calc(6px + env(safe-area-inset-bottom));font-size:14px}
   .world-status{bottom:calc(40px + env(safe-area-inset-bottom));font-size:8px}
 }
+
+#enter-place{position:absolute;z-index:3;left:50%;bottom:calc(50px + env(safe-area-inset-bottom));transform:translateX(-50%);min-height:48px;width:max-content;max-width:calc(100% - 24px);padding:10px 20px;color:#4d3930;background:#fff1d4;border:2px solid #806746;box-shadow:0 3px #54442f}
+#enter-place:not([hidden]) + .world-status{visibility:hidden}

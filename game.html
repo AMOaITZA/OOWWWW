@@ -40,7 +40,7 @@
             <h2 id="map-title">Nuestro pequeño mundo</h2>
             <button id="close-map" class="hud-button" type="button" aria-label="Cerrar mapa">Cerrar</button>
           </header>
-          <p>Selecciona un lugar y caminaremos hasta él. Tócalo de nuevo cuando lleguemos para entrar.</p>
+          <p>Selecciona un lugar y caminaremos hasta él. Al llegar a una puerta, pulsa el botón de entrada.</p>
           <canvas id="overview" width="360" height="240" aria-label="Mapa general: elige un punto para caminar"></canvas>
           <div id="map-destinations" class="map-destinations" aria-label="Lugares del mundo"></div>
         </div>
@@ -48,6 +48,7 @@
       <div class="game-center">
         <div id="game-frame" class="game-frame">
           <canvas id="world" width="480" height="270" tabindex="0" aria-label="Mapa explorable de Itza y Leo" aria-describedby="game-controls"></canvas>
+          <button id="enter-place" class="hud-button" type="button" hidden></button>
           <span id="world-status" class="world-status" role="status" aria-live="polite">Explora nuestro mundo</span>
         </div>
         <div id="leo-bubble" class="leo-bubble" data-tail="bottom" hidden aria-live="polite"></div>

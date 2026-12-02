@@ -28,3 +28,5 @@
 @media(max-height:520px){.cooking-scene{top:-45px;bottom:auto}}
 
 .cooking-backdrop{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+
+.cooking-recipes .cooking-recipe:last-child{min-height:44px;background:#fff2df;font:10px/1.5 'Silkscreen',monospace}

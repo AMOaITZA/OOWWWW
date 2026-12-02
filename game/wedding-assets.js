@@ -141,10 +141,18 @@ export function drawWeddingCastle(ctx,castle,roof,x,y){
   return true;
 }
 
+let villageCastle;
+export function loadVillageCastle(){
+  villageCastle??=image(manifest.wedding.castle).then(castle=>{
+    if(castle?.naturalWidth===336&&castle.naturalHeight===224)cache.set('castle-v2',castle);
+    return castle;
+  });
+  return villageCastle;
+}
 async function load(){
   const [atlas,background,castleV2,archV2,seatedV2]=await Promise.all([
     image(manifest.wedding?.atlas||'/assets/game/wedding/atlas.png'),
-    image(manifest.wedding.background),image(manifest.wedding.castle),image(manifest.wedding.arch),image(manifest.wedding.seatedPair)
+    image(manifest.wedding.background),loadVillageCastle(),image(manifest.wedding.arch),image(manifest.wedding.seatedPair)
   ]);
   if(background&&background.naturalWidth===480&&background.naturalHeight===270)cache.set('cinematic-background',background);
   if(castleV2&&castleV2.naturalWidth===336&&castleV2.naturalHeight===224)cache.set('castle-v2',castleV2);

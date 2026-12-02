@@ -7,7 +7,7 @@ import {createHash} from 'node:crypto';
 const KEY='oowwww-game-v1';
 const HOUSE={x:37,y:53};
 const HARBOR={x:COAST_LAYOUT.hawaiiArrival[0],y:COAST_LAYOUT.hawaiiArrival[1]};
-const OUTFITS={leo:{look:'alternativo',glasses:false},itza:{look:'boda',hair:'rosa',glasses:false}};
+const OUTFITS={leo:{look:'alternativo',glasses:true},itza:{look:'boda',hair:'rosa',glasses:true}};
 const saved=page=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)),KEY);
 
 function watchErrors(page){
@@ -209,6 +209,9 @@ test('the harbor launches a real boat and three explored islands keep their gift
     await expect(page.locator('.boating-message')).toContainText('Leo:');
     await expect(trip).toHaveAttribute('data-boat-found',String(index+1));
     expect((await saved(page)).boating.found).toContain(island.id);
+    const marker=page.locator('[data-boat-destination="'+island.id+'"].boating-destination');
+    await expect(marker).toHaveAttribute('data-discovered','true');
+    await expect(marker).toHaveAttribute('data-keepsake','false');
     await page.getByRole('button',{name:'Seguir navegando',exact:true}).click();
     const action=id=>trip.locator('[data-boat-action="'+id+'"]');
     await action('land').click();await expect(trip).toHaveAttribute('data-boat-mode','ashore');
@@ -216,6 +219,8 @@ test('the harbor launches a real boat and three explored islands keep their gift
     await action('walk').click();await action('collect').click();
     await expect(page.locator('.boating-message')).toContainText(['Bajo el cerezo','La estrella que faltaba','Lo que sembramos'][index]);
     expect((await saved(page)).boating.keepsakes).toContain(island.id);
+    await expect(marker).toHaveAttribute('data-keepsake','true');
+    if(index===2)await expect(page.locator('.boating-message')).toContainText('nota en la grabadora');
     await page.getByRole('button',{name:'Volver al sendero',exact:true}).click();
     await expect(action('journal')).toHaveCount(1);
     expect(await action('journal').isVisible()).toBe(index===2);

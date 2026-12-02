@@ -72,7 +72,7 @@ export function createCoast({pair,save,getOutfits=()=>save.outfits??{},getCharac
   function toggleFireworks(){
     if(!alive||!sitting||!active)return;
     showing=!showing;
-    if(showing){showStarted=clock;state=recordLakesideAction(state,'shows');persist();say('mira, amor. Este pedacito del cielo es para ti.');}
+    if(showing){const first=state.shows===0;showStarted=clock;state=recordLakesideAction(state,'shows');persist();say('mira, amor. Este pedacito del cielo es para ti.');if(first)reply.textContent+=' Nueva nota en la grabadora de Leo.';}
     else say('también me gusta esta calma, contigo.');
     update();
   }

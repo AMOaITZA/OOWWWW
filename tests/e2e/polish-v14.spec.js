@@ -23,7 +23,7 @@ async function enter(page,{position={x:60,y:79},look='principal',hair='rosa',mot
     if(sessionStorage.getItem('__polish_v14_seed'))return;
     sessionStorage.setItem('__polish_v14_seed','yes');
     localStorage.setItem(key,JSON.stringify({position,direction:'down',visited:[],
-      outfits:{leo:{look,glasses:false},itza:{look,hair,glasses:false}},
+      outfits:{leo:{look,glasses:true},itza:{look,hair,glasses:true}},
       leoVoice:{enabled:false},soundEffects:{enabled:false},dayNight:{mode:'day',cycleStartedAt:Date.now()}}));
   },{key,position,look,hair});
   await page.goto('/game.html');await page.locator('#start-game').click();
@@ -59,7 +59,7 @@ test('Itza casts from the bank and visibly raises the earned plush while keeping
   await interact(page);const scene=page.locator('.fishing-scene');
   await expect(scene).toHaveAttribute('data-actor-ready','true');
   await expect(scene).toHaveAttribute('data-itza-look','boda');await expect(scene).toHaveAttribute('data-itza-hair','rubio');
-  await expect(scene).toHaveAttribute('data-itza-glasses','false');
+  await expect(scene).toHaveAttribute('data-itza-glasses','true');
   await page.getByRole('button',{name:'Lanzar la caña',exact:true}).click();
   await expect(scene).toHaveAttribute('data-phase','waiting');
   await expect(scene).toHaveAttribute('data-visual','waiting');
@@ -86,7 +86,7 @@ test('Itza casts from the bank and visibly raises the earned plush while keeping
   expect(layout.handY).toBeGreaterThanOrEqual(layout.actorY);expect(layout.handY).toBeLessThan(layout.actorY+layout.actorHeight);
   expect(Math.hypot(layout.rewardX-layout.handX,layout.rewardY-layout.handY)).toBeLessThan(35);
   expect((await saved(page)).fishing.catches).toBe(1);
-  expect((await saved(page)).outfits.itza).toEqual({look:'boda',hair:'rubio',glasses:false});
+  expect((await saved(page)).outfits.itza).toEqual({look:'boda',hair:'rubio',glasses:true});
   const handle=await scene.elementHandle();await page.locator('#close-experience').click();
   const stopped=await handle.evaluate(canvas=>canvas.toDataURL());await page.waitForTimeout(200);
   expect(await handle.evaluate(canvas=>canvas.toDataURL())).toBe(stopped);check();

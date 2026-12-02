@@ -1,5 +1,5 @@
 import {node,labeledButton} from './dom.js';
-import {RECIPES,recipeById,normalizeCooking,cookingStage,chooseRecipe,prepareIngredient,stirRecipe,heatRecipe,serveRecipe} from '../cooking.js';
+import {RECIPES,recipeById,normalizeCooking,cookingStage,chooseRecipe,restartRecipe,prepareIngredient,stirRecipe,heatRecipe,serveRecipe} from '../cooking.js';
 import {getChoice} from '../wardrobe.js';
 import {chooseHomeActivity} from '../home.js';
 import {kitchenActor,cookingPose} from '../cooking-poses.js';
@@ -23,7 +23,10 @@ export function mount(root,_data,api){
     button.append(node('strong','',recipe.label),node('span','cooking-recipe-count',''));
     recipeButtons.set(recipe.id,button);recipes.append(button);
   }
-  cookbook.append(recipes);
+  const restart=labeledButton('Empezar de nuevo',()=>{
+    state=restartRecipe(state);finishSelection('Empezamos la receta desde el principio.');
+  },'cooking-recipe');
+  recipes.append(restart);cookbook.append(recipes);
   const controls=node('section','cooking-controls');controls.setAttribute('aria-label','Preparar nuestra receta');
   const title=node('h3','cooking-title'),hint=node('p','cooking-hint'),steps=node('div','cooking-steps');steps.setAttribute('aria-label','Progreso de la receta');
   for(const label of ['Ingredientes','Mezclar','Cocinar','Compartir'])steps.append(node('span','',label));
@@ -68,7 +71,17 @@ export function mount(root,_data,api){
       back.drawImage(bg,112,226,64,16,x,y,64,16);
   }
   function save(){api.save.cooking=state;api.onProgressChange?.();}
-  function select(id){const restoreFocus=shell.contains(document.activeElement);state=chooseRecipe(state,id);actionAt=clock;cookbook.open=false;reply.textContent='Leo: tú y yo hacemos buen equipo.';api.onLeoSay?.('Tú y yo hacemos buen equipo.');save();render();draw();if(restoreFocus)actions.querySelector('button')?.focus({preventScroll:true});}
+  function finishSelection(line){
+    const restoreFocus=shell.contains(document.activeElement);
+    cookbook.open=false;reply.textContent=line;save();render();draw();
+    if(restoreFocus)actions.querySelector('button:not(:disabled)')?.focus({preventScroll:true});
+  }
+  function select(id){
+    const resume=state.recipe===id;
+    state=chooseRecipe(state,id);
+    if(!resume){actionAt=clock;api.onLeoSay?.('Tú y yo hacemos buen equipo.');}
+    finishSelection(resume?'Aquí está la receta tal como la dejamos.':'Leo: tú y yo hacemos buen equipo.');
+  }
   function perform(kind,id){
     const before=cookingStage(state),restoreFocus=actions.contains(document.activeElement);
     state=kind==='ingredient'?prepareIngredient(state,id):kind==='stir'?stirRecipe(state):kind==='cook'?heatRecipe(state):serveRecipe(state);
@@ -85,6 +98,7 @@ export function mount(root,_data,api){
     Object.assign(shell.dataset,{cookingStage:phase,cookingRecipe:state.recipe||'',cookingServings:String(Object.values(state.servings).reduce((a,b)=>a+b,0))});
     Object.assign(canvas.dataset,{cookingStage:phase,itzaLook:getChoice(api.getOutfits?.()??api.save.outfits,'itza'),leoLook:getChoice(api.getOutfits?.()??api.save.outfits,'leo'),itzaHair:getHairColor(api.getOutfits?.()??api.save.outfits),itzaGlasses:String(getGlasses(api.getOutfits?.()??api.save.outfits,'itza')),leoGlasses:String(getGlasses(api.getOutfits?.()??api.save.outfits,'leo'))});
     title.textContent=recipe?recipe.label:copy[phase][0];hint.textContent=copy[phase][1];
+    restart.hidden=!state.recipe;
     backHome.textContent=state.served?'Comer juntos en la casita':'Volver a nuestra casita';
     backHome.setAttribute('aria-label',backHome.textContent);
     progress.value=state.prepared.length+state.stirs+state.heat;

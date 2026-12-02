@@ -1,6 +1,6 @@
 import {node,labeledButton} from './dom.js';
 import {getSelectedLook} from '../wardrobe.js';
-import {GARDEN_FLOWERS,GARDEN_PLOTS,visitGarden,plantGarden,waterGarden,advanceGarden,gardenStage,
+import {GARDEN_FLOWERS,GARDEN_PLOTS,visitGarden,plantGarden,waterGarden,syncGardenGrowth,gardenStage,
   harvestGarden,decorateGarden,gardenViewport} from '../garden.js';
 import './huerto.css';
 
@@ -8,7 +8,7 @@ const BACKGROUND='/assets/game/garden/garden.png',FLOWERS='/assets/game/garden/f
 const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
 export function mount(root,_data,api){
   api.save??={};
-  let state=visitGarden(api.save.garden),selected=4,seed='cosmos',alive=true,raf=0,last=0,clock=0,saveClock=0;
+  let state=visitGarden(syncGardenGrowth(api.save.garden)),selected=4,seed='cosmos',alive=true,raf=0,last=0,clock=0,saveClock=0;
   let action='idle',until=0,drawerOpen=false,queued=false,actionFlower='cosmos';
   const preference=window.matchMedia('(prefers-reduced-motion: reduce)'),camera={x:0,y:0};
   const pair={x:GARDEN_PLOTS[selected].x-60,y:GARDEN_PLOTS[selected].y+23};
@@ -71,7 +71,7 @@ export function mount(root,_data,api){
       button.dataset.gardenStage=String(stage);button.style.setProperty('--flower-color',GARDEN_FLOWERS.find(f=>f.id===p.flower)?.color||'#C3AC7F');
     }
     seedButtons.forEach((button,index)=>button.setAttribute('aria-pressed',String(GARDEN_FLOWERS[index].id===seed)));
-    harvestCount.textContent=state.harvested+' flores recogidas';drawer.hidden=!drawerOpen;decorToggle.setAttribute('aria-expanded',String(drawerOpen));
+    harvestCount.textContent=state.harvested===1?'1 flor recogida':state.harvested+' flores recogidas';drawer.hidden=!drawerOpen;decorToggle.setAttribute('aria-expanded',String(drawerOpen));
     for(const [index,button] of decorationButtons.entries()){
       const id=GARDEN_FLOWERS[index].id,unlocked=state.decorations.includes(id);button.disabled=!unlocked&&!state.inventory[id];button.setAttribute('aria-pressed',String(state.decoration===id));
       button.querySelector('.garden-stock').textContent=state.decoration===id?'En nuestra casita':unlocked?'Florero disponible':state.inventory[id]+' flores · cuesta 1';
@@ -139,8 +139,8 @@ export function mount(root,_data,api){
     else if(action==='walk'){if(queued)execute();else{action='idle';render();}}
     if(until&&clock>=until){until=0;action='idle';render();}
     if(growing()){
-      const stages=state.plots.map(gardenStage),was=stages[selected];state=advanceGarden(state,dt);saveClock+=dt;
-      if(saveClock>=.6){saveClock=0;save();render();}
+      const stages=state.plots.map(gardenStage),was=stages[selected];state=syncGardenGrowth(state);saveClock+=dt;
+      if(saveClock>=.6){saveClock=0;render();}
       const now=gardenStage(state.plots[selected]);
       if(state.plots.some((plot,index)=>gardenStage(plot)!==stages[index])){save();render();}
       if(now!==was&&now===3){say('¡Mira, ya florecieron! Las cuidamos juntos.');api.onSfx?.('chime');}
@@ -151,7 +151,7 @@ export function mount(root,_data,api){
   function resize(){const viewport=gardenViewport(stage.clientWidth,stage.clientHeight);canvas.width=viewport.width;canvas.height=viewport.height;Object.assign(canvas.style,{width:viewport.cssWidth+'px',height:viewport.cssHeight+'px',left:Math.floor((stage.clientWidth-viewport.cssWidth)/2)+'px',top:Math.floor((stage.clientHeight-viewport.cssHeight)/2)+'px'});draw();}
   function pointer(event){if(event.button!==0)return;const bounds=canvas.getBoundingClientRect(),x=(event.clientX-bounds.left)/bounds.width*canvas.width+camera.x,y=(event.clientY-bounds.top)/bounds.height*canvas.height+camera.y;const plot=GARDEN_PLOTS.find(p=>Math.abs(x-p.x)<55&&Math.abs(y-p.y)<30);if(plot)choosePlot(plot.id);canvas.focus({preventScroll:true});}
   function keydown(event){if(event.target!==canvas)return;const key=event.key.toLowerCase();let next=selected;if(key==='arrowleft'||key==='a')next=(selected+5)%6;else if(key==='arrowright'||key==='d')next=(selected+1)%6;else if(key==='arrowup'||key==='arrowdown'||key==='w'||key==='s')next=(selected+3)%6;else if(key==='e'||key===' '){event.preventDefault();perform();return;}else if(/^[1-6]$/.test(key))next=Number(key)-1;else return;event.preventDefault();choosePlot(next);}
-  function visibility(){last=0;if(document.hidden){cancelAnimationFrame(raf);raf=0;save();}else{draw();schedule();}}
+  function visibility(){last=0;if(document.hidden){cancelAnimationFrame(raf);raf=0;save();}else{state=syncGardenGrowth(state);render();draw();schedule();}}
   function motion(){cancelAnimationFrame(raf);raf=0;last=0;draw();schedule();}
   canvas.addEventListener('pointerdown',pointer);canvas.addEventListener('keydown',keydown);document.addEventListener('visibilitychange',visibility);preference.addEventListener('change',motion);
   const observer=new ResizeObserver(resize);observer.observe(stage);save();render();resize();schedule();

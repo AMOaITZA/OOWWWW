@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {GARDEN_FLOWERS,GARDEN_PLOTS,GARDEN_GROW_SECONDS,normalizeGarden,plantGarden,waterGarden,advanceGarden,gardenStage,harvestGarden,decorateGarden,getHomeDecoration,gardenViewport} from '../game/garden.js';
+import {GARDEN_FLOWERS,GARDEN_PLOTS,GARDEN_GROW_SECONDS,normalizeGarden,plantGarden,waterGarden,syncGardenGrowth,advanceGarden,gardenStage,harvestGarden,decorateGarden,getHomeDecoration,gardenViewport} from '../game/garden.js';
 
 test('garden validates corrupted progress while keeping legitimate bouquets',()=>{
   const state=normalizeGarden({plots:[{flower:'cosmos',watered:true,growth:4},{flower:'nope',watered:true,growth:1}],inventory:{cosmos:-2,girasol:3},decorations:['cosmos','fake'],decoration:'cosmos'});
@@ -68,4 +68,17 @@ test('loading a three-species garden preserves its plants, stock and displayed b
   assert.deepEqual(loaded.inventory,{...old.inventory,lirio:0,rosa:0,peonia:0});
   assert.deepEqual(loaded.decorations,old.decorations);assert.equal(loaded.decoration,old.decoration);
   assert.equal(loaded.harvested,6);assert.equal(loaded.planted,9);assert.equal(loaded.visits,3);
+});
+
+test('watered plots catch up after closing the game and older plots retain partial growth',()=>{
+  let state=plantGarden(null,0,'peonia').state;
+  state=plantGarden(state,1,'lirio').state;
+  state=waterGarden(state,0,1000).state;
+  const restored=syncGardenGrowth(JSON.parse(JSON.stringify(state)),8001);
+  assert.equal(harvestGarden(restored,0).flower,'peonia');
+  assert.equal(restored.plots[1].growth,0);
+  const old=syncGardenGrowth({plots:[{flower:'rosa',watered:true,growth:.5}]},1000);
+  assert.equal(old.plots[0].readyAt,4500);
+  assert.equal(syncGardenGrowth(old,500).plots[0].growth,.5);
+  assert.equal(syncGardenGrowth(old,4500).plots[0].growth,1);
 });

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {RECIPES,normalizeCooking,cookingStage,chooseRecipe,prepareIngredient,stirRecipe,heatRecipe,serveRecipe} from '../game/cooking.js';
+import {RECIPES,normalizeCooking,cookingStage,chooseRecipe,restartRecipe,prepareIngredient,stirRecipe,heatRecipe,serveRecipe} from '../game/cooking.js';
 test('all recipes require every ingredient, mixing and heat before serving',()=>{
   for(const recipe of RECIPES){
     let state=chooseRecipe({},recipe.id);
@@ -41,4 +41,11 @@ test('a legacy recipe restarts at ingredients and keeps old and new serving coun
   assert.equal(cookingStage(converted),'prepare');
   assert.deepEqual(converted.servings,{macarrones:3,crema:4,pastel:3});
   assert.deepEqual(normalizeCooking(converted),converted);
+});
+
+test('choosing the same recipe resumes it and an explicit restart keeps the cookbook totals',()=>{
+  const state=prepareIngredient(chooseRecipe({servings:{pastel:2}},'pastel'),'huevo');
+  assert.deepEqual(chooseRecipe(state,'pastel'),state);
+  const fresh=restartRecipe(state);
+  assert.deepEqual(fresh.prepared,[]);assert.deepEqual(fresh.servings,state.servings);
 });

@@ -5,7 +5,7 @@ const harborPosition={x:COAST_LAYOUT.hawaiiArrival[0],y:COAST_LAYOUT.hawaiiArriv
 const shorePosition={x:COAST_LAYOUT.shoreArrival[0],y:COAST_LAYOUT.shoreArrival[1]};
 
 const key='oowwww-game-v1';
-const outfits={leo:{look:'alternativo',glasses:false},itza:{look:'principal',hair:'rosa',glasses:false}};
+const outfits={leo:{look:'alternativo',glasses:true},itza:{look:'principal',hair:'rosa',glasses:true}};
 test.use({hasTouch:true});
 const saved=page=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)),key);
 async function enter(page,{position={x:30,y:25},reduced=true}={}){
@@ -55,7 +55,7 @@ test('the village map reaches Hawaii, all activities persist and returning prese
   await expect.poll(async()=>(await saved(page)).position,{timeout:40000}).toEqual(harborPosition);
   await board(page);
   await expect(page.locator('.hawaii-map')).toHaveAttribute('data-itza-hair','rosa');
-  await expect(page.locator('.hawaii-map')).toHaveAttribute('data-itza-glasses','false');
+  await expect(page.locator('.hawaii-map')).toHaveAttribute('data-itza-glasses','true');
   const standingY=Number(await page.locator('.hawaii-map').getAttribute('data-hawaii-y'));
   await page.locator('.hawaii-map').focus();await page.keyboard.down('ArrowUp');
   await expect.poll(async()=>Number(await page.locator('.hawaii-map').getAttribute('data-hawaii-y'))).toBeLessThan(standingY);
@@ -91,6 +91,7 @@ test('the coastal viewpoint stays on the world canvas, saves wishes and releases
   await expect(page.locator('canvas#world')).toHaveCount(1);
   await expect(scene).toHaveAttribute('data-coast-view','true');
   await page.getByRole('button',{name:'Ver fuegos artificiales',exact:true}).click();
+  await expect(page.locator('.coast-reply')).toContainText('nota en la grabadora');
   await expect.poll(async()=>Number(await scene.getAttribute('data-coast-particles'))).toBeGreaterThan(0);
   await page.getByRole('button',{name:'Pedir un deseo',exact:true}).click();
   await expect(scene).toHaveAttribute('data-coast-stars','1');
@@ -124,6 +125,7 @@ test('phone touch navigation and rotation keep Hawaii usable and reduced-motion 
   await expect.poll(async()=>(await saved(page)).position,{timeout:25000}).toEqual(shorePosition);await interact(page);
   await expect(page.locator('#experience')).toBeHidden();
   await page.getByRole('button',{name:'Ver fuegos artificiales',exact:true}).click();
+  await expect(page.locator('.coast-reply')).toContainText('nota en la grabadora');
   const scene=page.locator('#world');await expect(scene).toHaveAttribute('data-coast-particles','54');
   const still=await scene.evaluate(canvas=>canvas.toDataURL());await page.waitForTimeout(250);
   expect(await scene.evaluate(canvas=>canvas.toDataURL())).toBe(still);

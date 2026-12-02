@@ -22,6 +22,10 @@ export function mount(root,_data,api){
  const destinations=new Map();
  for(const island of [...BOAT_ISLANDS,{id:'muelle',label:'Volver al muelle',short:'Muelle',arrival:BOAT_START}]){
   const button=labeledButton(island.short,()=>navigate(island),'boating-destination');button.dataset.boatDestination=island.id;button.setAttribute('aria-label',island.label);destinations.set(island.id,button);nav.append(button);
+  if(ISLAND_NOTES[island.id]){
+    const marks=node('span','island-marks');marks.setAttribute('aria-hidden','true');
+    marks.append(node('span','island-chest'),node('span','island-page'));button.append(marks);
+  }
  }
  const primary=labeledButton('',()=>discover(),'boating-open-gift');primary.hidden=true;primary.dataset.boatAction='gift';
  const actions=node('div','boating-shore-actions');
@@ -68,7 +72,15 @@ export function mount(root,_data,api){
   const progress=state.found.length+' / 3 regalos · '+kept.length+' / 3 recuerdos';if(counter.textContent!==progress)counter.textContent=progress;
   status.hidden=Boolean(viewed);
   primary.hidden=onLand||!nearby||route.length>0||Boolean(viewed);primary.textContent=nearby?(state.found.includes(nearby.id)?'Leer nuestra carta':'Abrir el regalo'):'';
-  for(const [id,button] of destinations){button.dataset.discovered=String(state.found.includes(id));button.setAttribute('aria-current',nearby?.id===id?'location':'false');button.setAttribute('aria-pressed',String(destination?.id===id));}
+  for(const [id,button] of destinations){
+    if(ISLAND_NOTES[id]){
+      const found=state.found.includes(id),collected=kept.includes(id);
+      button.dataset.discovered=String(found);button.dataset.keepsake=String(collected);
+      const summary=(found?'Cofre abierto':'Cofre pendiente')+' · '+ISLAND_NOTES[id].kind+(collected?' en el cuaderno':' por recoger');
+      button.title=summary;button.setAttribute('aria-description',summary);
+    }
+    button.setAttribute('aria-current',nearby?.id===id?'location':'false');button.setAttribute('aria-pressed',String(destination?.id===id));
+  }
   Object.assign(shell.dataset,{boatMode:onLand?'ashore':'afloat',boatKeepsakes:String(kept.length),boatMoving:String(moving),boatDestination:destination?.id||'',boatIsland:nearby?.id||'',boatFound:String(state.found.length)});
   Object.assign(canvas.dataset,{boatX:String(Math.round(boat.x)),boatY:String(Math.round(boat.y)),boatHeading:heading,boatMotion:preference.matches?'reduced':'active',leoLook:getChoice(outfits(),'leo'),itzaLook:getChoice(outfits(),'itza')});
  }
@@ -106,7 +118,7 @@ export function mount(root,_data,api){
   const id=shore.id,note=ISLAND_NOTES[id],known=state.keepsakes?.includes(id);
   if(!known){state.keepsakes=[...(state.keepsakes??[]),id];persist();api.onSfx?.('chime');}
   const unlock=!known&&hasIslandMemories(state);
-  const lines=unlock?[...note.lines,'','Ya reunieron los tres recuerdos. Pueden abrir el Cuaderno de las islas.']:note.lines;
+  const lines=unlock?[...note.lines,'','Ya reunieron los tres recuerdos. Pueden abrir el Cuaderno de las islas. Hay una nueva nota en la grabadora de Leo.']:note.lines;
   status.textContent=unlock?'Cuaderno de las islas desbloqueado.':note.item+' guardado.';
   read(note.title,lines,id+'-note');
  }

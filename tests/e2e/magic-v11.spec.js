@@ -5,7 +5,7 @@ const installedHomeVideo=existsSync(new URL('../../assets/game/home/videos/nuest
   existsSync(new URL('../../assets/game/home/videos/nuestro-video.webm',import.meta.url));
 
 const key='oowwww-game-v1';
-const outfits={leo:{look:'boda',glasses:false},itza:{look:'boda',hair:'rubio',glasses:false}};
+const outfits={leo:{look:'boda',glasses:true},itza:{look:'boda',hair:'rubio',glasses:true}};
 const secrets=[
   {id:'cofre-cerezo',arrival:{x:39,y:36}},
   {id:'cofre-luna',arrival:{x:108,y:71}},
@@ -137,7 +137,7 @@ test('the TV stays manual with or without an installed video and preserves custo
       await page.getByRole('button',{name:label,exact:true}).tap();
       await expect(page.locator('.home-scene')).toHaveAttribute('data-activity',activity);
       await expect(page.locator('.home-scene')).toHaveAttribute('data-itza-hair','rubio');
-      await expect(page.locator('.home-scene')).toHaveAttribute('data-itza-glasses','false');
+      await expect(page.locator('.home-scene')).toHaveAttribute('data-itza-glasses','true');
       scenes.push(await page.locator('.home-scene').evaluate(canvas=>canvas.toDataURL()));
     }
     expect(new Set(scenes).size).toBe(2);
@@ -197,7 +197,7 @@ test('the alternate TV outfit has a complete seated torso beneath personalized h
       return original.apply(this,args);
     };
   });
-  await enter(page,{customOutfits:{leo:{look:'principal'},itza:{look:'alternativo',hair:'rosa',glasses:false}}});
+  await enter(page,{customOutfits:{leo:{look:'principal'},itza:{look:'alternativo',hair:'rosa',glasses:true}}});
   await interact(page);await page.getByRole('button',{name:'Ver la tele',exact:true}).click();
   const samples=await page.evaluate(()=>window.__seatedTorso);
   expect(samples.length).toBeGreaterThan(0);

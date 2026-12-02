@@ -19,6 +19,7 @@ export function normalizeGarden(saved){
       const plot=saved?.plots?.[index];
       if(!validFlower(plot?.flower))return empty();
       return {flower:plot.flower,watered:plot.watered===true,
+        ...(plot.watered===true&&Number.isFinite(plot.readyAt)?{readyAt:plot.readyAt}:{}),
         growth:plot.watered===true&&Number.isFinite(plot.growth)?Math.max(0,Math.min(1,plot.growth)):0};
     }),
     inventory:Object.fromEntries(GARDEN_FLOWERS.map(({id})=>[id,count(saved?.inventory?.[id])])),
@@ -31,17 +32,32 @@ export function plantGarden(saved,index,flower){
   state.plots[index]={flower,watered:false,growth:0};state.planted=count(state.planted+1);
   return {state,changed:true};
 }
-export function waterGarden(saved,index){
+export function waterGarden(saved,index,now=Date.now()){
   const state=normalizeGarden(saved),plot=Number.isInteger(index)&&state.plots[index];
   if(!plot?.flower||plot.watered)return {state,changed:false};
-  plot.watered=true;return {state,changed:true};
+  plot.watered=true;plot.readyAt=now+GARDEN_GROW_SECONDS*1000;return {state,changed:true};
+}
+function growthAt(plot,now){
+  return plot.watered&&Number.isFinite(plot.readyAt)
+    ?Math.max(plot.growth,Math.min(1,1-(plot.readyAt-now)/(GARDEN_GROW_SECONDS*1000)))
+    :plot.growth;
+}
+export function syncGardenGrowth(saved,now=Date.now()){
+  const state=normalizeGarden(saved),duration=GARDEN_GROW_SECONDS*1000;
+  for(const plot of state.plots){
+    if(!plot.watered||plot.growth===1)continue;
+    plot.readyAt??=now+(1-plot.growth)*duration;
+    plot.growth=growthAt(plot,now);
+  }
+  return state;
 }
 export function advanceGarden(saved,seconds){
   const state=normalizeGarden(saved),elapsed=Number.isFinite(seconds)?Math.max(0,Math.min(60,seconds)):0;
   for(const plot of state.plots)if(plot.flower&&plot.watered)plot.growth=Math.min(1,plot.growth+elapsed/GARDEN_GROW_SECONDS);
   return state;
 }
-export function gardenStage(plot){return !plot?.flower?0:plot.growth>=1?3:plot.growth>=.5?2:1;}
+export function gardenStage(plot){return !plot?.flower?0:flowerStage(plot.growth);}
+function flowerStage(growth){return growth>=1?3:growth>=.5?2:1;}
 export function harvestGarden(saved,index){
   const state=normalizeGarden(saved),plot=Number.isInteger(index)&&state.plots[index];
   if(!plot?.flower||gardenStage(plot)!==3)return {state,changed:false,flower:null};
@@ -81,6 +97,7 @@ export function drawGardenBeds(ctx,{x,y,getImage,state}){
     if(!flower)continue;
     const cx=x+20+i%3*27,cy=y+32+Math.floor(i/3)*15;
     if(plot.watered){ctx.fillStyle='#674637';ctx.fillRect(cx-7,cy-1,15,2);}
-    for(const dx of [-4,4])ctx.drawImage(flowers,flower.frame*32,(gardenStage(plot)-1)*32,32,32,cx+dx-6,cy-11,13,13);
+    const stage=flowerStage(growthAt(plot,Date.now()));
+    for(const dx of [-4,4])ctx.drawImage(flowers,flower.frame*32,(stage-1)*32,32,32,cx+dx-6,cy-11,13,13);
   }
 }

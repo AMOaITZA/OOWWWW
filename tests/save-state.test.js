@@ -11,7 +11,7 @@ function withStorage(value,run){
 test('hair and lighting survive a full save round trip with position and outfits',()=>{
   withStorage(null,()=>{
     const save={position:{x:24,y:33},direction:'left',visited:['inicio','armario'],
-      outfits:{leo:{look:'alternativo',glasses:false},itza:{look:'boda',hair:'rubio',glasses:false}},
+      outfits:{leo:{look:'alternativo',glasses:true},itza:{look:'boda',hair:'rubio',glasses:true}},
       dayNight:{mode:'night',cycleStartedAt:1700000000000},leoVoice:{enabled:false},
       secretQuiz:{index:2,choices:{0:1}},voiceNotes:{filename:'mensaje-02.mp3',position:8,volume:.7}};
     writeSave(save);assert.deepEqual(loadSave(),save);
@@ -29,7 +29,7 @@ test('plush collection and household actions survive a save round trip',()=>{
   withStorage(null,()=>{
     const save={position:{x:71,y:50},direction:'up',outfits:{leo:{},itza:{}},visited:['casita'],
       dayNight:undefined,leoVoice:undefined,secretQuiz:undefined,voiceNotes:undefined,
-      fishing:{collection:{freddy:1,bonnie:1,chica:1,foxy:1,'golden-freddy':1},casts:5,catches:5},
+      metPonyo:true,fishing:{collection:{freddy:1,bonnie:1,chica:1,foxy:1,'golden-freddy':1},casts:5,catches:5},
       home:{activity:'tv',visits:2,counts:{eat:1,sleep:1,tv:1}}};
     writeSave(save);assert.deepEqual(loadSave(),save);
   });
@@ -60,7 +60,7 @@ test('retiring Itza’s Adidas jacket preserves Leo’s outfit, face options and
   const old={outfits:{itza:{look:'adidas',hair:'rosa',glasses:false},leo:{look:'adidas'}},boating:{keepsakes:['cerezo']}};
   withStorage(JSON.stringify(old),()=>{
     const save=loadSave();writeSave(save);
-    assert.deepEqual(loadSave().outfits,{itza:{look:'principal',hair:'rosa',glasses:false},leo:{look:'adidas'}});
+    assert.deepEqual(loadSave().outfits,{itza:{look:'principal',hair:'rosa',glasses:true},leo:{look:'adidas'}});
     assert.deepEqual(save.boating,old.boating);
   });
 });

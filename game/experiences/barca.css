@@ -12,7 +12,12 @@
 .boating-destination,.boating-open-gift,.boating-message-close{min-height:44px;cursor:pointer;border:1px solid #B59D73;font:10px/1.5 'Silkscreen',monospace;color:#556549;background:#F7E9C8;box-shadow:inset 0 0 0 2px #FFF8E344}
 .boating-destination{min-width:115px;padding:11px 15px;position:relative}
 .boating-destination:hover,.boating-destination[aria-current='location']{background:#FFF3CF;border-color:#FADE91}
-.boating-destination[data-discovered='true']::after{content:'✓';position:absolute;right:5px;top:1px;color:#5B8467;font:14px 'VT323',monospace}
+.island-marks{display:flex;justify-content:center;gap:8px;align-items:center;height:15px;margin-top:2px}
+.island-marks span{position:relative;display:inline-block;width:20px;height:16px;filter:grayscale(1);opacity:.53}
+.island-chest{background:url('/assets/game/secrets/chest.png') left center/36px 18px no-repeat;image-rendering:pixelated}
+.island-page::before{content:'';position:absolute;left:4px;top:2px;width:10px;height:12px;border:1px solid #7d6145;background:repeating-linear-gradient(to bottom,#fff1ca 0 3px,#c6a782 3px 4px)}
+[data-discovered='true'] .island-chest,[data-keepsake='true'] .island-page{filter:none;opacity:1}
+[data-discovered='true'] .island-chest::after,[data-keepsake='true'] .island-page::after{content:'✓';position:absolute;right:-4px;bottom:-3px;color:#24593c;background:#fff0ce;font:bold 12px/12px sans-serif}
 #experience-content .boating-status{position:absolute;left:calc(20px + env(safe-area-inset-left));bottom:calc(98px + env(safe-area-inset-bottom));max-width:min(430px,calc(100% - 40px));margin:0;padding:10px 15px;background:#244B43E8;border:1px solid #D8C79799;color:#FFF0CF;font:22px/1.25 'VT323',monospace;box-shadow:3px 4px #1F423755;pointer-events:none}
 .boating-open-gift{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(98px + env(safe-area-inset-bottom));padding:12px 22px;min-width:190px;background:#FFF0CDF5;border:2px solid #BCA16E;box-shadow:0 4px #204D3C55}
 #experience-content .boating-trip[data-boat-island]:not([data-boat-island='']) .boating-status{bottom:calc(159px + env(safe-area-inset-bottom))}

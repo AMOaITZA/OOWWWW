@@ -6,6 +6,7 @@ export function loadSave() {
     if(!data || typeof data!=='object') return structuredClone(DEFAULT);
     const x=Number(data.position?.x),y=Number(data.position?.y);
     const outfits=data.outfits&&typeof data.outfits==='object'?data.outfits:{leo:{},itza:{}};
+    for(const who of ['itza','leo'])if(outfits[who]?.glasses===false)outfits[who].glasses=true;
     if(outfits.itza?.look==='adidas')outfits.itza.look='principal';
     return {position:{x:Number.isFinite(x)?x:30,y:Number.isFinite(y)?y:25},
       direction:['up','down','left','right'].includes(data.direction)?data.direction:'down',
@@ -15,6 +16,7 @@ export function loadSave() {
       leoVoice:data.leoVoice&&typeof data.leoVoice==='object'?data.leoVoice:undefined,
       secretQuiz:data.secretQuiz&&typeof data.secretQuiz==='object'?data.secretQuiz:undefined,
       voiceNotes:data.voiceNotes&&typeof data.voiceNotes==='object'?data.voiceNotes:undefined,
+      ...(data.metPonyo===true?{metPonyo:true}:{}),
       ...(data.fishing&&typeof data.fishing==='object'?{fishing:data.fishing}:{}),
       ...(data.home&&typeof data.home==='object'?{home:data.home}:{}),
       ...(data.hawaii&&typeof data.hawaii==='object'?{hawaii:data.hawaii}:{}),

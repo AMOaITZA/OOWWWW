@@ -59,7 +59,7 @@ export function mount(root,_data,api){
   function toggleFireworks(){
     if(!alive||!sitting)return;
     showing=!showing;
-    if(showing){showStarted=clock;state=recordLakesideAction(state,'shows');save();say('mira el cielo, amor. Este espectáculo es para ti.');}
+    if(showing){const first=state.shows===0;showStarted=clock;state=recordLakesideAction(state,'shows');save();say('mira el cielo, amor. Este espectáculo es para ti.');if(first)reply.textContent+=' Nueva nota en la grabadora de Leo.';}
     else say('también me gusta esta calma, contigo.');
     sync();draw();schedule();
   }

@@ -21,6 +21,7 @@ import * as cocina from './cocina.js';
 import * as huerto from './huerto.js';
 import * as barca from './barca.js';
 import * as album from './album.js';
+import {prepareSceneAssets} from '../assets.js';
 import {activateDialog} from '../dialog.js';
 import {createExperienceTransitions} from '../experience-transitions.js';
 import manifest from '../data/assets.json';
@@ -105,7 +106,8 @@ export function createHost(api){
     const activity=new MutationObserver(update);resize.observe(frame);activity.observe(canvas,{attributes:true,attributeFilter:['data-activity']});
     return ()=>{resize.disconnect();activity.disconnect();};
   }
-  function open(id){
+  let generation=0;
+  async function open(id){
     if(!modules[id])return;
     if(!panel.hidden)close();
     transition.reset();
@@ -114,6 +116,15 @@ export function createHost(api){
     theme(id);
     title.textContent=data.title||id;
     category.textContent=data.eyebrow||'Nuestro pequeño mundo';
+    const request=++generation,assets=prepareSceneAssets(id);
+    if(assets){
+      const pending=document.createElement('p');pending.className='scene-loading';pending.setAttribute('role','status');
+      pending.textContent='Preparando '+title.textContent+'…';body.append(pending);
+      closeButton.hidden=false;show();
+      await assets;
+      if(generation!==request||panel.hidden)return;
+      pending.remove();
+    }
     cleanup=modules[id].mount(body,data,{...api,requestClose:close,openExperience:open})||(()=>{});
     addSceneControls(id);
     const releaseHouseCamera=followHouseCamera(id),releaseModule=cleanup;
@@ -121,10 +132,14 @@ export function createHost(api){
       canvas:body.querySelector('canvas:not([aria-hidden="true"])'),title:data.title||id,container:panel
     })}):null;
     cleanup=()=>{api.camera?.close();releasePhoto?.();releaseHouseCamera();releaseModule();};
-    show();
+    if(!assets)show();
+    else if(id==='hawai'){
+      body.querySelector('.hawaii-back')?.focus({preventScroll:true});closeButton.hidden=true;
+    }
   }
   function close(){
     if(panel.hidden)return;
+    generation++;
     const bounds=paper.getBoundingClientRect();
     cleanup();cleanup=()=>{};
     releaseDialog();releaseDialog=()=>{};
@@ -140,9 +155,9 @@ export function createHost(api){
     theme('help');
     title.textContent='Cómo jugar';category.textContent='Controles';
     const p=document.createElement('p');
-    p.textContent='Toca o haz clic en el suelo para caminar. Toca una casa para acercarte y vuelve a tocarla para abrir su experiencia. En computadora también puedes usar las flechas o WASD, y E cerca de una entrada para abrirla. El armario permite cambiar los conjuntos, incluidos el traje y el vestido de boda. En el mapa general encontrarás el Castillo de nuestra boda: camina hasta su puerta y toca de nuevo el edificio para entrar a la ceremonia. Allí puedes decir «Sí, quiero», avanzar por seis escenas o reproducir la historia seguida. También encontrarás Los gatitos y dos bancas: tócalos o pulsa E cerca para acariciar o sentarte. Pulsa E otra vez o camina para levantarte.';
+    p.textContent='Toca o haz clic en el suelo para caminar. Toca una casa para acercarte. Al llegar, pulsa el botón de entrada junto a la puerta. En computadora también puedes usar las flechas o WASD, y E cerca de una entrada para abrirla. El armario permite cambiar los conjuntos, incluidos el traje y el vestido de boda. En el mapa general encontrarás el Castillo de nuestra boda: camina hasta su puerta y pulsa el botón de entrada para entrar a la ceremonia. Allí puedes decir «Sí, quiero», avanzar por seis escenas o reproducir la historia seguida. También encontrarás Los gatitos y dos bancas: tócalos o pulsa E cerca para acariciar o sentarte. Pulsa E otra vez o camina para levantarte.';
     const customization=document.createElement('p');
-    customization.textContent='En el armario puedes poner o quitar los lentes de cada personaje y elegir el cabello negro, café, rosa pastel o rubio claro de Itza. Se conserva con sus conjuntos y al sentarse. Arriba del mundo puedes elegir Día, Noche o Automático. Las opciones manuales se mantienen; Automático alterna cinco minutos de día y cinco de noche.';
+    customization.textContent='En el armario puedes elegir el cabello negro, café, rosa pastel o rubio claro de Itza. Se conserva con sus conjuntos y al sentarse. Arriba del mundo puedes elegir Día, Noche o Automático. Las opciones manuales se mantienen; Automático alterna cinco minutos de día y cinco de noche.';
     const discoveries=document.createElement('p');
     discoveries.textContent='Explora el bosque: hay un rinconcito con preguntas de Leo, dos cofres y una cartita escondidos. En el estanque puedes pescar peluches para conocer a Ponyo. Nuestra casita permite comer, dormir y ver tu video en la tele. En Más en casa encontrarás la cocina para preparar recetas juntos y el huerto: siembra, riega, recoge flores y decora la casa con un ramo. Al sur está el Muelle de los viajes: puedes ir a Hawái o pasear en barca y descubrir regalos en tres islas. En Hawái pueden caminar, bailar, comprar bebidas y acariciar una jirafa. En la Orilla de los deseos pueden ver fuegos artificiales y estrellas fugaces. Usa Cámara para tomar fotos con tu Canon retro negra y guardarlas en Nuestro álbum. La grabadora guarda tus mensajes de voz.';
     body.append(p,customization,discoveries);show();

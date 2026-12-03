@@ -14,6 +14,7 @@
   },
   "home": {
     "exterior": "/assets/game/home/exterior.png",
+    "cradle": "/assets/game/home/cuna.png",
     "interior": "/assets/game/home/interior.png",
     "seatedBodies": "/assets/game/home/seated-bodies.png",
     "seatedCrossed": "/assets/game/home/seated-crossed.png",
@@ -182,6 +183,11 @@
   },
   "travel": {
     "hawaii": "/assets/game/travel/hawaii.png",
+    "beachSheets": {
+      "itza": "/assets/game/travel/itza-playa.png",
+      "leo": "/assets/game/travel/leo-playa.png"
+    },
+    "beachDance": "/assets/game/travel/playa-baile.png",
     "lakeside": "/assets/game/travel/lakeside.png",
     "giraffe": "/assets/game/travel/giraffe.png"
   },

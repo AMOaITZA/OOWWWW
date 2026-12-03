@@ -49,3 +49,6 @@
  .home-activities{margin-top:12px!important;gap:8px}
  .home-activity{min-height:80px;padding:8px}
 }
+
+#experience .home-activities.has-cradle{grid-template-columns:repeat(4,minmax(0,1fr))}
+#experience .home-activities.has-cradle .home-activity{min-width:0}

@@ -3,6 +3,12 @@ let activeDialog=null;
 const focusable='button:not(:disabled),a[href],input:not(:disabled),select:not(:disabled),textarea:not(:disabled),[tabindex]:not([tabindex="-1"])';
 const visible=element=>element?.isConnected&&!element.closest('[hidden],[inert]')&&element.getClientRects().length>0;
 
+export function restoreControl(element,fallback){
+  const menu=element?.closest?.('.game-header')&&document.getElementById('world-menu-toggle');
+  const target=[element,menu,fallback].find(visible);
+  target?.focus({preventScroll:true});
+}
+
 export function activateDialog(panel,{onClose,initialFocus,fallbackFocus}={}){
   activeDialog?.close();
   const previousFocus=document.activeElement;
@@ -50,7 +56,6 @@ export function activateDialog(panel,{onClose,initialFocus,fallbackFocus}={}){
       dock.hidden=false;delete dock.dataset.reopenAfterDialog;
       musicButton?.setAttribute('aria-expanded','true');
     }
-    const target=visible(previousFocus)?previousFocus:fallbackFocus;
-    if(visible(target))target.focus({preventScroll:true});
+    restoreControl(previousFocus,fallbackFocus);
   };
 }

@@ -12,6 +12,10 @@ const add=(url,options)=>{
 add(manifest.world.ground,{size:[1920,1792],opaque:true,generated:true,maxColors:192});
 add(manifest.coast?.harbor,{size:[256,256],generated:true,maxColors:128});
 add(manifest.coast?.view,{size:[640,400],opaque:true,generated:true,maxColors:192});
+for(const url of Object.values(manifest.travel.beachSheets))
+  add(url,{size:[192,144],frame:[32,48],character:true,maxColors:192});
+add(manifest.travel.beachDance,{size:[320,112],frame:[40,56],maxColors:128});
+add(manifest.home.cradle,{size:[216,60],frame:[72,60],maxColors:64});
 add(manifest.dance.streetwear,{size:[320,112],frame:[40,56],generated:true,maxColors:192});
 add(manifest.home.streetwearDining,{size:[64,96],frame:[32,48],generated:true,maxColors:192});
 add(manifest.home.streetwearTV,{size:[64,96],frame:[32,48],generated:true,maxColors:192});

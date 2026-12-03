@@ -23,7 +23,7 @@ test('a slow island and kitchen do not block village entry or a tap at the house
   });
   try{
     await enter(page,{position:{x:37,y:57}});
-    await page.locator('#map-button').tap();
+    await page.locator('#world-menu-toggle').tap();await page.locator('#map-button').tap();
     await page.getByRole('button',{name:'Nuestra casita',exact:true}).tap();
     const door=page.getByRole('button',{name:'Entrar a la casita',exact:true});
     await door.tap();
@@ -31,7 +31,7 @@ test('a slow island and kitchen do not block village entry or a tap at the house
     await homeActivity(page,'Cocinar juntos');
     await expect(page.locator('.scene-loading')).toBeVisible();
     await page.locator('#close-experience').tap();
-    await page.locator('#map-button').tap();
+    await page.locator('#world-menu-toggle').tap();await page.locator('#map-button').tap();
     await page.getByRole('button',{name:'Nuestra casita',exact:true}).tap();
     await expect(page.locator('.home-scene')).toBeVisible();
     release();

@@ -1,3 +1,4 @@
+import {restoreControl} from './dialog.js';
 import {node,labeledButton} from './experiences/dom.js';
 import {getSelectedLook} from './wardrobe.js';
 import {createPhotoStore,normalizeCamera,photoFilename} from './photo-store.js';
@@ -58,7 +59,7 @@ export function createCamera({save={},onChange,getScene=()=>null,onAlbum,getOutf
         const x=Math.round(target.width/2-29*pixelScale),y=Math.round(target.height*.54-26*pixelScale);
         ctx.fillStyle='#473f3740';ctx.fillRect(x+6*pixelScale,y+45*pixelScale,51*pixelScale,3*pixelScale);
         ['leo','itza'].forEach((who,index)=>{
-          const sheet=image(getSelectedLook(getOutfits(),who)?.sheet);if(!sheet)return;
+          const sheet=source.characterImage?.(who)??image(getSelectedLook(getOutfits(),who)?.sheet);if(!sheet)return;
           const row=pose.value==='lado'?1:0;
           ctx.drawImage(sheet,0,row*48,32,48,x+index*26*pixelScale,y,32*pixelScale,48*pixelScale);
         });
@@ -97,7 +98,7 @@ export function createCamera({save={},onChange,getScene=()=>null,onAlbum,getOutf
     }
     overlay.addEventListener('keydown',event=>event.stopPropagation());
     pose.addEventListener('change',draw);document.addEventListener('keydown',keydown,true);document.addEventListener('visibilitychange',visibility);preference.addEventListener('change',changeMotion);
-    active={sourceCanvas:scene,release(){alive=false;cancelAnimationFrame(frame);clearTimeout(flashTimer);document.removeEventListener('keydown',keydown,true);document.removeEventListener('visibilitychange',visibility);preference.removeEventListener('change',changeMotion);overlay.remove();for(const [child,inert]of inertStates)child.inert=inert;if(previousFocus?.isConnected&&!previousFocus.closest('[inert],[hidden]'))previousFocus.focus({preventScroll:true});}};
+    active={sourceCanvas:scene,release(){alive=false;cancelAnimationFrame(frame);clearTimeout(flashTimer);document.removeEventListener('keydown',keydown,true);document.removeEventListener('visibilitychange',visibility);preference.removeEventListener('change',changeMotion);overlay.remove();for(const [child,inert]of inertStates)child.inert=inert;restoreControl(previousFocus,scene);}};
     draw();schedule();shutter.focus({preventScroll:true});return true;
   }
   function attach(parent,{getScene:localScene}={}){

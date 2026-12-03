@@ -1,6 +1,6 @@
 import {node,paragraph,picture,labeledButton} from './dom.js';
 import './memories-v7.css';
-export function mount(root,data){
+export function mount(root,data,api={}){
   const finale=node('section','memory-finale');finale.dataset.state='looking';
   paragraph(finale,data.text,'final-quote finale-introduction');
   const chapter=node('div','finale-stage'),frame=node('div','final-pair');
@@ -16,6 +16,7 @@ export function mount(root,data){
   let timer;
   const action=labeledButton(data.action,()=>{
     clearTimeout(timer);
+    api.onMilestone?.('kiss');
     action.textContent=data.actionAfter;
     looking.hidden=true;kiss.hidden=false;
     finale.dataset.state='kiss';

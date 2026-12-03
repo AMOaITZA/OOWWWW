@@ -3,6 +3,7 @@ import './album.css';
 
 const dateLabel=value=>new Intl.DateTimeFormat('es-MX',{day:'numeric',month:'long',year:'numeric'}).format(value);
 export function mount(root,_data,api){
+  api.onMilestone?.('album');
   const camera=api.camera;
   const album=node('section','photo-album');album.setAttribute('aria-label','Álbum de nuestras fotos');
   const heading=node('header','photo-album-heading');

@@ -117,6 +117,7 @@ test('phone coast and Hawaii fill portrait and landscape with reachable HUD cont
     for(const control of await page.locator('.coast-action:visible').all())expect((await control.boundingBox()).height).toBeGreaterThanOrEqual(44);
   }
   await page.getByRole('button',{name:'Levantarnos',exact:true}).click();
+  await page.locator('#world-menu-toggle').tap();
   await page.locator('#map-button').click();await page.getByRole('button',{name:'Viaje a Hawái',exact:true}).click();
   await expect.poll(async()=>(await saved(page)).position,{timeout:25000}).toEqual(harbor);
   await interact(page);await page.getByRole('button',{name:'Subir al barco · Hawái',exact:true}).click();

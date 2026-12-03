@@ -16,6 +16,8 @@ const activityOf=id=>HOME_ACTIVITIES.find(activity=>activity.id===id)||HOME_ACTI
 
 export function mount(root,_data,api){
   let home=visitHome(api.save.home),alive=true,frame=0,last=0,clock=0,expanded=false,videoError='';
+  const hasCradle=api.save.journey?.unlocked===true;
+  let nursery=hasCradle&&!api.save.journey.seen,cryTimer=0;
   const cooking=normalizeCooking(api.save.cooking);
   const meal=cooking.served?recipeById(cooking.recipe):null;
   api.save.home=home;api.onProgressChange?.();
@@ -35,6 +37,20 @@ export function mount(root,_data,api){
     number.setAttribute('aria-hidden','true');
     button.append(number,node('strong','',activity.label),node('span','home-activity-hint',activity.hint));
     button.addEventListener('click',()=>select(activity.id));buttons.set(activity.id,button);activities.append(button);
+  }
+  let cradleButton;
+  if(hasCradle){
+    activities.classList.add('has-cradle');
+    cradleButton=node('button','home-activity');
+    cradleButton.type='button';cradleButton.dataset.homeActivity='nursery';
+    cradleButton.append(node('strong','','Ver la cuna'));
+    cradleButton.addEventListener('click',()=>{
+      if(nursery&&!api.save.journey.soothed){
+        api.save.journey.soothed=true;api.onProgressChange?.();
+      }
+      enterNursery();
+    });
+    activities.append(cradleButton);
   }
   const reply=paragraph(root,'','home-reply');reply.setAttribute('role','status');reply.setAttribute('aria-live','polite');
   const keepsake=node('div','home-keepsake');
@@ -111,12 +127,21 @@ export function mount(root,_data,api){
     }
     canvas.dataset.flowerDecoration=bouquet?.id||'none';
     const still=preference.matches,blink=still?0:Math.floor(clock/1.8)%2;
-    canvas.dataset.activity=home.activity;
+    canvas.dataset.activity=nursery?'nursery':home.activity;
     canvas.dataset.meal=home.activity==='eat'&&meal?meal.id:'';
     canvas.dataset.leoLook=getChoice(outfits(),'leo');canvas.dataset.itzaLook=getChoice(outfits(),'itza');
     canvas.dataset.itzaHair=getHairColor(outfits());canvas.dataset.itzaGlasses=String(getGlasses(outfits(),'itza'));
     canvas.dataset.motion=still?'reduced':'active';
-    if(home.activity==='eat'){
+    if(nursery){
+      for(const [who,x] of [['leo',178],['itza',258]]){
+        const sheet=image(getSelectedLook(outfits(),who)?.sheet);
+        if(sheet){
+          ctx.save();ctx.translate(who==='itza'?x+32:x,91);
+          if(who==='itza')ctx.scale(-1,1);
+          ctx.drawImage(sheet,0,48,32,48,0,0,32,48);ctx.restore();
+        }
+      }
+    }else if(home.activity==='eat'){
       HOME_LAYOUT.table.people.forEach(([x,y],index)=>actor(index?'itza':'leo',x,y,'eat',blink));
       restoreFurniture(background,HOME_LAYOUT.table.foreground);
       const dishes=meal&&api.assetImage?.(manifest.cooking.foods);
@@ -160,6 +185,14 @@ export function mount(root,_data,api){
       restoreFurniture(background,HOME_LAYOUT.sofa.foreground);
       canvas.dataset.sofaFacing='tv';
     }
+    if(hasCradle){
+      const cradle=api.assetImage?.(manifest.home.cradle);
+      const calm=api.save.journey.soothed===true;
+      const pose=calm?2:(still?0:Math.floor(clock*2)%2);
+      if(cradle)ctx.drawImage(cradle,pose*72,0,72,60,199,91,72,60);
+      canvas.dataset.baby=calm?'sleeping':'crying';
+      if(nursery&&calm)heart(228,100,'#dd91a0');
+    }
     if(api.getPonyoUnlocked?.()){
       const ponyo=api.getPonyoImage?.();
       if(ponyo)ctx.drawImage(ponyo,0,0,32,32,HOME_LAYOUT.ponyo.x,HOME_LAYOUT.ponyo.y,27,27);
@@ -171,12 +204,35 @@ export function mount(root,_data,api){
     caption.textContent=dinner?`${meal.label} para dos`:activity.caption;
     reply.textContent='Leo: '+activity.line;
     canvas.setAttribute('aria-label',dinner?`Itza y Leo comparten ${meal.label.toLowerCase()} en la mesa.`:`Itza y Leo en su casita: ${activity.label.toLowerCase()}`);
-    for(const [id,button] of buttons)button.setAttribute('aria-pressed',String(id===home.activity));
+    if(cradleButton){
+      const calm=api.save.journey.soothed===true;
+      cradleButton.disabled=nursery&&calm;
+      cradleButton.firstChild.textContent=nursery?(calm?'En la cuna':'Acunar al bebé'):'Ver la cuna';
+      if(nursery){
+        caption.textContent='La sorpresa de nuestra casita';
+        reply.textContent=calm?'Se quedó dormido al sentirlos cerca.':'Se oye un llantito. Hay un bebé en la cuna.';
+        canvas.setAttribute('aria-label',calm?'El bebé duerme en su cuna junto a Itza y Leo.':'Itza y Leo encuentran una cuna de madera con un bebé llorando.');
+      }
+    }
+    for(const [id,button] of buttons)button.setAttribute('aria-pressed',String(!nursery&&id===home.activity));
     keepsake.textContent=api.getPonyoUnlocked?.()?'Ponyo también tiene un rinconcito aquí.':'Nuestro lugar favorito siempre será juntos.';
     keepsake.dataset.ponyo=String(Boolean(api.getPonyoUnlocked?.()));
   }
+  function quietCradle(){
+    clearInterval(cryTimer);cryTimer=0;api.onSfx?.('baby-stop');
+  }
+  function enterNursery(){
+    nursery=true;expanded=false;player.setActive(false);quietCradle();
+    if(!api.save.journey.seen){api.save.journey.seen=true;api.onProgressChange?.();}
+    if(!api.save.journey.soothed){
+      const cry=()=>{if(!document.hidden)api.onSfx?.('baby');};
+      cry();cryTimer=setInterval(cry,6000);
+    }
+    describe();syncVideo();draw();scheduleFrame();
+  }
   function select(id){
     if(!alive)return;
+    if(nursery){nursery=false;quietCradle();}
     if(id!=='tv'){player.setActive(false);expanded=false;}
     home=chooseHomeActivity(home,id);api.save.home=home;clock=0;
     player.setActive(id==='tv');
@@ -184,7 +240,7 @@ export function mount(root,_data,api){
   }
   function syncVideo(){
     if(!alive)return;
-    tvControls.hidden=home.activity!=='tv';
+    tvControls.hidden=nursery||home.activity!=='tv';
     const available=player.available(),playing=player.isPlaying(),state=player.getState(),duration=player.duration();
     playVideo.disabled=muteVideo.disabled=expandVideo.disabled=!available;
     playVideo.textContent=playing?'Pausar video':'Reproducir video';playVideo.setAttribute('aria-label',playVideo.textContent);
@@ -225,6 +281,7 @@ export function mount(root,_data,api){
     else{syncVideo();draw();scheduleFrame();}
   }
   preference.addEventListener('change',preferenceChanged);document.addEventListener('visibilitychange',visibilityChanged);
-  player.setActive(home.activity==='tv');describe();syncVideo();draw();scheduleFrame();
-  return ()=>{alive=false;cancelAnimationFrame(frame);player.dispose();preference.removeEventListener('change',preferenceChanged);document.removeEventListener('visibilitychange',visibilityChanged);};
+  if(nursery)enterNursery();
+  else {player.setActive(home.activity==='tv');describe();syncVideo();draw();scheduleFrame();}
+  return ()=>{alive=false;quietCradle();cancelAnimationFrame(frame);player.dispose();preference.removeEventListener('change',preferenceChanged);document.removeEventListener('visibilitychange',visibilityChanged);};
 }

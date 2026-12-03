@@ -91,7 +91,7 @@ test('phone taps reach the fishing shore and rotation preserves the effect and c
     await page.setViewportSize({width:844,height:390});
     await expect.poll(()=>page.locator('#world').evaluate(c=>Math.abs(c.getBoundingClientRect().height-innerHeight))).toBeLessThanOrEqual(3);
     expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBe(0);
-    await page.locator('#help-button').tap();await expect(page.locator('#experience')).toBeVisible();
+    await page.locator('#world-menu-toggle').tap();await page.locator('#help-button').tap();await expect(page.locator('#experience')).toBeVisible();
     await page.locator('#close-experience').tap();await expect(page.locator('#experience')).toBeHidden();
   }finally{await context.close();}
 });

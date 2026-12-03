@@ -1,3 +1,4 @@
+import {restoreControl} from './dialog.js';
 import files from './data/audio.json' with {type:'json'};
 
 const TRACK_KEY='oowwww-audio-track-v1';
@@ -85,7 +86,7 @@ export function createMusicPlayer({openPlaylist=()=>{}}={}){
     dock.hidden=true;
     delete dock.dataset.reopenAfterDialog;
     musicButton.setAttribute('aria-expanded','false');
-    musicButton.focus();
+    restoreControl(musicButton);
   }
   function play(){
     if(!audio.getAttribute('src'))audio.src=trackUrl(tracks[index].filename);

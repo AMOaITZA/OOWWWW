@@ -68,12 +68,16 @@ for(const [label,viewport,mobile] of sizes){
     try{
       const page=await context.newPage(),errors=[];page.on('pageerror',error=>errors.push(error.message));
       await enter(page);await expectFullscreen(page);
+      if(mobile)await page.locator('#world-menu-toggle').tap();
       for(const selector of ['#help-button','#map-button','#music-button','#day-night-day','#day-night-night','#day-night-auto'])await assertTouchTarget(page,selector);
       if(mobile)await page.locator('#day-night-night').tap();else await page.locator('#day-night-night').click();
       await expect(page.locator('#world')).toHaveAttribute('data-day-phase','night');
+      if(mobile)await page.locator('#world-menu-toggle').tap();
       await page.locator('#day-night-day').click();
+      if(mobile)await page.locator('#world-menu-toggle').tap();
       await page.locator('#map-button').click();await expect(page.locator('#map-panel')).toBeVisible();
       await page.locator('#close-map').click();await expect(page.locator('#map-panel')).toBeHidden();
+      if(mobile)await page.locator('#world-menu-toggle').tap();
       await page.locator('#help-button').click();await expect(page.locator('#experience')).toBeVisible();
       await page.locator('#close-experience').click();await expect(page.locator('#experience')).toBeHidden();
       await expectFullscreen(page);expect(errors).toEqual([]);
@@ -101,6 +105,7 @@ test('real screen taps map to the same world tile before and after phone rotatio
     expect(await page.evaluate(key=>JSON.parse(localStorage.getItem(key)).position,saveKey)).toEqual({x:33,y:25});
     await tapWorldTile(30,25);
     await page.setViewportSize({width:390,height:844});await expectFullscreen(page);
+    await page.locator('#world-menu-toggle').tap();
     await page.locator('#map-button').tap();
     await page.getByRole('button',{name:'Armario',exact:true}).tap();
     await expect(page.locator('#map-panel')).toBeHidden();

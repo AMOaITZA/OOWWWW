@@ -121,6 +121,7 @@ test('phone touch navigation and rotation keep Hawaii usable and reduced-motion 
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   for(const button of await page.locator('.hawaii-destination').all())expect((await button.boundingBox()).height).toBeGreaterThanOrEqual(44);
   await page.getByRole('button',{name:'Volver a nuestro mundo',exact:true}).click();
+  await page.locator('#world-menu-toggle').tap();
   await page.locator('#map-button').click();await page.getByRole('button',{name:'Orilla de los deseos',exact:true}).click();
   await expect.poll(async()=>(await saved(page)).position,{timeout:25000}).toEqual(shorePosition);await interact(page);
   await expect(page.locator('#experience')).toBeHidden();

@@ -48,32 +48,32 @@ function dancePortrait(personalized,raw,who,look,direction){
   ctx.putImageData(image,0,0);
   return layer;
 }
-function actorPose({who,bodyFrame,outfits,getCharacterImage,getRawImage,getDanceImage}){
+function actorPose({who,bodyFrame,outfits,getCharacterImage,getRawImage,getDanceImage,bodySheet}){
   const look=getChoice(outfits,who),selected=getSelectedLook(outfits,who);
   const street=streetwearRow(who,look);
-  const source=getCharacterImage?.(selected?.sheet),body=getDanceImage?.(street>=0?'/assets/game/dance/streetwear.png':(DANCE_BODY_URL));
+  const source=getCharacterImage?.(selected?.sheet,who),body=getDanceImage?.(bodySheet?.url??(street>=0?'/assets/game/dance/streetwear.png':DANCE_BODY_URL));
   if(!source||!body)return null;
   let byBody=poseCache.get(source);if(!byBody){byBody=new WeakMap();poseCache.set(source,byBody);}
   let variants=byBody.get(body);if(!variants){variants=new Map();byBody.set(body,variants);}
   const key=who+':'+look+':'+bodyFrame;if(variants.has(key))return variants.get(key);
   const canvas=document.createElement('canvas');canvas.width=40;canvas.height=56;
   const ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=false;
-  const personalized=pixelsOf(source),raw=pixelsOf(getRawImage?.(selected?.sheet)||source);
+  const personalized=pixelsOf(source),raw=pixelsOf(getRawImage?.(selected?.sheet,who)||source);
   const direction=headDirections[bodyFrame];
-  const row=street>=0?street:(who==='itza'?3:0)+Math.max(0,looks.indexOf(look));
+  const row=bodySheet?.rows[who]??(street>=0?street:(who==='itza'?3:0)+Math.max(0,looks.indexOf(look)));
   ctx.drawImage(body,bodyFrame*40,row*56,40,56,0,0,40,56);
   ctx.drawImage(dancePortrait(personalized,raw,who,look,direction),0,0);
-  Object.assign(canvas.dataset,{danceCharacter:who,danceLook:look,dancePose:String(bodyFrame),
+  Object.assign(canvas.dataset,{danceCharacter:who,danceLook:bodySheet?.look??look,dancePose:String(bodyFrame),
     danceHeadDirection:String(direction),hairColor:source.dataset?.hairColor||'negro',
     glassesItza:source.dataset?.glassesItza||'on',glassesLeo:source.dataset?.glassesLeo||'on',
     assetSource:source.src||source.dataset?.assetSource||''});
   variants.set(key,canvas);return canvas;
 }
 
-export function drawDancingPair(ctx,{x,y,time=0,reducedMotion=false,outfits={},getCharacterImage,getRawImage,getDanceImage}){
+export function drawDancingPair(ctx,{x,y,time=0,reducedMotion=false,outfits={},getCharacterImage,getRawImage,getDanceImage,bodySheet}){
   const step=danceStep(time,reducedMotion);
   const actors=['leo','itza'].map(who=>({who,bodyFrame:step[who+'Frame'],
-    pose:actorPose({who,bodyFrame:step[who+'Frame'],outfits,getCharacterImage,getRawImage,getDanceImage})}));
+    pose:actorPose({who,bodyFrame:step[who+'Frame'],outfits,getCharacterImage,getRawImage,getDanceImage,bodySheet})}));
   if(actors.some(actor=>!actor.pose))return {...step,ready:false};
   ctx.save();ctx.imageSmoothingEnabled=false;
   for(const actor of actors){

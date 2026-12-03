@@ -1,5 +1,5 @@
 import {node,labeledButton} from './dom.js';
-import {getSelectedLook,getChoice} from '../wardrobe.js';
+import {beachActor,beachSheets,beachDance} from '../beach-outfits.js';
 import {getHairColor} from '../hair.js';
 import {getGlasses} from '../glasses.js';
 import {drawDancingPair} from '../dance.js';
@@ -17,6 +17,9 @@ export function mount(root,_data,api){
   let state=visitHawaii(api.save.hawaii),alive=true,raf=0,last=0,clock=0,action='explore',actionUntil=0;
   let nearby=null,petCooldown=0,drinkUntil=0,route=[],destination=null,pendingAction=null,moving=false,direction='down';
   let menuOpen=false,speechTimer=0,danceStarted=0;
+  const outfits=api.getOutfits?.()??api.save.outfits??{};
+  const beachLooks={leo:{...outfits.leo,look:'principal'},itza:{...outfits.itza,look:'principal'}};
+  const islandActor=who=>beachActor(who,beachLooks,api.assetImage);
   const pair={x:320,y:299},camera={x:0,y:0},keys=new Set();
   const preference=window.matchMedia('(prefers-reduced-motion: reduce)');
   const shell=node('section','hawaii-trip');shell.setAttribute('aria-label','Nuestra isla de Hawái');
@@ -71,8 +74,7 @@ export function mount(root,_data,api){
     wallet.textContent='◌ '+state.shells;wallet.title=state.shells+' conchitas';
     memories.textContent=state.dances+' bailes · '+Object.values(state.drinks).reduce((total,n)=>total+n,0)+' bebidas · '+state.giraffePets+' cariñitos a la jirafa';
     Object.assign(shell.dataset,{hawaiiAction:action,hawaiiZone:zone?.id||'beach',hawaiiShells:String(state.shells),shopOpen:String(menuOpen)});
-    const choices=api.getOutfits?.()??api.save.outfits??{};
-    Object.assign(canvas.dataset,{hawaiiX:String(Math.round(pair.x)),hawaiiY:String(Math.round(pair.y)),leoLook:getChoice(choices,'leo'),itzaLook:getChoice(choices,'itza'),itzaHair:getHairColor(choices),itzaGlasses:String(getGlasses(choices,'itza')),hawaiiAction:action});
+    Object.assign(canvas.dataset,{hawaiiX:String(Math.round(pair.x)),hawaiiY:String(Math.round(pair.y)),leoLook:'playa',itzaLook:'playa',itzaHair:getHairColor(beachLooks),itzaGlasses:String(getGlasses(beachLooks,'itza')),hawaiiAction:action});
     for(const [id,button] of zoneButtons)button.setAttribute('aria-current',zone?.id===id?'location':'false');
     place.textContent='Hawái · '+(zone?.label||'Playa de Aloha');
     drinks.hidden=!menuOpen;
@@ -150,8 +152,7 @@ export function mount(root,_data,api){
     ctx.fillStyle=color;ctx.fillRect(x+1,y,2,1);ctx.fillRect(x+4,y,2,1);ctx.fillRect(x,y+1,7,2);ctx.fillRect(x+1,y+3,5,1);ctx.fillRect(x+2,y+4,3,1);ctx.fillRect(x+3,y+5,1,1);
   }
   function actor(who,x,y,face,frame){
-    const choices=api.getOutfits?.()??api.save.outfits??{},selected=getSelectedLook(choices,who);
-    const source=selected&&(api.getCharacterImage?.(selected.sheet)??api.assetImage?.(selected.sheet));if(!source)return;
+    const source=islandActor(who);if(!source)return;
     const row=face==='up'?2:face==='down'?0:1;
     const px=Math.round(x-16),py=Math.round(y-46);
     ctx.fillStyle='#715A443A';ctx.fillRect(px+8,Math.round(y)-2,17,3);
@@ -180,9 +181,8 @@ export function mount(root,_data,api){
       ctx.drawImage(giraffe,0,0,giraffe.naturalWidth||giraffe.width,giraffe.naturalHeight||giraffe.height,500,109+bob,64,96);
     }
     if(action==='dance'){
-      const choices=api.getOutfits?.()??api.save.outfits??{};
-      const metadata=drawDancingPair(ctx,{x:pair.x,y:pair.y,time:clock-danceStarted,reducedMotion:preference.matches,outfits:choices,
-        getCharacterImage:url=>api.getCharacterImage?.(url)??api.assetImage?.(url),getRawImage:url=>api.assetImage?.(url),getDanceImage:url=>api.assetImage?.(url)});
+      const metadata=drawDancingPair(ctx,{x:pair.x,y:pair.y,time:clock-danceStarted,reducedMotion:preference.matches,outfits:beachLooks,bodySheet:beachDance,
+        getCharacterImage:(_url,who)=>islandActor(who),getRawImage:(_url,who)=>api.assetImage?.(beachSheets[who]),getDanceImage:api.assetImage});
       canvas.dataset.danceFrame=String(metadata?.frame??0);canvas.dataset.dancePhase=metadata?.phase||'dance';
     }else{
       const frame=moving?Math.floor(clock*8)%6:0;

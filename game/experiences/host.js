@@ -1,3 +1,4 @@
+import {beachActor} from '../beach-outfits.js';
 import content from '../data/content.json';
 import * as intro from './inicio.js';
 import * as letter from './carta.js';
@@ -129,7 +130,8 @@ export function createHost(api){
     addSceneControls(id);
     const releaseHouseCamera=followHouseCamera(id),releaseModule=cleanup;
     const releasePhoto=immersiveScenes.has(id)&&id!=='album'?api.camera?.attach(body,{getScene:()=>({
-      canvas:body.querySelector('canvas:not([aria-hidden="true"])'),title:data.title||id,container:panel
+      canvas:body.querySelector('canvas:not([aria-hidden="true"])'),title:data.title||id,container:panel,
+      characterImage:id==='hawai'?who=>beachActor(who,api.save.outfits,api.assetImage):undefined
     })}):null;
     cleanup=()=>{api.camera?.close();releasePhoto?.();releaseHouseCamera();releaseModule();};
     if(!assets)show();

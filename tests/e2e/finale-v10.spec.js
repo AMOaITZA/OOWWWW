@@ -117,10 +117,10 @@ test('fishing and the three home activities remain usable with real phone taps a
   test.setTimeout(90000);
   const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
   try{
-    const page=await context.newPage();await enter(page);await page.locator('#map-button').tap();
+    const page=await context.newPage();await enter(page);await page.locator('#world-menu-toggle').tap();await page.locator('#map-button').tap();
     await page.getByRole('button',{name:fishingMapName,exact:true}).tap();
     await interact(page);await expect(page.locator('.fishing-game')).toBeVisible();await catchOne(page,true);
-    await page.locator('#close-experience').tap();await page.locator('#map-button').tap();
+    await page.locator('#close-experience').tap();await page.locator('#world-menu-toggle').tap();await page.locator('#map-button').tap();
     await page.getByRole('button',{name:/casita/i}).tap();
     await expect.poll(async()=>JSON.stringify((await state(page)).position),{timeout:20000}).toBe(JSON.stringify({x:37,y:53}));
     await interact(page);await expect(page.locator('.home-scene')).toBeVisible();

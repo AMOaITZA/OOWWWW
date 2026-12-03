@@ -194,12 +194,12 @@ test('touchscreen portrait navigates and shows responsive game',async({browser})
     await expect(page.locator('#world')).toBeVisible();
     const overflow=await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
     expect(overflow).toBeLessThanOrEqual(3);
-    await page.locator('#map-button').tap();
+    await page.locator('#world-menu-toggle').tap();await page.locator('#map-button').tap();
     await expect(page.locator('#map-panel')).toBeVisible();
     await expectInitialDestinations(page);
     await page.locator('#close-map').tap();
     await expect(page.locator('#map-panel')).toBeHidden();
-    await page.locator('#help-button').tap();
+    await page.locator('#world-menu-toggle').tap();await page.locator('#help-button').tap();
     await expect(page.locator('#experience-title')).toHaveText('Cómo jugar');
     await page.locator('#close-experience').tap();
     expect(errors).toEqual([]);
@@ -252,7 +252,7 @@ test('audio player fits mobile portrait and does not autoplay on entry',async({b
     await page.goto('/game.html');
     await page.locator('#start-game').tap();
     await expect(page.locator('#music-audio')).not.toHaveAttribute('src',/.+/);
-    await page.locator('#music-button').tap();
+    await page.locator('#world-menu-toggle').tap();await page.locator('#music-button').tap();
     await expect(page.locator('#music-dock')).toBeVisible();
     const overflow=await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
     expect(overflow).toBeLessThanOrEqual(3);

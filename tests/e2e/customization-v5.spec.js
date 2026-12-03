@@ -133,7 +133,7 @@ test('hair and light controls fit a touch screen and keep the world accessible',
   const context=await browser.newContext({viewport:{width:375,height:812},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
   try{
     const page=await context.newPage();await enter(page);
-    await page.locator('#day-night-night').tap();await expect(page.locator('#world')).toHaveAttribute('data-day-phase','night');
+    await page.locator('#world-menu-toggle').tap();await page.locator('#day-night-night').tap();await expect(page.locator('#world')).toHaveAttribute('data-day-phase','night');
     await openWardrobe(page);
     await page.getByRole('group',{name:'Color de cabello de Itza',exact:true}).getByRole('button',{name:'Rosa pastel',exact:true}).tap();
     expect((await saved(page)).outfits.itza.hair).toBe('rosa');

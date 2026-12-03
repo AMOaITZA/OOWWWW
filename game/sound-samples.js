@@ -1,6 +1,6 @@
 // Original mono game sounds. They are synthesized once, then reused as buffers.
 export const EFFECT_SAMPLE_RATE=22050;
-export const EFFECT_DURATIONS=Object.freeze({meow:.66,splash:.48,
+export const EFFECT_DURATIONS=Object.freeze({meow:.66,splash:.48,baby:1.48,
   chime:.7,water:4,crickets:4});
 const TAU=Math.PI*2;
 export function makeSoundSamples(kind,sampleRate=EFFECT_SAMPLE_RATE){
@@ -19,6 +19,16 @@ export function makeSoundSamples(kind,sampleRate=EFFECT_SAMPLE_RATE){
       const envelope=Math.pow(Math.sin(Math.PI*p),.8)*edge;
       value=(Math.sin(phase)*.36+Math.sin(phase*2.01)*.15+
         Math.sin(phase*3)*.07+low*.16)*envelope;
+    }else if(kind==='baby'){
+      // Two short voiced cries, with a breath between them.
+      const second=t>=.8,age=second?t-.8:t,length=second?.63:.67;
+      if(age<length){
+        const position=age/length,envelope=Math.sin(Math.PI*position)**1.2;
+        const pitch=415+135*Math.sin(Math.PI*position)-55*position+9*Math.sin(TAU*6*t);
+        phase+=TAU*pitch/sampleRate;
+        value=envelope*(Math.sin(phase)*.31+Math.sin(2*phase)*.13+
+          Math.sin(3*phase)*.09+Math.sin(4*phase)*.035+low*.07);
+      }
     }else if(kind==='splash'){
       const envelope=Math.pow(1-p,2)*edge;
       value=(low*1.65+n*.12+Math.sin(TAU*(520-370*p)*t)*Math.exp(-p*9)*.12)*envelope;

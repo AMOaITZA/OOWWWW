@@ -1,3 +1,4 @@
+import {beachSheets,beachDance} from './beach-outfits.js';
 import manifest from './data/assets.json';
 import {CHARACTERS,equipmentUrls,getLookOptions} from './wardrobe.js';
 import {loadWeddingImages,loadVillageCastle,weddingImage} from './wedding-assets.js';
@@ -63,7 +64,7 @@ const sceneFiles={
   cocina:values(cooking),
   huerto:values(garden),
   barca:[...values(boating),...seatedPoses],
-  hawai:[travel.hawaii,travel.giraffe,...values(manifest.dance)],
+  hawai:[travel.hawaii,travel.giraffe,...values(beachSheets),beachDance.url],
   mirador:[travel.lakeside,coast.view,...seatedPoses]
 };
 export function prepareVillageAssets(){
@@ -82,7 +83,7 @@ export function prepareSceneAssets(id){
 }
 export async function prepareWorldAssets(){
   await Promise.all([prepareVillageAssets(),...Object.keys(sceneFiles).map(prepareSceneAssets),
-    prepareSceneAssets('boda'),prepareSceneAssets('armario'),
+    prepareSceneAssets('boda'),prepareSceneAssets('armario'),...values(manifest.dance).map(url=>load(url)),
     ...values(manifest.seated).flatMap(looks=>values(looks).map(url=>load(url)))]);
 }
 export function groundImage(){return assetImage(manifest.world.ground);}

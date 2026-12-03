@@ -109,3 +109,24 @@ html,body,#app{width:100%;height:100%;overflow:hidden;overscroll-behavior:none}
 
 #enter-place{position:absolute;z-index:3;left:50%;bottom:calc(50px + env(safe-area-inset-bottom));transform:translateX(-50%);min-height:48px;width:max-content;max-width:calc(100% - 24px);padding:10px 20px;color:#4d3930;background:#fff1d4;border:2px solid #806746;box-shadow:0 3px #54442f}
 #enter-place:not([hidden]) + .world-status{visibility:hidden}
+
+.game-header #world-menu-toggle{display:none}
+@media(max-width:760px),(pointer:coarse) and (max-width:1024px){
+  .game-header{display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+  .game-header .brand{display:none}
+  .game-header #world-menu-toggle{pointer-events:auto;display:flex;align-items:center;justify-content:center;gap:6px;padding:6px 10px;font-size:10px}
+  #world-menu-toggle span{font:18px/1 sans-serif}
+  .game-header:not(.menu-open) :is(.header-actions,.day-night-controls){display:none}
+  .game-header.menu-open :is(.header-actions,.day-night-controls){width:min(260px,100%);align-self:flex-end;background:#34251ef5;border:1px solid #957455;padding:5px}
+  .game-header.menu-open .header-actions{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+  .game-header.menu-open .header-actions .hud-button{font-size:10px;color:#fff1d4;padding:5px}
+  .game-header.menu-open .day-night-controls,.game-header.menu-open .day-night-buttons{display:flex;justify-content:center}
+  .game-header.menu-open .day-night-label{display:none}
+  .game-header.menu-open .day-night-button{min-height:44px}
+}
+#home-invitation{position:absolute;z-index:2;left:50%;transform:translateX(-50%);bottom:calc(112px + env(safe-area-inset-bottom));width:max-content;max-width:90%;min-height:44px;padding:10px 14px;color:#533a2c;background:#fff1d4;border:2px solid #9b6945;box-shadow:2px 3px #49332766}
+.journey-checklist{margin:.5rem 0;color:#4b382e}
+.journey-checklist summary{width:fit-content;padding:8px 0;cursor:pointer;text-decoration:underline}
+.journey-checklist ul{padding-left:20px;margin:2px 0 12px}
+#journey-announcement:not(:empty){position:fixed;z-index:12;top:calc(65px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);padding:8px 14px;border:1px solid #9b6945;background:#fff1d4;color:#533a2c;text-align:center;font:20px/1.2 'VT323',monospace;box-shadow:2px 2px #49332744;pointer-events:none}
+#journey-announcement:empty{display:none}

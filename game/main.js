@@ -6,6 +6,7 @@ import momentSpots from './data/moments.json';
 import {TILE,WIDTH,HEIGHT,initWorld,walkable,closestWalkable,findPath,groundTile} from './world.js';
 import {createPair,drawPair,advancePairAnimation} from './pair.js';
 import {nearestPlace,sceneObjects} from './places.js';
+import {updateJourney} from './journey.js';
 import {loadSave,writeSave} from './save.js';
 import {assetImage,outfitImage,weddingCharacterImage,prepareVillageAssets,prepareSceneAssets,prepareOutfit,groundImage,ambientImage,objectImage,momentImage,seatedImage,placeImage} from './assets.js';
 import {createHost} from './experiences/host.js';
@@ -75,10 +76,37 @@ let pendingPonyoWelcome=false;
 const enterButton=$('enter-place');
 let door=null;
 const status=text=>{$('world-status').textContent=text;};
+let journeySummary='';
+function refreshJourney(){
+  const alreadyUnlocked=save.journey?.unlocked;
+  const groups=updateJourney(save);
+  if(!alreadyUnlocked&&save.journey.unlocked&&!$('experience').hidden){
+    $('journey-announcement').textContent=$('home-invitation').textContent;
+  }
+  const steps=groups.map(({title,missing})=>missing.length?title+' · '+missing.join(', '):'✓ '+title);
+  const summary=steps.join('|');
+  if(summary!==journeySummary){
+    $('journey-steps').replaceChildren(...steps.map(step=>{
+      const item=document.createElement('li');item.textContent=step;return item;
+    }));
+    journeySummary=summary;
+  }
+  $('home-invitation').hidden=!save.journey.unlocked||save.journey.seen===true;
+}
+function milestone(id){
+  save.journey??={};
+  if(save.journey[id]===true)return;
+  save.journey[id]=true;persist();
+}
 function persist(){
+  refreshJourney();
   save.position={x:Math.round(pair.x),y:Math.round(pair.y)};
   save.direction=pair.direction;writeSave(save);
 }
+$('home-invitation').addEventListener('click',()=>{
+  const home=places.find(place=>place.id==='casita');
+  goTo(...home.arrival,home);
+});
 function updatePlaceCounter(){
   const progress=placeProgress(places,save);
   $('place-counter').textContent=progress.visited+' / '+progress.total+' lugares visitados';
@@ -90,7 +118,32 @@ save.soundEffects=effects.getState();effects.mount($('music-dock'));
 const lighting=createDayNight({saved:save.dayNight,reducedMotion:()=>motionPreference.matches,
   onChange:state=>{save.dayNight=state;persist();}});
 save.dayNight=lighting.getState();
-lighting.mount(document.querySelector('.game-header'));
+const header=document.querySelector('.game-header');
+lighting.mount(header).id='world-lighting';
+const menuButton=$('world-menu-toggle');
+function setMenu(open){
+  header.classList.toggle('menu-open',open);
+  menuButton.setAttribute('aria-expanded',String(open));
+}
+menuButton.addEventListener('click',()=>setMenu(!header.classList.contains('menu-open')));
+header.addEventListener('click',event=>{
+  if(header.classList.contains('menu-open')&&event.target.closest('button')!==menuButton){
+    const focusInMenu=header.contains(document.activeElement);
+    setMenu(false);
+    if(focusInMenu){
+      const target=event.target.closest('#music-button')&&!$('music-dock').hidden?$('music-close'):menuButton;
+      target.focus({preventScroll:true});
+    }
+  }
+});
+document.addEventListener('pointerdown',event=>{if(!header.contains(event.target))setMenu(false);});
+document.addEventListener('focusin',event=>{if(!header.contains(event.target))setMenu(false);});
+document.addEventListener('oowwww-dialog-open',()=>setMenu(false));
+window.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&header.classList.contains('menu-open')){
+    setMenu(false);menuButton.focus();event.preventDefault();
+  }
+});
 const music=createMusicPlayer({openPlaylist:()=>host.open('playlist')});
 const camera=createCamera({save,onChange:persist,onAlbum:()=>host.open('album'),
   getOutfits:()=>save.outfits,getCharacterImage:url=>outfitImage(url,save.outfits),assetImage,
@@ -111,14 +164,15 @@ const host=createHost({
   },
   onMusicSelect:videoId=>{if(music.select(videoId))host.close();},
   onOutfitChange:()=>{persist();return prepareOutfit(save.outfits);},
-  onProgressChange:persist,onLeoSay:line=>voice.speak(line),
-  onSfx:kind=>{if(kind==='splash')effects.splash();else if(kind==='chime')effects.chime();},
+  onMilestone:milestone,onProgressChange:persist,onLeoSay:line=>voice.speak(line),
+  onSfx:kind=>{if(kind==='splash')effects.splash();else if(kind==='chime')effects.chime();else if(kind==='baby')effects.baby();else if(kind==='baby-stop')effects.stopBaby();},
   onHomeVideoPlayback:playing=>{
     if(playing){$('music-audio').pause();voice.stop();effects.suspend('media');}
     else effects.resume('media');
   },
   onVoiceNotePlay:()=>{$('music-audio').pause();voice.stop();effects.stop();},
   onClose:()=>{
+    $('journey-announcement').textContent='';
     status(pendingPonyoWelcome?'¡Ponyo te espera junto a los gatitos!':'Explora nuestro mundo');
     pendingPonyoWelcome=false;persist();
   }
@@ -131,6 +185,7 @@ const harbor=createHarbor({pair,onTravel:()=>host.open('hawai'),onBoat:()=>host.
   onBoard:()=>{path=[];targetPlace=null;pressed.clear();pair.moving=false;persist();}});
 function interactMoment(spot){
   const result=moments.arrive(spot);
+  if(result)milestone(spot.id);
   if(result&&spot.kind==='cats')effects.meow();
   return result;
 }

@@ -11,6 +11,8 @@ export function loadSave() {
     return {position:{x:Number.isFinite(x)?x:30,y:Number.isFinite(y)?y:25},
       direction:['up','down','left','right'].includes(data.direction)?data.direction:'down',
       outfits,
+      ...(data.journey&&typeof data.journey==='object'?{journey:Object.fromEntries(
+        Object.entries(data.journey).filter(([,value])=>value===true))}:{}),
       visited:Array.isArray(data.visited)?data.visited:[],
       dayNight:data.dayNight&&typeof data.dayNight==='object'?data.dayNight:undefined,
       leoVoice:data.leoVoice&&typeof data.leoVoice==='object'?data.leoVoice:undefined,

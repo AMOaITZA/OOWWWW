@@ -10,7 +10,7 @@ const defaultContext=()=>{
   return Audio?new Audio({latencyHint:'interactive'}):null;
 };
 export const MAX_SOUND_SOURCES=10;
-const levels={meow:.6,splash:.48,chime:.36,water:.13,crickets:.1};
+const levels={baby:.42,meow:.6,splash:.48,chime:.36,water:.13,crickets:.1};
 
 export function createSoundscape({saved,onChange=()=>{},createAudioContext=defaultContext,
   now=()=>globalThis.performance?.now?.()??Date.now(),eventTarget=globalThis.document,
@@ -145,6 +145,8 @@ export function createSoundscape({saved,onChange=()=>{},createAudioContext=defau
     buffers.clear();
   }
   return {unlock,mount,getState,setEnabled,setVolume,setEnvironment,suspend,resume,stop,dispose,
+    baby:()=>oneShot('baby','baby',1600),
+    stopBaby(){for(const item of sources)if(item.kind==='baby')stopSource(item);},
     meow:()=>oneShot('meow','meow',700),splash:()=>oneShot('splash','splash',220),
     chime:()=>oneShot('chime','chime',180)};
 }

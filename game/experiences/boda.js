@@ -179,6 +179,7 @@ export function mount(root,_data,api){
     }else{previousFrame=null;transition=0;}
     index=nextIndex;clock=0;storyClock=0;
     const stage=stageFor(index);
+    if(stage.id==='end')api.onMilestone?.('wedding');
     shell.dataset.stage=stage.id;
     status.textContent='Capítulo '+(index+1)+' de '+WEDDING_STAGES.length;
     stageName.textContent=stage.name;caption.textContent=stage.caption;story.textContent=stage.line;

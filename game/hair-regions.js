@@ -2,6 +2,14 @@
 const bands=(...groups)=>groups.flatMap(([top,bottom,left,right])=>
   Array.from({length:bottom-top+1},(_,index)=>[top+index,left,right]));
 const sides=(top,bottom,left,right)=>bands([top,bottom,0,left],[top,bottom,right,31]);
+// The tapered rear locks overlap the shirt at different lengths in native pixels.
+const dailyBack=bands(
+  [0,26,0,31],[27,29,4,27],[30,30,4,26],[31,31,5,26],[32,32,5,25],
+  [33,33,6,9],[33,33,11,22],[33,33,24,24],
+  [34,34,6,9],[34,34,12,14],[34,34,16,22],
+  [35,35,7,8],[35,35,12,14],[35,35,16,19],[35,35,21,21],
+  [36,36,8,8],[36,36,13,13],[36,36,17,19],[37,37,18,18]
+);
 export const HAIR_REGIONS={
   'walk-diario':[
     [...bands([0,11,0,31]),...sides(12,12,11,20),...sides(13,13,10,21),
@@ -11,8 +19,7 @@ export const HAIR_REGIONS={
     [...bands([0,9,0,31],[10,14,0,21],[15,15,0,19],[16,17,0,18],
       [18,19,0,15],[20,24,7,15],[25,38,5,12],
       [18,24,16,18],[25,26,17,18],[27,29,18,19])],
-    [...bands([0,26,0,31],[27,29,5,27]),
-      ...sides(30,34,9,25),...bands([35,36,6,8],[35,36,25,27])]
+    dailyBack
   ],
   'walk-boda':[
     // Trace the fringe above the forehead and the locks below the glasses

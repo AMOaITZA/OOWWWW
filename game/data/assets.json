@@ -160,7 +160,8 @@
     }
   },
   "appearance": {
-    "eyes": "/assets/game/appearance/eyes-without-glasses.png"
+    "eyes": "/assets/game/appearance/eyes-without-glasses.png",
+    "itzaPortrait": "/assets/game/appearance/itza-portrait.png"
   },
   "experienceHeaders": {
     "inicio": "/assets/game/experiences/inicio.png",

@@ -111,5 +111,6 @@ export async function prepareOutfit(outfits){
   await Promise.all([...urls].map(url=>load(url,{sheet:true})).concat(seats.map(url=>load(url))));
 }
 export async function prepareLooks(){
-  await Promise.all(CHARACTERS.flatMap(who=>getLookOptions(who).map(look=>load(look.sheet,{sheet:true}))));
+  const sheets=CHARACTERS.flatMap(who=>getLookOptions(who).map(look=>load(look.sheet,{sheet:true})));
+  await Promise.all([...sheets,load(manifest.appearance.itzaPortrait)]);
 }

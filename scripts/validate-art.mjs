@@ -23,6 +23,7 @@ add(manifest.fishingScene.streetwear,{size:[224,64],frame:[56,64],generated:true
 add(manifest.dance?.bodies,{size:[320,336],frame:[40,56],generated:true,maxColors:128});
 if(!manifest.appearance?.eyes)errors.push('Falta el recurso de ojos sin lentes');
 add(manifest.appearance?.eyes,{size:[72,16],frame:[18,8],generated:true,maxColors:16});
+add(manifest.appearance.itzaPortrait,{size:[384,224],frame:[64,56],maxColors:32});
 if(!manifest.ambient?.pond)errors.push('Falta el estanque del jardín');
 add(manifest.ambient?.pond,{size:[144,96],generated:true,maxColors:64});
 for(const id of ['freddy','bonnie','chica','foxy','golden-freddy']){

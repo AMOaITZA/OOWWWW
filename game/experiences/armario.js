@@ -2,6 +2,7 @@ import {node,paragraph,labeledButton} from './dom.js';
 import {getLookOptions,getChoice,chooseOutfit} from '../wardrobe.js';
 import {drawCharacter} from '../pair.js';
 import {prepareLooks,outfitImage} from '../assets.js';
+import manifest from '../data/assets.json';
 import {HAIR_OPTIONS,getHairColor,chooseHairColor} from '../hair.js';
 import '../hair.css';
 
@@ -19,7 +20,7 @@ export function mount(root,_data,api){
   hair.setAttribute('role','group');hair.setAttribute('aria-label','Color de cabello de Itza');
   hair.append(hairLegend,hairOptions);
   const preview=node('canvas','wardrobe-preview');
-  preview.width=160;preview.height=125;
+  preview.width=320;preview.height=250;
   preview.setAttribute('role','img');
   const info=paragraph(root,'Cargando conjuntos…','wardrobe-info');
   info.setAttribute('role','status');info.setAttribute('aria-live','polite');
@@ -38,7 +39,7 @@ export function mount(root,_data,api){
   const available=sheet=>Boolean(api.assetImage(sheet));
   function draw(){
     if(!alive)return;
-    const ctx=preview.getContext('2d');ctx.imageSmoothingEnabled=false;
+    const ctx=preview.getContext('2d');ctx.setTransform(2,0,0,2,0,0);ctx.imageSmoothingEnabled=false;
     ctx.fillStyle='#F3D9B1';ctx.fillRect(0,0,160,125);
     for(let y=0;y<125;y+=16){ctx.fillStyle='#D9C2A3';ctx.fillRect(0,y,160,1);}
     // Anchor the feet to the same baseline for every direction and frame.
@@ -46,6 +47,15 @@ export function mount(root,_data,api){
     const frame=walking?2+clock%4:0;
     ctx.save();ctx.scale(2,2);
     drawCharacter(ctx,24,7,who,facing,frame,url=>outfitImage(url,api.save.outfits),api.save.outfits);
+    if(who==='itza'&&facing!=='up'){
+      const portrait=api.assetImage(manifest.appearance.itzaPortrait);
+      const look=getChoice(api.save.outfits,who,available);
+      if(portrait&&look){
+        // The mirror has room for the half-pixel glasses rims and eye reflections.
+        const row=(look==='boda'?2:0)+(facing==='right'?1:0);
+        ctx.drawImage(portrait,frame*64,row*56,64,56,24,7,32,28);
+      }
+    }
     ctx.restore();
   }
   function select(id){

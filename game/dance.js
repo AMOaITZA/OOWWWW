@@ -1,3 +1,4 @@
+import {drawItzaCloseup} from './itza-portrait.js';
 import {streetwearRow,getChoice,getSelectedLook} from './wardrobe.js';
 import {characterHeadPixel} from './character-head.js';
 import {hairMaskPixel} from './hair.js';
@@ -70,7 +71,7 @@ function actorPose({who,bodyFrame,outfits,getCharacterImage,getRawImage,getDance
   variants.set(key,canvas);return canvas;
 }
 
-export function drawDancingPair(ctx,{x,y,time=0,reducedMotion=false,outfits={},getCharacterImage,getRawImage,getDanceImage,bodySheet}){
+export function drawDancingPair(ctx,{x,y,time=0,reducedMotion=false,outfits={},getCharacterImage,getRawImage,getDanceImage,bodySheet,portrait}){
   const step=danceStep(time,reducedMotion);
   const actors=['leo','itza'].map(who=>({who,bodyFrame:step[who+'Frame'],
     pose:actorPose({who,bodyFrame:step[who+'Frame'],outfits,getCharacterImage,getRawImage,getDanceImage,bodySheet})}));
@@ -85,7 +86,9 @@ export function drawDancingPair(ctx,{x,y,time=0,reducedMotion=false,outfits={},g
     ctx.save();
     const mirror=actor.who==='itza';
     ctx.translate(cx+(mirror?20:-20),cy-54);if(mirror)ctx.scale(-1,1);
-    ctx.drawImage(actor.pose,0,0,40,56);ctx.restore();
+    ctx.drawImage(actor.pose,0,0,40,56);
+    if(actor.who==='itza')drawItzaCloseup(ctx,portrait,actor.pose.dataset.danceLook,headDirections[actor.bodyFrame],0,4,0,32,48);
+    ctx.restore();
   }
   ctx.restore();return {...step,ready:true};
 }

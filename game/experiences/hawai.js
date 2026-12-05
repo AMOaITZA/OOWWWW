@@ -1,3 +1,4 @@
+import {drawItzaCloseup,itzaPortraitUrl} from '../itza-portrait.js';
 import {node,labeledButton} from './dom.js';
 import {beachActor,beachSheets,beachDance} from '../beach-outfits.js';
 import {getHairColor} from '../hair.js';
@@ -20,6 +21,7 @@ export function mount(root,_data,api){
   const outfits=api.getOutfits?.()??api.save.outfits??{};
   const beachLooks={leo:{...outfits.leo,look:'principal'},itza:{...outfits.itza,look:'principal'}};
   const islandActor=who=>beachActor(who,beachLooks,api.assetImage);
+  let viewport=hawaiiViewport(root.clientWidth,root.clientHeight);
   const pair={x:320,y:299},camera={x:0,y:0},keys=new Set();
   const preference=window.matchMedia('(prefers-reduced-motion: reduce)');
   const shell=node('section','hawaii-trip');shell.setAttribute('aria-label','Nuestra isla de Hawái');
@@ -156,8 +158,11 @@ export function mount(root,_data,api){
     const row=face==='up'?2:face==='down'?0:1;
     const px=Math.round(x-16),py=Math.round(y-46);
     ctx.fillStyle='#715A443A';ctx.fillRect(px+8,Math.round(y)-2,17,3);
-    ctx.save();if(face==='left'){ctx.translate(px+32,py);ctx.scale(-1,1);ctx.drawImage(source,frame*32,row*48,32,48,0,0,32,48);}
-    else ctx.drawImage(source,frame*32,row*48,32,48,px,py,32,48);ctx.restore();
+    ctx.save();ctx.translate(px,py);
+    if(face==='left'){ctx.translate(32,0);ctx.scale(-1,1);}
+    ctx.drawImage(source,frame*32,row*48,32,48,0,0,32,48);
+    if(who==='itza')drawItzaCloseup(ctx,api.assetImage?.(itzaPortraitUrl),'playa',row,frame,0,0,32,48);
+    ctx.restore();
   }
   function fallback(){
     ctx.fillStyle='#80B4AA';ctx.fillRect(0,0,640,400);ctx.fillStyle='#F0D39F';ctx.fillRect(20,125,600,220);
@@ -165,8 +170,8 @@ export function mount(root,_data,api){
   }
   function draw(){
     if(!alive)return;ctx.imageSmoothingEnabled=false;
-    camera.x=Math.round(clamp(pair.x-canvas.width*.5,0,640-canvas.width));
-    camera.y=Math.round(clamp(pair.y-canvas.height*.52,0,400-canvas.height));
+    camera.x=Math.round(clamp(pair.x-viewport.width*.5,0,640-viewport.width));
+    camera.y=Math.round(clamp(pair.y-viewport.height*.52,0,400-viewport.height));
     ctx.save();ctx.translate(-camera.x,-camera.y);
     const background=api.assetImage?.(BACKGROUND);if(background)ctx.drawImage(background,0,0,640,400);else fallback();
     if(!preference.matches){
@@ -182,7 +187,7 @@ export function mount(root,_data,api){
     }
     if(action==='dance'){
       const metadata=drawDancingPair(ctx,{x:pair.x,y:pair.y,time:clock-danceStarted,reducedMotion:preference.matches,outfits:beachLooks,bodySheet:beachDance,
-        getCharacterImage:(_url,who)=>islandActor(who),getRawImage:(_url,who)=>api.assetImage?.(beachSheets[who]),getDanceImage:api.assetImage});
+        portrait:api.assetImage?.(itzaPortraitUrl),getCharacterImage:(_url,who)=>islandActor(who),getRawImage:(_url,who)=>api.assetImage?.(beachSheets[who]),getDanceImage:api.assetImage});
       canvas.dataset.danceFrame=String(metadata?.frame??0);canvas.dataset.dancePhase=metadata?.phase||'dance';
     }else{
       const frame=moving?2+Math.floor(clock*8)%4:0;
@@ -208,8 +213,10 @@ export function mount(root,_data,api){
   function schedule(){if(alive&&!raf&&!document.hidden&&(!preference.matches||route.length||keys.size||action!=='explore'||drinkUntil>clock))raf=requestAnimationFrame(tick);}
   function resize(){
     if(!alive)return;
-    const viewport=hawaiiViewport(stage.clientWidth,stage.clientHeight);
-    canvas.width=viewport.width;canvas.height=viewport.height;
+    viewport=hawaiiViewport(stage.clientWidth,stage.clientHeight);
+    // Two samples per map pixel retain the fine lens rims on the beach.
+    canvas.width=viewport.width*2;canvas.height=viewport.height*2;
+    ctx.setTransform(2,0,0,2,0,0);
     canvas.style.width=viewport.cssWidth+'px';canvas.style.height=viewport.cssHeight+'px';
     canvas.style.left=Math.floor((stage.clientWidth-viewport.cssWidth)/2)+'px';canvas.style.top=Math.floor((stage.clientHeight-viewport.cssHeight)/2)+'px';
     canvas.dataset.pixelScale=String(viewport.scale);draw();
@@ -217,7 +224,7 @@ export function mount(root,_data,api){
   function pointer(event){
     if(!alive||event.button!==0)return;
     const rect=canvas.getBoundingClientRect();
-    const x=(event.clientX-rect.left)/rect.width*canvas.width+camera.x,y=(event.clientY-rect.top)/rect.height*canvas.height+camera.y;
+    const x=(event.clientX-rect.left)/rect.width*viewport.width+camera.x,y=(event.clientY-rect.top)/rect.height*viewport.height+camera.y;
     const attraction=x>=500&&x<=564&&y>=109&&y<=205?'giraffe':x>=30&&x<=180&&y>=85&&y<=192?'bar':null;
     const zone=attraction?HAWAII_ZONES.find(zone=>zone.id===attraction):hawaiiZoneAt(x,y);
     if(zone){if(nearby?.id===zone.id){perform();}else goTo(zone.id);return;}

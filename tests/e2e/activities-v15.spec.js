@@ -132,6 +132,20 @@ test('cooking a complete recipe updates the cookbook once and survives a return 
   const check=watchErrors(page);await enter(page);await houseActivity(page,'Cocinar juntos');await fullScreen(page);
   const room=page.locator('.cooking-room'),scene=page.locator('.cooking-scene');
   await expect(room).toHaveAttribute('data-cooking-stage','choose');await expect(scene).toBeVisible();
+  // Verify the visible bridal face at the counter against the mirror artwork.
+  const hasMirrorFace=await scene.evaluate(async canvas=>{
+    const reference=new Image();reference.src='/assets/game/appearance/itza-portrait.png';await reference.decode();
+    const face=document.createElement('canvas');face.width=64;face.height=56;
+    const ctx=face.getContext('2d');ctx.drawImage(reference,0,112,64,56,0,0,64,56);
+    const expected=ctx.getImageData(0,0,64,56).data;
+    const kitchen=canvas.getContext('2d').getImageData(320,156,64,86).data;
+    for(let offset=0;offset<=30;offset++){
+      const start=offset*64*4;
+      if(expected.every((v,i)=>!expected[i-i%4+3]||v===kitchen[start+i]))return true;
+    }
+    return false;
+  });
+  expect(hasMirrorFace).toBe(true);
   const before=await scene.evaluate(canvas=>canvas.toDataURL());
   await page.locator('[data-cooking-choose="macarrones"]').click();
   for(const ingredient of ['macarrones','leche','queso'])await page.locator(`[data-cooking-ingredient="${ingredient}"]`).click();

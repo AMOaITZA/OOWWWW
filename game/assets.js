@@ -75,7 +75,7 @@ export function prepareVillageAssets(){
 const scenes=new Map();
 export function prepareSceneAssets(id){
   if(!scenes.has(id)){
-    const task=id==='boda'?loadWeddingImages():id==='armario'?prepareLooks():
+    const task=id==='boda'?Promise.all([loadWeddingImages(),load(manifest.appearance.itzaWeddingPortrait)]):id==='armario'?prepareLooks():
       sceneFiles[id]?Promise.all(sceneFiles[id].map(url=>load(url))):null;
     if(task)scenes.set(id,task);
   }
@@ -108,7 +108,7 @@ export async function prepareOutfit(outfits){
   // Always keep a real original sheet ready when a saved optional look is absent.
   const urls=new Set([...equipmentUrls(outfits),...CHARACTERS.map(who=>getLookOptions(who)[0]?.sheet)]);
   const seats=CHARACTERS.flatMap(who=>[manifest.seated[who][outfits?.[who]?.look],manifest.seated[who].principal]);
-  await Promise.all([...urls].map(url=>load(url,{sheet:true})).concat(seats.map(url=>load(url))));
+  await Promise.all([...urls].map(url=>load(url,{sheet:true})).concat(seats.map(url=>load(url)),load(manifest.appearance.itzaPortrait)));
 }
 export async function prepareLooks(){
   const sheets=CHARACTERS.flatMap(who=>getLookOptions(who).map(look=>load(look.sheet,{sheet:true})));

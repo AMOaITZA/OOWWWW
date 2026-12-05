@@ -1,3 +1,4 @@
+import {blinkFrame} from './itza-portrait.js';
 import {TILE} from './world.js';
 import {placeDialogue} from './dialogue-position.js';
 import {seatedPairGeometry,drawSeatedCharacters,benchGeometry,BENCH_WIDTH,BENCH_HEIGHT} from './seating.js';
@@ -51,7 +52,7 @@ export function createMoments({spots,pair,getImage,bubble,getOutfits=()=>({}),ge
       const look=getChoice(outfits,who);
       return {who,look,image:getSeatedImage(who,look)};
     });
-    return seatedPairGeometry(characters,Math.floor(pair.clock/1.25)%2,spot.tile[0]*TILE,spot.tile[1]*TILE+1);
+    return seatedPairGeometry(characters,blinkFrame(pair.clock),spot.tile[0]*TILE,spot.tile[1]*TILE+1);
   }
   const seatPoint=spot=>{
     const pose=seatedPose(spot);

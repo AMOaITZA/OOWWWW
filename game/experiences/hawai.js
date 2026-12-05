@@ -185,7 +185,7 @@ export function mount(root,_data,api){
         getCharacterImage:(_url,who)=>islandActor(who),getRawImage:(_url,who)=>api.assetImage?.(beachSheets[who]),getDanceImage:api.assetImage});
       canvas.dataset.danceFrame=String(metadata?.frame??0);canvas.dataset.dancePhase=metadata?.phase||'dance';
     }else{
-      const frame=moving?Math.floor(clock*8)%6:0;
+      const frame=moving?2+Math.floor(clock*8)%4:0;
       actor('leo',pair.x+14,pair.y,direction,frame);actor('itza',pair.x-17,pair.y-2,direction,frame);
       delete canvas.dataset.danceFrame;delete canvas.dataset.dancePhase;
     }

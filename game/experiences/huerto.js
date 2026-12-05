@@ -100,7 +100,7 @@ export function mount(root,_data,api){
   }
   function actor(who,x,y,moving){
     const selectedLook=getSelectedLook(api.getOutfits?.()??api.save.outfits??{},who),image=selectedLook&&(api.getCharacterImage?.(selectedLook.sheet)??api.assetImage?.(selectedLook.sheet));if(!image)return;
-    const frame=moving&&!preference.matches?Math.floor(clock*7)%6:0;
+    const frame=moving&&!preference.matches?2+Math.floor(clock*7)%4:0;
     ctx.fillStyle='#6F61422E';ctx.fillRect(Math.round(x)-7,Math.round(y)-1,19,3);
     ctx.drawImage(image,frame*32,48,32,48,Math.round(x)-16,Math.round(y)-46,32,48);
   }

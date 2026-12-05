@@ -1,5 +1,6 @@
 import {node,labeledButton} from './dom.js';
 import {drawWeddingCastle,weddingAssetStatus} from '../wedding-assets.js';
+import manifest from '../data/assets.json' with {type:'json'};
 import PAIR_ANCHORS from '../data/character-frames.json' with {type:'json'};
 
 // La ceremonia conserva el reproductor montado: nunca solicita reproducción de audio.
@@ -133,7 +134,11 @@ export function mount(root,_data,api){
     // Misma escala entera en todos los capítulos: contornos nítidos, sin estirar.
     ctx.fillStyle='#798773';ctx.globalAlpha=.35;
     ctx.fillRect(pose.x+32,pose.y+pose.sourceFeet*2,64,4);ctx.globalAlpha=1;
-    if(image)ctx.drawImage(image,pose.sourceX,0,64,48,pose.x,pose.y,pose.width,pose.height);
+    if(image){
+      ctx.drawImage(image,pose.sourceX,0,64,48,pose.x,pose.y,pose.width,pose.height);
+      const faces=api.assetImage?.(manifest.appearance.itzaWeddingPortrait);
+      if(faces)ctx.drawImage(faces,pose.frame*128,index*96,128,96,pose.x,pose.y,pose.width,pose.height);
+    }
     canvas.dataset.frame=String(pose.frame);
     canvas.dataset.backdrop=api.getWeddingImage('cinematic-background')?'illustrated':'fallback';
   }

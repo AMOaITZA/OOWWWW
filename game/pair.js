@@ -1,3 +1,4 @@
+import {blinkFrame} from './itza-portrait.js';
 import {TILE} from './world.js';
 import {getSelectedLook} from './wardrobe.js';
 
@@ -28,7 +29,7 @@ export function drawCharacter(ctx,x,y,who,direction,frame,getImage,outfits){
 export function drawPair(ctx,pair,getImage,outfits){
   const sx=Math.round(pair.x*TILE),sy=Math.round(pair.y*TILE);
   // Un reloj para ambos: andar sincronizado aun con atuendos diferentes.
-  const frame=pair.moving?2+Math.floor((pair.walkClock??pair.clock)/0.13)%4:Math.floor((pair.idleClock??pair.clock)/1.4)%2;
+  const frame=pair.moving?2+Math.floor((pair.walkClock??pair.clock)/0.13)%4:blinkFrame(pair.idleClock??pair.clock);
   ctx.fillStyle='#527B56';ctx.fillRect(sx-22,sy-2,44,5);
   const y=sy-46;
   if(pair.direction==='up'||pair.direction==='down'){

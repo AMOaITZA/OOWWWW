@@ -2,7 +2,7 @@ import {node,paragraph,labeledButton} from './dom.js';
 import {getLookOptions,getChoice,chooseOutfit} from '../wardrobe.js';
 import {drawCharacter} from '../pair.js';
 import {prepareLooks,outfitImage} from '../assets.js';
-import manifest from '../data/assets.json';
+import {drawItzaCloseup,itzaPortraitUrl} from '../itza-portrait.js';
 import {HAIR_OPTIONS,getHairColor,chooseHairColor} from '../hair.js';
 import '../hair.css';
 
@@ -47,14 +47,9 @@ export function mount(root,_data,api){
     const frame=walking?2+clock%4:0;
     ctx.save();ctx.scale(2,2);
     drawCharacter(ctx,24,7,who,facing,frame,url=>outfitImage(url,api.save.outfits),api.save.outfits);
-    if(who==='itza'&&facing!=='up'){
-      const portrait=api.assetImage(manifest.appearance.itzaPortrait);
+    if(who==='itza'){
       const look=getChoice(api.save.outfits,who,available);
-      if(portrait&&look){
-        // The mirror has room for the half-pixel glasses rims and eye reflections.
-        const row=(look==='boda'?2:0)+(facing==='right'?1:0);
-        ctx.drawImage(portrait,frame*64,row*56,64,56,24,7,32,28);
-      }
+      if(look)drawItzaCloseup(ctx,api.assetImage(itzaPortraitUrl),look,{down:0,right:1,up:2}[facing],frame,24,7,32,48);
     }
     ctx.restore();
   }

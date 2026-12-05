@@ -1,5 +1,6 @@
 import {node,labeledButton} from './dom.js';
 import {RECIPES,recipeById,normalizeCooking,cookingStage,chooseRecipe,restartRecipe,prepareIngredient,stirRecipe,heatRecipe,serveRecipe} from '../cooking.js';
+import {drawItzaCloseup,itzaPortraitUrl} from '../itza-portrait.js';
 import {getChoice} from '../wardrobe.js';
 import {chooseHomeActivity} from '../home.js';
 import {kitchenActor,cookingPose} from '../cooking-poses.js';
@@ -167,6 +168,7 @@ export function mount(root,_data,api){
     const pose=cookingPose(phase,clock,preference.matches,active),outfits=api.getOutfits?.()??api.save.outfits??{};
     const leo=kitchenActor('leo',pose,outfits,api),itza=kitchenActor('itza',pose,outfits,api);
     chef(leo,244);chef(itza,320);
+    if(itza)drawItzaCloseup(ctx,api.assetImage?.(itzaPortraitUrl),getChoice(outfits,'itza'),0,0,320,242-itza.wristY*2,64,96);
     if(bg)ctx.drawImage(bg,160,242,320,145,160,242,320,145);
     if(phase==='served'){
       const food=api.assetImage?.('/assets/game/cooking/foods.png');

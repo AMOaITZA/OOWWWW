@@ -1,3 +1,4 @@
+import {blinkFrame} from '../itza-portrait.js';
 import {node,paragraph} from './dom.js';
 import {HOME_ACTIVITIES,HOME_LAYOUT,visitHome,chooseHomeActivity} from '../home.js';
 import {getChoice,getSelectedLook} from '../wardrobe.js';
@@ -126,7 +127,7 @@ export function mount(root,_data,api){
       ctx.drawImage(bouquetImage,box.x,box.y,box.width,box.height,383,8,32,32);
     }
     canvas.dataset.flowerDecoration=bouquet?.id||'none';
-    const still=preference.matches,blink=still?0:Math.floor(clock/1.8)%2;
+    const still=preference.matches,blink=still?0:blinkFrame(clock);
     canvas.dataset.activity=nursery?'nursery':home.activity;
     canvas.dataset.meal=home.activity==='eat'&&meal?meal.id:'';
     canvas.dataset.leoLook=getChoice(outfits(),'leo');canvas.dataset.itzaLook=getChoice(outfits(),'itza');

@@ -1,3 +1,4 @@
+import {drawItzaCloseup,itzaPortraitUrl} from './itza-portrait.js';
 import {restoreControl} from './dialog.js';
 import {node,labeledButton} from './experiences/dom.js';
 import {getSelectedLook} from './wardrobe.js';
@@ -59,9 +60,12 @@ export function createCamera({save={},onChange,getScene=()=>null,onAlbum,getOutf
         const x=Math.round(target.width/2-29*pixelScale),y=Math.round(target.height*.54-26*pixelScale);
         ctx.fillStyle='#473f3740';ctx.fillRect(x+6*pixelScale,y+45*pixelScale,51*pixelScale,3*pixelScale);
         ['leo','itza'].forEach((who,index)=>{
-          const sheet=source.characterImage?.(who)??image(getSelectedLook(getOutfits(),who)?.sheet);if(!sheet)return;
-          const row=pose.value==='lado'?1:0;
-          ctx.drawImage(sheet,0,row*48,32,48,x+index*26*pixelScale,y,32*pixelScale,48*pixelScale);
+          const local=source.characterImage?.(who);
+          const selected=local?null:getSelectedLook(getOutfits(),who,url=>Boolean(image(url)));
+          const sheet=local??image(selected?.sheet);if(!sheet)return;
+          const row=pose.value==='lado'?1:0,actorX=x+index*26*pixelScale;
+          ctx.drawImage(sheet,0,row*48,32,48,actorX,y,32*pixelScale,48*pixelScale);
+          if(who==='itza'&&pixelScale>=2)drawItzaCloseup(ctx,assetImage?.(itzaPortraitUrl),local?source.itzaLook:selected?.id,row,0,actorX,y,32*pixelScale,48*pixelScale);
         });
       }
       const h=Math.max(16,Math.round(target.height*.043)),font=Math.max(10,Math.round(h*.59));

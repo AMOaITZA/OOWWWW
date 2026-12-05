@@ -85,6 +85,26 @@ test('the side locks beside the cheek and shoulder recolor in every walking fram
     }
   }
 });
+test('the tip of the everyday side fringe follows the hair dye through every step',()=>{
+  const sheets=[...walking.slice(0,2).map(([,path])=>path),
+    'assets/game/characters/itza/hombros.png','assets/game/travel/itza-playa.png'];
+  const fringe=[[23,10],[26,11],[27,12],[28,13],[27,14]];
+  for(const path of sheets){
+    const original=png(path);
+    for(const color of colors){
+      const result=recolorHairPixels(original,'walk-principal',color);
+      for(let frame=0;frame<original.width/32;frame++){
+        for(const [x,y] of fringe){
+          const i=((48+y)*original.width+frame*32+x)*4;
+          assert.notDeepEqual([...result.subarray(i,i+3)],[...original.data.subarray(i,i+3)],
+            `${path} ${color} fringe at ${frame}/${x},${y}`);
+        }
+        unchangedRect(original,result,32,frame,1,23,12,25,13,'forehead inside the fringe');
+        unchangedRect(original,result,32,frame,1,22,16,26,20,'profile eye and glasses');
+      }
+    }
+  }
+});
 test('the reported bridal fringe, front neck lock and rear lock below the veil all recolor',()=>{
   const original=png(walking[2][1]);
   // Traced directly on the unchanged 32×48 bridal cells. These are hair

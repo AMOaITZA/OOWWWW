@@ -2,16 +2,18 @@ import {HAIR_REGIONS} from './hair-regions.js';
 import {WEDDING_HAIR_REGIONS} from './hair-wedding-regions.js';
 
 export const HAIR_OPTIONS=Object.freeze([
-  {id:'negro',name:'Negro',swatch:'#302830'},
-  {id:'cafe',name:'Café',swatch:'#77492f'},
-  {id:'rosa',name:'Rosa pastel',swatch:'#f1bbd1'},
-  {id:'rubio',name:'Rubio claro',swatch:'#f5e5be'}
+  {id:'negro',name:'Negro',swatch:'#3e3035'},
+  {id:'cafe',name:'Café',swatch:'#855742'},
+  {id:'rosa',name:'Rosa pastel',swatch:'#e6abc0'},
+  {id:'rubio',name:'Rubio claro',swatch:'#dfbd89'}
 ]);
 const palettes={
-  cafe:[[55,30,24],[85,47,32],[119,73,47],[158,103,65],[190,140,91]],
-  rosa:[[162,101,127],[219,153,181],[241,187,209],[253,219,234],[255,239,247]],
-  rubio:[[168,136,85],[221,197,144],[245,229,190],[255,246,220],[255,252,237]]
+  cafe:[[52,34,36],[77,48,43],[102,65,50],[133,87,66],[152,104,77],[175,127,94],[194,151,113]],
+  rosa:[[111,72,87],[158,99,121],[197,137,158],[230,171,192],[240,190,207],[249,209,221],[255,227,233]],
+  rubio:[[105,76,58],[154,111,77],[203,164,119],[223,189,137],[235,206,157],[245,220,178],[252,232,198]]
 };
+// These cutoffs follow the seven levels of ink, shadow and light in the sprite.
+const shadeCeilings=[31,43,55,68,82,96,112];
 const colors=new Set(HAIR_OPTIONS.map(option=>option.id));
 export const getHairColor=outfits=>colors.has(outfits?.itza?.hair)?outfits.itza.hair:'negro';
 export function chooseHairColor(outfits,who,color){
@@ -56,8 +58,8 @@ export function recolorHairPixels({data,width,height},profile,color){
     if(light<=20&&contourInk(data,width,height,x,y))continue;
     // Warm contours touching skin remain ink; warm interior hair shadows
     // must follow the selected color, too.
-    if(r>g&&g>b&&r-b>20&&contourInk(data,width,height,x,y))continue;
-    const shade=Math.min(4,Math.max(0,Math.floor((light-20)/18)));
+    if(light<82&&r>g&&g>b&&r-b>20&&contourInk(data,width,height,x,y))continue;
+    const shade=shadeCeilings.findIndex(ceiling=>light<=ceiling);
     output.set(palette[shade],index);
   }
   return output;

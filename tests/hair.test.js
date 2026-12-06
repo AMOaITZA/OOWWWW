@@ -215,6 +215,23 @@ test('all 16 shared ceremony frames change Itza hair while preserving Leo and co
   }
 });
 
+test('dye stops at the visible face in every wedding expression',()=>{
+  const faces=png('assets/game/wedding/itza-expressions.png');
+  for(const [row,[profile,path]] of ceremony.entries()){
+    const original=png(path);
+    const variants=colors.map(color=>recolorHairPixels(original,profile,color));
+    for(let y=0;y<original.height;y++)for(let x=0;x<original.width;x++){
+      // Each native pixel covers a 2×2 square in the matching expression.
+      const top=((row*96+y*2)*faces.width+x*2)*4+3;
+      const bottom=top+faces.width*4;
+      const coverage=faces.data[top]+faces.data[top+4]+faces.data[bottom]+faces.data[bottom+4];
+      if(coverage<2*255)continue;
+      const index=(y*original.width+x)*4;
+      for(const variant of variants)samePixel(original.data,variant,index,profile+' face '+x+','+y);
+    }
+  }
+});
+
 test('the daily outfits share the same face and silhouette in every walking and seated frame',()=>{
   for(const paths of [
     ['look-02','look-01','hombros'].map(id=>'assets/game/characters/itza/'+id+'.png'),

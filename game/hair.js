@@ -14,6 +14,8 @@ const palettes={
 };
 // These cutoffs follow the seven levels of ink, shadow and light in the sprite.
 const shadeCeilings=[31,43,55,68,82,96,112];
+// Lenses and brows meet the hair at the temples in profile and under the veil.
+const portraitInks=new Set([0x221e24,0x513838,0x463133,0x37282c,0x574047]);
 const colors=new Set(HAIR_OPTIONS.map(option=>option.id));
 export const getHairColor=outfits=>colors.has(outfits?.itza?.hair)?outfits.itza.hair:'negro';
 export function chooseHairColor(outfits,who,color){
@@ -55,6 +57,7 @@ export function recolorHairPixels({data,width,height},profile,color){
     if(!data[index+3]||!hairMaskPixel(profile,Math.floor(x/cellWidth),Math.floor(y/48),x%cellWidth,y%48))continue;
     const r=data[index],g=data[index+1],b=data[index+2],light=Math.max(r,g,b);
     if(light>112||light-Math.min(r,g,b)>48)continue;
+    if(portraitInks.has((r<<16)|(g<<8)|b))continue;
     if(light<=20&&contourInk(data,width,height,x,y))continue;
     // Warm contours touching skin remain ink; warm interior hair shadows
     // must follow the selected color, too.

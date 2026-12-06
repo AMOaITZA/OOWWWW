@@ -70,12 +70,14 @@ const bench=[
 export const WEDDING_HAIR_REGIONS={
   idle:[region(idle,[[9,14,47,52]]),region(idle,[[9,14,47,52]])],
   vows:[region(vows,[[10,14,47,52]]),region(vows,[[10,14,47,52]]),
-    region(vows,[[10,14,47,52]]),region(shifted(vows,-1),[[10,14,46,51]])],
-  kiss:[region(kiss0,[[11,15,46,51]]),region(kiss1,[[12,16,45,50]]),
-    region(kiss2,[[12,16,44,49]])],
+    region(vows,[[10,14,47,52],[19,19,33,33]]),
+    region(shifted(vows,-1),[[10,14,46,51],[15,21,32,32],[18,19,31,31]])],
+  kiss:[region(kiss0,[[11,15,46,51],[13,13,40,40]]),region(kiss1,[[12,16,45,50]]),
+    region(kiss2,[[12,16,44,49],[14,14,32,32]])],
   hug:[region(hug0,[[11,15,44,49]]),region(hug1,[[11,15,42,47]])],
-  celebrate:[region(celebration,[[10,14,46,51]]),region(celebrationRaised,[[10,14,46,51]]),
-    region(celebration,[[10,14,46,51]])],
+  celebrate:[region(celebration,[[10,14,46,51],[19,19,32,32]]),
+    region(celebrationRaised,[[10,14,46,51],[15,19,32,32]]),
+    region(celebration,[[10,14,46,51],[15,18,32,32]])],
   'wedding-bench-v2':[region(bench,[[9,14,48,53]]),region(bench,[[9,14,48,53]])],
   'wedding-bench':[region(bench,[[9,14,48,53]]),region(bench,[[9,14,48,53]])]
 };

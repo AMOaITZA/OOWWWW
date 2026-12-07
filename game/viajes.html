@@ -1,0 +1,39 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Viajes de Itza y Leo</title><style>*{box-sizing:border-box}body{margin:auto;max-width:900px;background:#201c31;color:#fff1da;font:1rem system-ui;padding:1rem}canvas{width:100%;border-radius:16px;touch-action:none}button,select,a{font:inherit;color:inherit;background:#403448;border:1px solid #9c8392;border-radius:8px;padding:.5em;margin:.2em}button{touch-action:none}p{min-height:1.6em}</style><a href="../game.html">Volver al juego</a><h1>Viajes de Itza y Leo</h1><label>Destino <select id="dest"></select></label><canvas width="800" height="360" aria-label="Escenario de la pareja"></canvas><p id="hint" aria-live="polite"></p><section id="controls"></section><button id="pose">Posar juntos</button><button id="photo">Guardar selfie</button><script type="module">
+const scenes=[
+['Feria','#292346','#a54960','🎡 🎠 🎪','Ver los fuegos'],
+['Pueblito del lago','#91cbcc','#68a78a','🏡 🌳 🌉 🪷','Buscar el tucán'],
+['Nueva Orleans','#cb9caa','#815468','🎷 🏘️ 🎺','Baile de boda'],
+['Mirador nocturno','#202344','#504358','🌃 🌙 🕯️','Cena a la luz de la luna'],
+['Sendero de montaña','#8ac2bd','#527957','⛰️ 🌲 🏔️','Caminar hasta la cima'],
+['Paso nevado','#9dbed9','#e1eff6','🏔️ ❄️ 🌲','Abrir el paso juntos'],
+['Campamento','#292d52','#4f5b46','🌲 ⛺ 🔥','Sentarse junto al fuego'],
+['Playa y océano','#79cfdc','#e4c995','🌴 🐚 🌊','Liberar tortugas'],
+['Gimnasio','#aaa2bb','#76677d','🏋️ 🪞 🏋️','Entrenar juntos']];
+const canvas=document.querySelector('canvas'),g=canvas.getContext('2d'),select=document.querySelector('select'),hint=document.querySelector('#hint'),controls=document.querySelector('#controls');
+let index=0,x=[220,285],held=new Set(),pose=false,active=false,t=0,last=0,progress=0,dive=false;
+const button=(label,fn)=>{const b=document.createElement('button');b.textContent=label;b.onclick=fn;controls.append(b);return b};
+function reset(){index=select.selectedIndex;x=[220,285];active=pose=dive=false;progress=0;held.clear();hint.textContent='Muevan a Itza con A/D y a Leo con ←/→.';controls.replaceChildren();
+for(const [label,key] of [['Itza ◀','a'],['Itza ▶','d'],['Leo ◀','arrowleft'],['Leo ▶','arrowright']]){const b=button(label,()=>{});b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);held.add(key)};b.onlostpointercapture=()=>held.delete(key)}
+button(scenes[index][4],()=>{active=true;progress=0;pose=false;hint.textContent=['Miren juntos el cielo.','Busquen al tucán al otro lado del puente.','Acérquense para bailar.','Acérquense a las velas.','Lleguen juntos al final del sendero.','Itza y Leo deben pisar sus placas al mismo tiempo.','Reúnanse junto a la fogata.','Toca los huevos y espanta las aves tocándolas.','Mantengan el paso entrenando juntos.'][index]});
+if(index===7)button('Nadar / bucear',()=>{dive=!dive;active=false;hint.textContent=dive?'Exploren el arrecife nadando juntos.':'De vuelta en la playa.'})}
+scenes.forEach(s=>select.add(new Option(s[0])));select.onchange=reset;reset();
+onkeydown=e=>{let k=e.key.toLowerCase();if(['a','d','arrowleft','arrowright'].includes(k)&&e.target!==select){e.preventDefault();held.add(k)}};onkeyup=e=>held.delete(e.key.toLowerCase());onblur=()=>held.clear();
+document.querySelector('#pose').onclick=()=>{pose=!pose;if(pose)x[1]=Math.min(770,x[0]+38)};document.querySelector('#photo').onclick=()=>{const a=document.createElement('a');a.download='Itza-y-Leo-'+scenes[index][0]+'.png';a.href=canvas.toDataURL();a.click()};
+function glyph(s,x,y,size){g.font=size+'px system-ui';g.fillText(s,x,y)}
+let bird=0,retreat=0;
+canvas.onpointerdown=e=>{if(index!==7||!active)return;let r=canvas.getBoundingClientRect(),px=(e.clientX-r.left)*800/r.width,py=(e.clientY-r.top)*360/r.height;if(progress===0&&Math.abs(px-100)<55&&Math.abs(py-270)<48)progress=1;else if(Math.abs(px-bird)<55&&Math.abs(py-225)<55)retreat=t+2};
+function frame(now){let dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;const s=scenes[index];x=x.map((v,i)=>Math.max(12,Math.min(765,v+dt*190*(Number(held.has(i?'arrowright':'d'))-Number(held.has(i?'arrowleft':'a'))))));
+g.fillStyle=dive?'#256c8a':s[1];g.fillRect(0,0,800,360);g.fillStyle=dive?'#408f96':s[2];g.fillRect(0,190,800,170);glyph(dive?'🐠 🪸 🐡 🐢':s[3],48,184,70);
+if(index===1){g.fillStyle='#77b9c9';g.fillRect(260,200,240,160);g.fillStyle='#896643';g.fillRect(250,277,260,14)}
+let together=Math.abs(x[0]-x[1])<85,y=277;
+if(active){if(index===0){for(let j=0;j<5;j++){let r=((t+j*.37)%1.5)*38;g.fillStyle=['#ffdf86','#ef96bc','#adceff'][j%3];for(let k=0;k<16;k++)g.fillRect(75+j*152+Math.cos(k*Math.PI/8)*r,65+Math.sin(k*Math.PI/8)*r,3,3)}} 
+if(index===1){glyph('🦜',687,225,31);if(Math.max(...x)>660)hint.textContent='¡Encontraron al tucán!'}
+if(index===2&&together)y+=Math.sin(t*5)*9;
+if(index===3){glyph('🕯️ 🍽️ 🕯️',480,268,32);if(x.every(v=>Math.abs(v-530)<85))hint.textContent='Bajo la luna, la mesa es de ustedes.'}
+if(index===4&&Math.min(...x)>670){select.selectedIndex=6;reset();hint.textContent='Llegaron al campamento. La fogata los espera.'}
+if(index===5){for(let i=0;i<2;i++){g.fillStyle=['#579acf','#e39968'][i];g.fillRect(165+i*450,279,70,9)}if(Math.abs(x[0]-190)<34&&Math.abs(x[1]-640)<34)hint.textContent='¡Abrieron el paso de hielo juntos!'}
+if(index===6&&together&&Math.abs(x[0]-265)<75){y+=8;hint.textContent='Se sientan a escuchar la fogata.'}
+if(index===7){let tx=100+progress;bird=t<retreat?-80:400+310*Math.sin(t*1.4);glyph(progress?'🐢':'🥚',tx,278,32);glyph('🦅',bird,225,35);if(progress){progress+=dt*48;if(Math.abs(tx-bird)<19){progress=0;hint.textContent='La cría volvió al nido. Toca el huevo para intentarlo de nuevo.'}else if(progress>620){active=false;hint.textContent='¡La tortuga llegó al mar!'}}}
+if(index===8&&together){y+=Math.abs(Math.sin(t*3))*14;progress+=dt;if(progress>6)hint.textContent='¡Completaron su serie juntos!'}}
+x.forEach((v,i)=>{let h=y+(dive?Math.sin(t*2+i)*9:0);g.fillStyle=i?'#526184':'#6a4148';g.fillRect(v-9,h-39,23,32);g.fillStyle=i?'#845634':'#38272c';g.fillRect(v-11,h-58,25,i?13:47);g.fillStyle='#d9a786';g.fillRect(v-6,h-51,17,16);g.fillStyle='#51343c';g.fillRect(v-5,h-48,4,1);g.fillRect(v+4,h-48,4,1);if(!i){for(let j=0;j<3;j++){g.fillStyle=['#65434a','#58393f','#493137'][j];g.fillRect(v-12-j,h-52+j*8,7,12);g.fillRect(v+10+j,h-52+j*8,6,13)}}glyph(i?'Leo':'Itza',v-12,h+15,13);if(pose)glyph('♡',v,h-65,20)});requestAnimationFrame(frame)}requestAnimationFrame(frame);
+</script></html>

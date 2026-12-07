@@ -104,17 +104,19 @@ function shapeButterfly(pixels,profile,color){
         }
       }
     }
-    // Brow ink is distinct from the glasses. Keep just the middle
-    // pixel of each vertical stroke, in a softer shade above the lenses.
-    let browTop=48;
-    for(let x=paired?30:1;x<cell-1;x++){
-      const ink=[];
-      for(let y=8;y<=18;y++){
-        const i=((originY+y)*width+originX+x)*4;
-        if(data[i]===70&&data[i+1]===49&&data[i+2]===51){ink.push(i);browTop=Math.min(browTop,y);}
-      }
-      const middle=ink[Math.floor((ink.length-1)/2)];
-      for(const i of ink)data.set(i===middle?[112,78,67]:[229,175,136],i);
+    // Place both brows on one resting line for this animation frame.
+    // Keep each brow's original width and leave the separate lens ink alone.
+    let browTop=48,browLine=0;
+    const browColumns=new Set();
+    for(let y=8;y<=18;y++)for(let x=paired?30:1;x<cell-1;x++){
+      const i=((originY+y)*width+originX+x)*4;
+      if(data[i]!==70||data[i+1]!==49||data[i+2]!==51)continue;
+      browTop=Math.min(browTop,y);browLine=Math.max(browLine,y);browColumns.add(x);
+      data.set([229,175,136],i);
+    }
+    for(const x of browColumns){
+      const i=((originY+browLine)*width+originX+x)*4;
+      if(data[i]>=145&&data[i+3])data.set([112,78,67],i);
     }
     if(!paired&&row===0&&browTop<48){
       const part=profile.endsWith('boda')?15:16;

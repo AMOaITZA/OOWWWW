@@ -181,7 +181,7 @@ const coast=createCoast({pair,save,onPhoto:()=>camera.open(),getOutfits:()=>save
   getCharacterImage:url=>outfitImage(url,save.outfits),getRawImage:assetImage,assetImage,
   onChange:()=>{if(coast.isSitting()){prepareSceneAssets('mirador');path=[];targetPlace=null;pressed.clear();pair.moving=false;}persist();},
   onSay:line=>voice.speak(line),onNight:()=>lighting.setMode('night')});
-const harbor=createHarbor({pair,onTravel:()=>host.open('hawai'),onBoat:()=>host.open('barca'),onSay:line=>voice.speak(line),
+const harbor=createHarbor({pair,onCove:()=>host.open('cala'),onTravel:()=>host.open('hawai'),onBoat:()=>host.open('barca'),onSay:line=>voice.speak(line),
   onBoard:()=>{path=[];targetPlace=null;pressed.clear();pair.moving=false;persist();}});
 function interactMoment(spot){
   const result=moments.arrive(spot);
@@ -190,6 +190,8 @@ function interactMoment(spot){
   return result;
 }
 function nearestDoor(){
+  const dock=TRAVEL_SPOTS.find(spot=>spot.id==='hawai');
+  if(Math.hypot(pair.x-dock.arrival[0],pair.y-dock.arrival[1])<=1.25)return dock;
   return places.find(place=>Math.hypot(pair.x-place.arrival[0],pair.y-place.arrival[1])<=1.25);
 }
 function updateEntrance(available){
@@ -198,7 +200,7 @@ function updateEntrance(available){
   door=next;enterButton.hidden=!door;
   if(!door)return;
   enterButton.textContent=door.hidden&&!save.visited.includes(door.id)?'Explorar la entrada':
-    door.id==='casita'?'Entrar a la casita':'Entrar · '+door.name;
+    door.id==='hawai'?'Elegir viaje en el muelle':door.id==='casita'?'Entrar a la casita':'Entrar · '+door.name;
 }
 enterButton.addEventListener('click',()=>{
   if(door&&door===nearestDoor()&&!host.isOpen()&&!overview.isOpen()&&!camera.isOpen())openPlace(door);

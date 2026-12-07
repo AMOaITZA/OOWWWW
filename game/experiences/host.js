@@ -21,6 +21,7 @@ import * as mirador from './mirador.js';
 import * as cocina from './cocina.js';
 import * as huerto from './huerto.js';
 import * as barca from './barca.js';
+import * as cala from './cala.js';
 import * as album from './album.js';
 import {prepareSceneAssets} from '../assets.js';
 import {activateDialog} from '../dialog.js';
@@ -28,18 +29,19 @@ import {createExperienceTransitions} from '../experience-transitions.js';
 import manifest from '../data/assets.json';
 import '../experience-theme.css';
 import '../scene-presentation.css';
-const modules={inicio:intro,carta:letter,galeria:gallery,razones:reasons,playlist,recuerdos:tv,contador:counter,lugares:places,final:ending,armario:wardrobe,boda,secreto,grabadora,pesca,casita,hallazgo,hawai,mirador,cocina,huerto,barca,album};
+const modules={inicio:intro,carta:letter,galeria:gallery,razones:reasons,playlist,recuerdos:tv,contador:counter,lugares:places,final:ending,armario:wardrobe,boda,secreto,grabadora,pesca,casita,hallazgo,hawai,mirador,cocina,huerto,barca,album,cala};
 const extraContent={secreto:{title:'Nuestro rinconcito secreto',eyebrow:'Solo tú y yo'},grabadora:{title:'La grabadora de Leo',eyebrow:'Mi voz para ti'},
   pesca:{title:'Lago de los peluches',eyebrow:'Una misión para conocer a Ponyo'},
   casita:{title:'Nuestra casita',eyebrow:'Aquí estamos en casa'},
   hallazgo:{title:'Un secreto para ti',eyebrow:'Tesoros de nuestro mundo'},
+  cala:{title:'Cala de las tortugas',eyebrow:'Desde nuestro muelle'},
   hawai:{title:'Nuestra escapada a Hawái',eyebrow:'Un viaje contigo'},
   mirador:{title:'Orilla de los deseos',eyebrow:'Una noche para los dos'},
   cocina:{title:'Nuestra cocina',eyebrow:'Hecho entre los dos'},
   huerto:{title:'Nuestro jardín',eyebrow:'Algo bonito que crece contigo'},
   barca:{title:'Un paseo en barca',eyebrow:'Pequeñas islas, grandes recuerdos'},
   album:{title:'Nuestro álbum',eyebrow:'Recuerdos de nuestra Canon'}};
-const immersiveScenes=new Set(['hawai','casita','boda','pesca','mirador','cocina','huerto','barca','album']);
+const immersiveScenes=new Set(['cala','hawai','casita','boda','pesca','mirador','cocina','huerto','barca','album']);
 export function createHost(api){
   const panel=document.getElementById('experience');
   const body=document.getElementById('experience-content');
@@ -63,7 +65,7 @@ export function createHost(api){
     paper.dataset.experience=id;
     paper.dataset.sceneKind=immersiveScenes.has(id)?'immersive':'story';
     panel.dataset.experience=id;
-    closeButton.hidden=id==='hawai';
+    closeButton.hidden=id==='hawai'||id==='cala';
     const image=id==='boda'?manifest.wedding.background:manifest.experienceHeaders?.[id==='help'?'inicio':id];
     art.hidden=!image;if(image&&art.getAttribute('src')!==image)art.src=image;
     body.scrollTop=0;
@@ -136,7 +138,9 @@ export function createHost(api){
     })}):null;
     cleanup=()=>{api.camera?.close();releasePhoto?.();releaseHouseCamera();releaseModule();};
     if(!assets)show();
-    else if(id==='hawai'){
+    else if(id==='cala'){
+      closeButton.hidden=true;body.querySelector('.cala-map')?.focus({preventScroll:true});
+    }else if(id==='hawai'){
       body.querySelector('.hawaii-back')?.focus({preventScroll:true});closeButton.hidden=true;
     }
   }

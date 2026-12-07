@@ -22,10 +22,10 @@ export function createNest(){
       }
     }
   }
-  function draw(ctx,width,baseline){
+  function draw(ctx,width,baseline,shoreY=baseline-43){
     if(phase==='idle')return;
     const scale=Math.max(.8,Math.min(width/330,1.6)),step=width*.19;
-    const center=width/2,foam=baseline-43,top=Math.max(30,foam);
+    const center=width/2,foam=shoreY,top=Math.max(30,foam);
     const foot=baseline-9,progress=phase==='eggs'?0:distance;
     const cx=center+(position-1)*step,cy=foot+(top-foot)*progress;
     ctx.save();ctx.imageSmoothingEnabled=false;
@@ -42,7 +42,8 @@ export function createNest(){
       }
       else if(phase!=='sea'){
         const stride=Math.sin(distance*72+i)>0;
-        sprite(['    hh   ','    eh   ',stride?'ff sbb sf':' f sbb f ','  sbhbs  ','  sbbbs  ','   sbs   ',stride?'   f f   ':'  f   f  '],x,y,
+        const body=['    hh   ','    eh   ',stride?'ff sbb sf':' f sbb f ','  sbhbs  ','  sbbbs  ','   sbs   ',stride?'   f f   ':'  f   f  '];
+        sprite(shoreY>foot?body.reverse():body,x,y,
           {h:'#b0c894',s:'#354e46',b:'#789361',f:'#5b806c',e:'#303e42'});
       }else sprite(['   aa   ',' aa  aaa'],x,top,{a:'#c4e8df'});
     }

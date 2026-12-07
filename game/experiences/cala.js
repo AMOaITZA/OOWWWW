@@ -1,3 +1,5 @@
+import {createReef} from '../reef.js';
+import {normalizeHawaii} from '../hawaii.js';
 import {node,labeledButton} from './dom.js';
 import {drawPair,advancePairAnimation} from '../pair.js';
 import {hawaiiViewport} from '../hawaii.js';
@@ -28,7 +30,13 @@ function landscape(api){
   const tree=api.assetImage('/assets/game/objects/tree.png');
   if(tree)for(const [x,y,w,h] of [[84,-13,54,74],[360,-25,66,84],[397,0,48,60],[666,-8,52,67],[712,17,42,54]])g.drawImage(tree,x,y,w,h);
   const port=api.assetImage('/assets/game/coast/harbor.png');
-  if(port)g.drawImage(port,54,154,190,101,dock.x-42,220,150,89);
+  if(port){
+    // Trace the pier and the entire rigging, including the tip of the mast.
+    g.save();g.translate(dock.x-42,220);g.scale(150/190,89/101);g.translate(-54,-154);
+    const outline=[[54,154],[171,154],[180,161],[185,143],[206,139],[216,143],[217,123],[217,109],[232,107],[253,163],[253,254],[50,254]];
+    g.beginPath();outline.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.clip();
+    g.drawImage(port,0,0);g.restore();
+  }
   return layer;
 }
 
@@ -41,6 +49,12 @@ export function mount(root,_data,api){
   const actions=node('div','cala-actions');
   const button=(label,fn)=>{const b=labeledButton(label,fn,'cala-button');actions.append(b);return b;};
   const interact=button('',act);
+  const pickup=button('Buscar conchita',()=>{
+    if(!reef.collect()){reef.seek();canvas.focus();return;}
+    const wallet=normalizeHawaii(api.save.hawaii);wallet.shells=Math.min(999999,wallet.shells+1);
+    api.save.hawaii=wallet;api.onProgressChange?.();api.onSfx?.('chime');
+    status.textContent='Guardaron una conchita. Tienen '+wallet.shells+' para el bar de Hawái.';canvas.focus();
+  });
   const left=button('← Guiar',()=>nest.move(-1)),right=button('Guiar →',()=>nest.move(1));
   const guard=button('Espantar gaviota',()=>{if(nest.protect())status.textContent='La gaviota se aleja. Las crías siguen hacia el agua.';});
   const finish=button('Seguir explorando',()=>{nest.close();status.textContent='Toca la playa para seguir caminando.';refresh();canvas.focus();});
@@ -50,11 +64,13 @@ export function mount(root,_data,api){
   const pair={x:dock.x/TILE,y:dock.y/TILE,direction:'up',moving:false};
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   let x=dock.x,y=dock.y,view,cx=0,cy=0,target=null,clock=0,prev=0,raf=0,alive=true;
+  let reef=null;
+  pickup.hidden=true;
   let diving=false,crossing=1,returning=false,context='';
   const getZone=()=>Math.hypot(x-dock.x,y-dock.y)<40?'dock':Math.hypot(x-nestSite.x,y-nestSite.y)<47?'nest':y>waterline(x)+12?'swim':'sand';
   function refresh(){
     const zone=getZone(),phase=nest.phase;
-    shell.dataset.zone=zone;shell.dataset.phase=phase;
+    shell.dataset.zone=zone;shell.dataset.phase=phase;canvas.dataset.diving=String(diving);
     const label=zone==='dock'?'Volver en barco':zone==='nest'?'Cuidar el nido':zone==='swim'?(diving?'Salir a la superficie':'Bucear'):'';
     interact.hidden=!label||crossing>0||phase!=='idle';interact.textContent=label;
     left.hidden=right.hidden=guard.hidden=phase!=='walk';finish.hidden=phase==='idle';
@@ -66,12 +82,18 @@ export function mount(root,_data,api){
     switch(getZone()){
       case 'dock': returning=true;crossing=1;status.textContent='De regreso al muelle del pueblo…';break;
       case 'nest': x=nestSite.x-38;y=nestSite.y-2;pair.direction='right';nest.start();status.textContent='¡Se abren los huevos! Guía a las crías hasta la espuma.';break;
-      case 'swim': diving=!diving;status.textContent=diving?'Sigue al cardumen bajo el agua.':'Las olas los mecen junto a la orilla.';break;
+      case 'swim': diving=!diving;if(diving)reef??=createReef(api);pickup.hidden=true;title.textContent=diving?'Arrecife de la cala':'Cala de las tortugas';status.textContent=diving?'Nada entre los corales. Las conchitas brillan cuando aparecen.':'Las olas los mecen junto a la orilla.';break;
     }
     refresh();canvas.focus();
   }
   function advance(dt){
     pair.moving=false;
+    if(diving){
+      reef.tick(dt,keys,vectors);pickup.hidden=!reef.hasShell();
+      const label=reef.near()?'Recoger conchita':'Acercarse a la conchita';
+      if(pickup.textContent!==label)pickup.textContent=label;
+      return;
+    }
     if(crossing>0){
       crossing=Math.max(0,crossing-dt*1.1);
       if(!crossing){if(returning){api.requestClose();return;}refresh();}
@@ -99,6 +121,7 @@ export function mount(root,_data,api){
   }
   function draw(){
     const t=reduced.matches?0:clock;
+    if(diving){reef.draw(ctx,view.width,view.height,reduced.matches);return;}
     cx=limit(Math.round(x-view.width/2),0,WIDTH-view.width);
     cy=limit(Math.round(y-view.height*.54),0,HEIGHT-view.height);
     ctx.save();ctx.translate(-cx,-cy);ctx.drawImage(land,0,0);
@@ -123,14 +146,6 @@ export function mount(root,_data,api){
     if(swimming){ctx.beginPath();ctx.rect(x-46,y-59,92,38);ctx.clip();ctx.translate(0,Math.round(Math.sin(t*3)*1.5));}
     drawPair(ctx,pair,api.getCharacterImage,api.getOutfits());ctx.restore();
     if(swimming){ctx.fillStyle='#d7ffedac';ctx.fillRect(x-30,y-20,20,1);ctx.fillRect(x+5,y-20,24,1);}
-    if(diving){
-      ctx.fillStyle='#09617888';ctx.fillRect(cx,cy,view.width,view.height);
-      for(let i=0;i<14;i++){
-        const fx=(i*87+t*17)%WIDTH,fy=320+(i%5)*17+Math.sin(t*2+i)*3;
-        ctx.fillStyle=i%2?'#e7b773':'#8fdbcf';ctx.fillRect(fx,fy,8,3);ctx.fillRect(fx-2,fy-1,2,5);
-        ctx.fillStyle='#264f5b';ctx.fillRect(fx+6,fy,1,1);
-      }
-    }
     if(crossing>0){ctx.fillStyle='rgba(37,65,66,'+(returning?1-crossing:crossing)+')';ctx.fillRect(cx,cy,view.width,view.height);}
     ctx.restore();
     shell.dataset.x=String(Math.round(x));shell.dataset.y=String(Math.round(y));
@@ -148,6 +163,10 @@ export function mount(root,_data,api){
   canvas.onpointerup=e=>{
     if(e.button!==0||crossing||nest.phase!=='idle')return;
     const rect=canvas.getBoundingClientRect();
+    if(diving){
+      reef.tap((e.clientX-rect.left)*canvas.width/rect.width,(e.clientY-rect.top)*canvas.height/rect.height);
+      keys.clear();canvas.focus();return;
+    }
     target={x:limit(cx+(e.clientX-rect.left)*canvas.width/rect.width,32,WIDTH-32),y:limit(cy+(e.clientY-rect.top)*canvas.height/rect.height,90,HEIGHT-22)};
     keys.clear();canvas.focus();
   };

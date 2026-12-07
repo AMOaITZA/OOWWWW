@@ -75,7 +75,8 @@ const featherLayers=[
   [[8,25],[7,28],[7,31],[5,34],[4,34]],
   [[11,28],[10,32],[9,35],[8,37]]
 ];
-function shapeButterfly(pixels,profile){
+function shapeButterfly(pixels,profile,color){
+  const fringe=[];
   const {data,width,height}=pixels;
   const paired=!profile.startsWith('walk-')&&!profile.startsWith('seat-');
   const cell=paired?64:32;
@@ -103,19 +104,39 @@ function shapeButterfly(pixels,profile){
         }
       }
     }
-    // Shorten the outermost ink pixel on each brow. The lenses have
-    // their own palette entry, so their rims and the blink stay intact.
-    for(let y=9;y<=17;y++){
-      for(let x=paired?30:0;x<cell;x++){
+    // Brow ink is distinct from the glasses. Keep just the middle
+    // pixel of each vertical stroke, in a softer shade above the lenses.
+    let browTop=48;
+    for(let x=paired?30:1;x<cell-1;x++){
+      const ink=[];
+      for(let y=8;y<=18;y++){
         const i=((originY+y)*width+originX+x)*4;
-        if(data[i]!==70||data[i+1]!==49||data[i+2]!==51)continue;
-        const dx=x<center?-1:1;
-        const j=i+dx*4;
-        if(data[j]===229&&data[j+1]===175&&data[j+2]===136)
-          data.set([210,153,119],i);
+        if(data[i]===70&&data[i+1]===49&&data[i+2]===51){ink.push(i);browTop=Math.min(browTop,y);}
+      }
+      const middle=ink[Math.floor((ink.length-1)/2)];
+      for(const i of ink)data.set(i===middle?[112,78,67]:[229,175,136],i);
+    }
+    if(!paired&&row===0&&browTop<48){
+      const part=profile.endsWith('boda')?15:16;
+      const shades=palettes[color]??[[31,30,36],[42,40,47],[54,50,59],[68,63,73],[83,77,87]];
+      // Two matching curtain locks curve from the crown to the temples.
+      // Align to the brow in each animation frame, including seated poses.
+      for(let step=0;step<8;step++){
+        const y=browTop-8+step,opening=Math.max(-1,step-3);
+        for(let dx=-7;dx<=7;dx++){
+          const i=((originY+y)*width+originX+part+dx)*4;
+          if(!data[i+3]||Math.max(...data.subarray(i,i+3))>235)continue;
+          const d=Math.abs(dx);
+          if(d<=opening)fringe.push([i,d===opening?[199,135,104]:[229,175,136]]);
+          else if(d<=opening+4||step<4){
+            const band=d-opening;
+            fringe.push([i,shades[d===0?0:band===2?4:band===3?3:1]]);
+          }
+        }
       }
     }
   }
+  return fringe;
 }
 const variants=new WeakMap();
 export function hairVariant(image,profile,color='negro'){
@@ -129,8 +150,10 @@ export function hairVariant(image,profile,color='negro'){
   const ctx=result.getContext('2d',{willReadFrequently:true});ctx.imageSmoothingEnabled=false;
   ctx.drawImage(image,0,0);
   const pixels=ctx.getImageData(0,0,width,height);
-  shapeButterfly(pixels,profile);
-  pixels.data.set(recolorHairPixels(pixels,profile,color));ctx.putImageData(pixels,0,0);
+  const fringe=shapeButterfly(pixels,profile,color);
+  pixels.data.set(recolorHairPixels(pixels,profile,color));
+  for(const [index,rgb] of fringe)pixels.data.set(rgb,index);
+  ctx.putImageData(pixels,0,0);
   result.dataset.hairColor=color;result.dataset.hairProfile=profile;
   result.dataset.character='itza';result.dataset.assetSource=image.src||image.dataset?.assetSource||'';
   if(image.dataset?.weddingSource)result.dataset.weddingSource=image.dataset.weddingSource;

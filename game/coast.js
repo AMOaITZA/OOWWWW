@@ -1,3 +1,4 @@
+import {mountSceneTime} from './scene-time.js';
 import {createNest} from './turtle-nest.js';
 import {normalizeLakesideState,visitLakeside,recordLakesideAction,FIREWORK_DURATION,
   LAKESIDE_WISHES,fireworkParticles} from './lakeside.js';
@@ -16,7 +17,7 @@ const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
 // The shoreline is an overworld interaction. It owns neither a dialog nor a
 // canvas nor an animation loop: the main game's frame renders this viewpoint.
 export function createCoast({pair,save,getOutfits=()=>save.outfits??{},getCharacterImage,
-  getRawImage,assetImage,onPhoto,onChange=()=>{},onSay=()=>{},onNight=()=>{}}){
+  getRawImage,assetImage,lighting,onPhoto,onChange=()=>{},onSay=()=>{},onNight=()=>{}}){
   let state=normalizeLakesideState(save.lakeside),sitting=false,showing=false,alive=true;
   let active=false,near=false,night=true,clock=0,showStarted=0,wishStarted=null,seen=false;
   let lastParticleCount=0,lastStarCount=0;
@@ -54,6 +55,7 @@ export function createCoast({pair,save,getOutfits=()=>save.outfits??{},getCharac
   const photo=button('Selfie en la playa',()=>onPhoto?.());
   const sceneTitle=element('div','coast-scene-title','Orilla de los deseos');sceneTitle.hidden=true;
   sceneTitle.setAttribute('aria-hidden','true');hud.append(label,reply,actions);frame?.append(sceneTitle,hud);
+  const releaseTime=mountSceneTime(actions,lighting,hud);
   const observer=typeof ResizeObserver==='undefined'?null:new ResizeObserver(()=>{reserveCache=null;});
   if(frame)observer?.observe(frame);observer?.observe(hud);
 
@@ -235,13 +237,16 @@ export function createCoast({pair,save,getOutfits=()=>save.outfits??{},getCharac
     drawActor(ctx,'leo',center-(atNest?60:32),Math.round(baseline-45));
     drawActor(ctx,'itza',center+(atNest?28:1),Math.round(baseline-45));
     nest.draw(ctx,width,baseline);
+    if(lighting?.sample().phase==='day'){
+      ctx.fillStyle='rgba(255,218,153,.16)';ctx.globalCompositeOperation='screen';ctx.fillRect(0,0,width,height);
+    }
     ctx.restore();
     Object.assign(ctx.canvas.dataset,{coastView:'true',coastSitting:'true',coastFireworks:String(showing),
       coastParticles:String(lastParticleCount),coastStars:String(lastStarCount),coastWishes:String(state.wishes)});
     return true;
   }
   function dispose(){
-    alive=false;sitting=false;showing=false;observer?.disconnect();hud.remove();sceneTitle.remove();
+    releaseTime();alive=false;sitting=false;showing=false;observer?.disconnect();hud.remove();sceneTitle.remove();
     if(screen)screen.dataset.coastView='false';
   }
   return {arrive,stand,isSitting:()=>sitting,drawScenery,drawView,tick,sync,dispose,

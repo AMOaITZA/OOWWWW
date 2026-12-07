@@ -33,7 +33,9 @@ export function createCamera({save={},onChange,getScene=()=>null,onAlbum,getOutf
     finder.append(preview,framing,tag,date);
     const controls=node('footer','retro-camera-controls'),camera=node('img','retro-camera-body');camera.src=ART;camera.alt='Canon digital retro negra, con lente plateado y flash';camera.width=160;camera.height=104;
     const actions=node('div','retro-camera-actions'),poseLabel=node('label','retro-camera-pose','Encuadre'),pose=node('select');pose.setAttribute('aria-label','Pose para la foto');
-    for(const [value,label]of [['natural','Tal como estamos'],['frente','Retrato juntos · frente'],['lado','Retrato juntos · de lado']]){const option=node('option','',label);option.value=value;pose.append(option);}poseLabel.append(pose);
+    const underwater=scene.dataset.diving==='true';
+    const framings=underwater?[['natural','Los dos en el arrecife'],['cerca','Buzos · acercamiento']]:[['natural','Tal como estamos'],['frente','Retrato juntos · frente'],['lado','Retrato juntos · de lado']];
+    for(const [value,label] of framings){const option=node('option','',label);option.value=value;pose.append(option);}poseLabel.append(pose);
     const shutter=labeledButton('Tomar foto',capture,'retro-camera-shutter');shutter.dataset.cameraShutter='';
     const album=labeledButton('Ver nuestro álbum',()=>{close();onAlbum?.();},'retro-camera-album');
     const message=node('p','retro-camera-status','Encuentra tu momento. La foto se guarda en este navegador.');message.setAttribute('role','status');message.setAttribute('aria-live','polite');
@@ -47,8 +49,17 @@ export function createCamera({save={},onChange,getScene=()=>null,onAlbum,getOutf
       // Capture only the game's actual canvas. HUD and camera chrome are never in the PNG.
       const scale=Math.min(1,1280/scene.width,960/scene.height);
       target.width=Math.max(1,Math.round(scene.width*scale));target.height=Math.max(1,Math.round(scene.height*scale));
-      const ctx=target.getContext('2d');ctx.imageSmoothingEnabled=false;ctx.drawImage(scene,0,0,target.width,target.height);
-      if(pose.value!=='natural'){
+      const ctx=target.getContext('2d');ctx.imageSmoothingEnabled=false;
+      ctx.filter=getComputedStyle(scene).filter;
+      ctx.drawImage(scene,0,0,target.width,target.height);
+      if(underwater&&pose.value==='cerca'){
+        const sw=scene.width*.78,sh=scene.height*.78;
+        const sx=Math.max(0,Math.min(scene.width-sw,Number(scene.dataset.diverX)-sw/2));
+        const sy=Math.max(0,Math.min(scene.height-sh,Number(scene.dataset.diverY)-sh/2));
+        ctx.drawImage(scene,sx,sy,sw,sh,0,0,target.width,target.height);
+      }
+      ctx.filter='none';
+      if(!underwater&&pose.value!=='natural'){
         // A soft-focus portrait keeps the actual location as the backdrop.
         // The live, smaller couple blends into the background instead of
         // appearing as a second sharp pair beside the posed foreground.

@@ -153,7 +153,7 @@ const camera=createCamera({save,onChange:persist,onAlbum:()=>host.open('album'),
 camera.mountControl(document.querySelector('.header-actions'));
 document.querySelector('.header-actions .camera-open-control')?.classList.add('hud-button');
 const host=createHost({
-  save,assetImage,music,camera,getWeddingImage:key=>weddingCharacterImage(key,save.outfits),
+  save,assetImage,music,camera,lighting,getWeddingImage:key=>weddingCharacterImage(key,save.outfits),
   getOutfits:()=>save.outfits,getCharacterImage:url=>outfitImage(url,save.outfits),
   getSeatedImage:(who,look)=>seatedImage(who,look,save.outfits),
   getPonyoImage:()=>momentImage('ponyo'),getPonyoUnlocked:()=>hasAllPlushies(save.fishing),
@@ -177,7 +177,7 @@ const host=createHost({
     pendingPonyoWelcome=false;persist();
   }
 });
-const coast=createCoast({pair,save,onPhoto:()=>camera.open(),getOutfits:()=>save.outfits,
+const coast=createCoast({pair,save,lighting,onPhoto:()=>camera.open(),getOutfits:()=>save.outfits,
   getCharacterImage:url=>outfitImage(url,save.outfits),getRawImage:assetImage,assetImage,
   onChange:()=>{if(coast.isSitting()){prepareSceneAssets('mirador');path=[];targetPlace=null;pressed.clear();pair.moving=false;}persist();},
   onSay:line=>voice.speak(line),onNight:()=>lighting.setMode('night')});

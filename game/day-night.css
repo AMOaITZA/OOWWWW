@@ -14,3 +14,8 @@
   .day-night-buttons{gap:4px}
   .day-night-button{padding:6px 7px;font-size:10px}
 }
+.scene-time{position:absolute;right:max(12px,env(safe-area-inset-right));top:calc(125px + env(safe-area-inset-top));z-index:22;font:9px/1.4 Silkscreen,monospace;border:1px solid #ac977a;color:#fff0d4;background:#352b24ef;padding:7px;min-height:42px;max-width:135px;cursor:pointer}
+.coast-actions .scene-time{position:static;pointer-events:auto}
+#experience-content[data-scene-phase="night"] canvas:not(.retro-camera-preview){filter:brightness(.74) saturate(.86) hue-rotate(7deg)}
+#experience-content[data-scene-phase="night"] .experience-art{filter:brightness(.78)}
+@media(max-height:480px){.scene-time{top:calc(65px + env(safe-area-inset-top));right:126px}}

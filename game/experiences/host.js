@@ -1,3 +1,4 @@
+import {mountSceneTime} from '../scene-time.js';
 import {beachActor} from '../beach-outfits.js';
 import content from '../data/content.json';
 import * as intro from './inicio.js';
@@ -129,6 +130,7 @@ export function createHost(api){
       pending.remove();
     }
     cleanup=modules[id].mount(body,data,{...api,requestClose:close,openExperience:open})||(()=>{});
+    const releaseTime=mountSceneTime(paper,api.lighting,body);
     addSceneControls(id);
     const releaseHouseCamera=followHouseCamera(id),releaseModule=cleanup;
     const releasePhoto=immersiveScenes.has(id)&&id!=='album'?api.camera?.attach(body,{getScene:()=>({
@@ -136,7 +138,7 @@ export function createHost(api){
       itzaLook:id==='hawai'?'playa':undefined,
       characterImage:id==='hawai'?who=>beachActor(who,api.save.outfits,api.assetImage):undefined
     })}):null;
-    cleanup=()=>{api.camera?.close();releasePhoto?.();releaseHouseCamera();releaseModule();};
+    cleanup=()=>{api.camera?.close();releasePhoto?.();releaseTime();releaseHouseCamera();releaseModule();};
     if(!assets)show();
     else if(id==='cala'){
       closeButton.hidden=true;body.querySelector('.cala-map')?.focus({preventScroll:true});

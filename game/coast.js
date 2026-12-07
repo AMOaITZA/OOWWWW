@@ -1,3 +1,4 @@
+import {createNest} from './turtle-nest.js';
 import {normalizeLakesideState,visitLakeside,recordLakesideAction,FIREWORK_DURATION,
   LAKESIDE_WISHES,fireworkParticles} from './lakeside.js';
 import {drawHomeActor} from './home-poses.js';
@@ -15,7 +16,7 @@ const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
 // The shoreline is an overworld interaction. It owns neither a dialog nor a
 // canvas nor an animation loop: the main game's frame renders this viewpoint.
 export function createCoast({pair,save,getOutfits=()=>save.outfits??{},getCharacterImage,
-  getRawImage,assetImage,onChange=()=>{},onSay=()=>{},onNight=()=>{}}){
+  getRawImage,assetImage,onPhoto,onChange=()=>{},onSay=()=>{},onNight=()=>{}}){
   let state=normalizeLakesideState(save.lakeside),sitting=false,showing=false,alive=true;
   let active=false,near=false,night=true,clock=0,showStarted=0,wishStarted=null,seen=false;
   let lastParticleCount=0,lastStarCount=0;
@@ -33,6 +34,24 @@ export function createCoast({pair,save,getOutfits=()=>save.outfits??{},getCharac
   const fireworkButton=button('Ver fuegos artificiales',toggleFireworks);
   const wishButton=button('Pedir un deseo',wish);
   const standButton=button('Levantarnos',stand,'coast-return');
+  const nest=createNest();
+  const nestMessages={
+    eggs:'La arena se mueve… ¡están rompiendo el cascarón!',
+    walk:'Guía a las tres crías. Si baja una gaviota, cambia de rumbo o espántala.',
+    sea:'¡Las tres llegaron al agua! ¿Guardamos una selfie de esta noche?',
+    shelter:'Las crías se refugiaron bajo las conchas. Cuando pase la gaviota, pueden volver a salir.'
+  };
+  const nestButton=button('Liberar tortuguitas',()=>{
+    showing=false;wishStarted=null;nest.start();reply.textContent=nestMessages.eggs;update();
+    backToBeach.focus({preventScroll:true});
+  });
+  const guideLeft=button('← Guiar',()=>nest.move(-1));
+  const guideRight=button('Guiar →',()=>nest.move(1));
+  const protect=button('Espantar gaviota',()=>{if(nest.protect())reply.textContent='La gaviota se aleja. Sigan hacia la espuma.';});
+  const backToBeach=button('Volver a la manta',()=>{
+    nest.close();reply.textContent='El mar sigue aquí, para los dos.';update();nestButton.focus();
+  });
+  const photo=button('Selfie en la playa',()=>onPhoto?.());
   const sceneTitle=element('div','coast-scene-title','Orilla de los deseos');sceneTitle.hidden=true;
   sceneTitle.setAttribute('aria-hidden','true');hud.append(label,reply,actions);frame?.append(sceneTitle,hud);
   const observer=typeof ResizeObserver==='undefined'?null:new ResizeObserver(()=>{reserveCache=null;});
@@ -49,6 +68,15 @@ export function createCoast({pair,save,getOutfits=()=>save.outfits??{},getCharac
     if(screen)screen.dataset.coastView=String(sitting&&active);
     sitButton.hidden=sitting;standButton.hidden=!sitting;
     fireworkButton.hidden=wishButton.hidden=!sitting;
+    const rescuing=nest.phase!=='idle';
+    const walking=nest.phase==='walk';
+    nestButton.hidden=!sitting||['eggs','walk'].includes(nest.phase);
+    nestButton.textContent=nest.phase==='shelter'?'Intentarlo otra vez':'Liberar tortuguitas';
+    guideLeft.hidden=guideRight.hidden=protect.hidden=!walking;
+    backToBeach.hidden=!sitting||!rescuing;
+    photo.hidden=!onPhoto||!sitting||(rescuing&&nest.phase!=='sea');
+    if(rescuing)fireworkButton.hidden=wishButton.hidden=standButton.hidden=true;
+    hud.dataset.nest=nest.phase;
     fireworkButton.textContent=showing?'Detener fuegos artificiales':'Ver fuegos artificiales';
     fireworkButton.setAttribute('aria-pressed',String(showing));
   }
@@ -62,7 +90,7 @@ export function createCoast({pair,save,getOutfits=()=>save.outfits??{},getCharac
   }
   function stand(){
     if(!alive||!sitting)return false;
-    sitting=false;showing=false;wishStarted=null;lastParticleCount=lastStarCount=0;
+    nest.close();sitting=false;showing=false;wishStarted=null;lastParticleCount=lastStarCount=0;
     const canvas=document.getElementById('world');
     if(canvas)Object.assign(canvas.dataset,{coastView:'false',coastSitting:'false',coastFireworks:'false',coastParticles:'0',coastStars:'0'});
     say('nos levantamos cuando tú quieras. El mar se queda guardando este recuerdo.');update();
@@ -94,6 +122,14 @@ export function createCoast({pair,save,getOutfits=()=>save.outfits??{},getCharac
     night=Boolean(isNight);
     if(!running||!active||document.hidden)return;
     clock+=clamp(Number(dt)||0,0,.1);
+    const previousPhase=nest.phase;
+    nest.tick(clamp(Number(dt)||0,0,.1));
+    if(nest.phase!==previousPhase){
+      reply.textContent=nestMessages[nest.phase];update();
+      if(nest.phase==='walk')guideLeft.focus({preventScroll:true});
+      else if(nest.phase==='sea')photo.focus({preventScroll:true});
+      else if(nest.phase==='shelter')nestButton.focus({preventScroll:true});
+    }
     if(showing&&clock-showStarted>=FIREWORK_DURATION){
       showing=false;reply.textContent='Leo: se apagaron los fuegos, pero yo me quedo otro ratito contigo.';update();
     }
@@ -193,10 +229,12 @@ export function createCoast({pair,save,getOutfits=()=>save.outfits??{},getCharac
       ctx.globalAlpha=1;lastStarCount=1;
     }
     const center=Math.round(width/2),seatY=Math.round(baseline-18);
-    blanket(ctx,center,seatY);
+    const atNest=nest.phase!=='idle';
+    if(!atNest)blanket(ctx,center,seatY);
     lantern(ctx,center-61,seatY+12);lantern(ctx,center+62,seatY+12);
-    drawActor(ctx,'leo',center-32,Math.round(baseline-45));
-    drawActor(ctx,'itza',center+1,Math.round(baseline-45));
+    drawActor(ctx,'leo',center-(atNest?60:32),Math.round(baseline-45));
+    drawActor(ctx,'itza',center+(atNest?28:1),Math.round(baseline-45));
+    nest.draw(ctx,width,baseline);
     ctx.restore();
     Object.assign(ctx.canvas.dataset,{coastView:'true',coastSitting:'true',coastFireworks:String(showing),
       coastParticles:String(lastParticleCount),coastStars:String(lastStarCount),coastWishes:String(state.wishes)});

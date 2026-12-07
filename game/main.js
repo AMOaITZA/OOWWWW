@@ -177,7 +177,7 @@ const host=createHost({
     pendingPonyoWelcome=false;persist();
   }
 });
-const coast=createCoast({pair,save,getOutfits:()=>save.outfits,
+const coast=createCoast({pair,save,onPhoto:()=>camera.open(),getOutfits:()=>save.outfits,
   getCharacterImage:url=>outfitImage(url,save.outfits),getRawImage:assetImage,assetImage,
   onChange:()=>{if(coast.isSitting()){prepareSceneAssets('mirador');path=[];targetPlace=null;pressed.clear();pair.moving=false;}persist();},
   onSay:line=>voice.speak(line),onNight:()=>lighting.setMode('night')});
@@ -374,7 +374,7 @@ function tick(time){
   step(dt);advancePairAnimation(pair,dt);
   const worldActive=active&&!document.hidden&&!host.isOpen()&&!overview.isOpen();
   updateEntrance(worldActive&&!camera.isOpen());
-  coast.tick(dt,{active:worldActive,night:lighting.sample().phase==='night'});
+  coast.tick(dt,{active:worldActive&&!camera.isOpen(),night:lighting.sample().phase==='night'});
   coast.sync({active:worldActive,near:Math.hypot(pair.x-COAST_LAYOUT.shoreArrival[0],pair.y-COAST_LAYOUT.shoreArrival[1])<.6});
   harbor.tick(dt,{visible:worldActive&&!coast.isSitting()});
   effects.setEnvironment({active:worldActive,night:lighting.sample().phase==='night',

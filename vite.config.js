@@ -25,6 +25,7 @@ export default defineConfig({
       input: {
         home: resolve(root, 'index.html'),
         game: resolve(root, 'game.html'),
+        viajes: resolve(root, 'game/viajes.html'),
       },
     },
   },

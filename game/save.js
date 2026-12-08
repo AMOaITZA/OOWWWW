@@ -23,6 +23,7 @@ export function loadSave() {
       ...(data.fishing&&typeof data.fishing==='object'?{fishing:data.fishing}:{}),
       ...(data.home&&typeof data.home==='object'?{home:data.home}:{}),
       ...(data.pets&&typeof data.pets==='object'?{pets:normalizePets(data.pets)}:{}),
+      ...(data.orleans&&typeof data.orleans==='object'?{orleans:data.orleans}:{}),
       ...(data.hike&&typeof data.hike==='object'?{hike:data.hike}:{}),
       ...(data.hawaii&&typeof data.hawaii==='object'?{hawaii:data.hawaii}:{}),
       ...(data.lakeside&&typeof data.lakeside==='object'?{lakeside:data.lakeside}:{}),

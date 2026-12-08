@@ -1,0 +1,390 @@
+import {width,height,at,stops,buildings,places,route,openGround,cityState,products,menus,prizes} from '../orleans/city.js';
+import {streetRenderer,mapArt} from '../orleans/streets.js';
+import {dir,rect,clamp,atlas,tram,label,ellipse} from '../orleans/paint.js';
+import {groups,exercises} from '../orleans/gym.js';
+import {targets,ringEnd,ringScore,rideTimes} from '../orleans/fair.js';
+import {actor,room,tables,stations,terrace,drawRide,workout,gameBoard,vista} from '../orleans/stage.js';
+import {cityAudio} from '../orleans/sound.js';
+import {drawDancingPair} from '../dance.js';
+import {chooseOutfit} from '../wardrobe.js';
+import {normalizeHawaii} from '../hawaii.js';
+import './orleans.css';
+const moves={ArrowLeft:[-1,0],a:[-1,0],ArrowRight:[1,0],d:[1,0],ArrowUp:[0,-1],w:[0,-1],ArrowDown:[0,1],s:[0,1]};
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const closest=(list,p)=>list.reduce((best,o)=>!best||dist(o,p)<dist(best,p)?o:best,null);
+const landmarks=[...places,...stops];
+const visiblePlaces=places.filter(p=>p.id!=='passage');
+const cupNames=['Camelia','Corazón','Estrella','Luna'];
+function node(tag,name,text){const n=document.createElement(tag);if(name)n.className=name;if(text)n.textContent=text;return n;}
+function button(parent,text,fn){const b=node('button','',text);b.type='button';b.onclick=fn;parent.append(b);return b;}
+function icon(b,name,i,cols,rows){
+ const el=node('span','city-art');el.setAttribute('aria-hidden','true');
+ el.style.backgroundImage='url('+dir+name+'.png)';el.style.backgroundSize=cols*28+'px '+rows*28+'px';
+ el.style.backgroundPosition=-(i%cols)*28+'px '+(-Math.floor(i/cols)*28)+'px';b.prepend(el);
+}
+export function mount(root,data,api){
+ const state=cityState(api.save.orleans),save=()=>{api.save.orleans=state;api.onProgressChange?.();};
+ const audio=cityAudio(api),street=streetRenderer(api),keys=new Set();
+ const shell=node('section','orleans'),canvas=node('canvas','city-view'),title=node('div','city-title'),panel=node('section','city-panel'),bar=node('div','city-bar');
+ canvas.tabIndex=0;canvas.setAttribute('aria-label','Nueva Orleans. Toca para caminar, usa las flechas o WASD y pulsa E para interactuar.');
+ const output=node('output');output.setAttribute('aria-live','polite');panel.hidden=true;
+ shell.append(canvas,title,panel,bar);root.append(shell);
+ const g=canvas.getContext('2d'),ctxPhase=()=>api.lighting?.sample().phase||'day';
+ let scene='city',p={x:645,y:850,dir:'up',moving:false},outside={...p},camera={x:0,y:0},frame=0,previous=0,clock=0,alive=true;
+ let path=[],uponArrival=null,action=null,drawer='',nearest=null,message='',until=0,hudStamp='',choices,stageBox={x:0,y:0,k:1};
+ let group='Pecho',who='ambos',sport=state.sport!==false,cup=0,speed=1,routineIndex=-1;
+ const clubLooks=()=>{const current=api.getOutfits();return {leo:{...current.leo,look:'adidas'},itza:{...current.itza,look:'hombros'}};};
+ const clubApi={...api,getOutfits:()=>sport?clubLooks():api.getOutfits()};
+ let music=state.sound!==false,hiddenPhoto=new Set(),lastStat='';
+ const base=()=>scene==='city'&&(!action||['tram','moment','reward','ascend'].includes(action.type));
+ const say=(text,seconds=3.2)=>{message=text;until=clock+seconds;hudStamp='';};
+ const mode=()=>action?.type||'walk';
+ function closePanel(){panel.hidden=true;panel.replaceChildren();drawer='';hudStamp='';}
+ function show(id,name,description){
+  panel.replaceChildren();drawer=id;panel.hidden=false;panel.append(node('h3','',name));
+  if(description)panel.append(node('p','',description));choices=node('div','city-choices');panel.append(choices);hudStamp='';
+ }
+ function resetWalk(){keys.clear();path=[];uponArrival=null;p.moving=false;}
+ function setActivity(a){resetWalk();closePanel();action={time:0,...a};hudStamp='';canvas.focus({preventScroll:true});}
+ function free(){action=null;routineIndex=-1;resetWalk();closePanel();canvas.focus({preventScroll:true});}
+ function grant(id){if(!state.prizes.includes(id)){state.prizes.push(id);state.display=id;save();return prizes.find(p=>p[0]===id)?.[1];}return '';}
+ function memory(id,name){
+  if(state.memories[id]||hiddenPhoto.has(id)||!api.camera?.keepPostcard)return;
+  hiddenPhoto.add(id);
+  const picture=node('canvas');picture.width=canvas.width;picture.height=canvas.height;picture.getContext('2d').drawImage(canvas,0,0);
+  const phase=ctxPhase();
+  api.camera.keepPostcard(picture,'orleans-'+id,name+' · Nueva Orleans').then(()=>{
+   state.memories[id]={name,phase,date:new Date().toISOString()};save();
+  }).catch(()=>{if(alive)say('El álbum no pudo guardar esta foto. Puedes repetir la actividad.');}).finally(()=>hiddenPhoto.delete(id));
+ }
+ function reward(ids,name){
+  const fresh=ids.map(grant).filter(Boolean);if(!fresh.length){free();say(name);return;}
+  setActivity({type:'reward',ids:ids.filter(v=>fresh.includes(prizes.find(s=>s[0]===v)?.[1])),text:fresh.join(' · ')});
+  audio.bell();
+ }
+ function inventory(){
+  show('inventory','Vitrina de Nueva Orleans','Elige el recuerdo que quieras exhibir en la repisa de casa.');
+  for(const [i,[id,name,condition]] of prizes.entries()){
+   const owned=state.prizes.includes(id),b=button(choices,owned?(state.display===id?'En casa · ':'Exhibir · ')+name:name+' · '+condition,()=>{state.display=id;save();inventory();});
+   b.disabled=!owned;icon(b,'souvenirs',i,4,3);
+  }
+  panel.append(node('p','',Object.values(state.memories).length+' postales en el álbum · Puntería '+(state.scores.magic||0)+' · Aros '+(state.scores.rings||0)));
+ }
+ function overview(){
+  show('map','Plano de Nueva Orleans','Toca el plano para caminar. Las paradas verdes ya están descubiertas.');
+  const mini=node('canvas');mini.width=400;mini.height=218;mini.setAttribute('aria-label','Plano de las calles y sus estaciones');panel.insertBefore(mini,choices);
+  mapArt(mini.getContext('2d'),400,218,p,state.stops,state.secret);
+  mini.onclick=e=>{const b=mini.getBoundingClientRect();walk({x:(e.clientX-b.left)*width/b.width,y:(e.clientY-b.top)*height/b.height});};
+  for(const s of stops)button(choices,s.name,()=>walk(s));
+  button(choices,'Lugares para visitar',()=>{show('places','Directorio de la ciudad','Elige un lugar para llegar caminando.');
+   for(const site of visiblePlaces)button(choices,site.name,()=>walk(site,()=>interact(site.id)));});
+ }
+ function ticket(){
+  show('ticket','Tranvía de Nueva Orleans','Cada parada se descubre al pasar junto a su señal.');
+  for(const s of stops){const known=state.stops.includes(s.id);const b=button(choices,s.name+(known?'':' · Por descubrir'),()=>{setActivity({type:'tram',destination:s});audio.bell();});b.disabled=!known;}
+  button(choices,'Viajar fuera de la ciudad',()=>{
+   show('travel','Correspondencias','Elige dónde continuar el paseo.');
+   for(const [id,name] of [['world','Pueblito de los Recuerdos'],['casita','Nuestra casita'],['hawai','Hawái'],['cala','Cala de las tortugas'],['hiking','Sendero de montaña'],['mirador','Orilla de los deseos']])
+    button(choices,name,()=>{setActivity({type:'tram',external:id});audio.bell();});
+  });
+ }
+ function options(){
+  show('options','Ambiente de la ciudad','');
+  for(const [id,name] of [['clear','Despejado'],['cloud','Nublado'],['rain','Lluvia ligera']])button(choices,(state.weather===id?'✓ ':'')+name,()=>{state.weather=id;save();options();});
+  button(choices,'Jazz ambiental · '+(music?'Activado':'Silenciado'),()=>{music=!music;state.sound=music;save();options();});
+  button(choices,'Vitrina de recuerdos',inventory);
+ }
+ function walk(target,done){
+  if(action)return;closePanel();keys.clear();
+  path=scene==='city'?route(p,target):roomPath(target);
+  uponArrival=done||null;
+  if(!path.length&&dist(p,target)<16){const cb=uponArrival;uponArrival=null;cb?.();}
+  canvas.focus({preventScroll:true});
+ }
+ function roomPath(dest){
+  // Navigate via the clear aisles on either side of each table.
+  const to={x:clamp(dest.x,24,456),y:clamp(dest.y,133,249)};
+  const path=[{x:p.x,y:p.y}],grid=8,queue=[path[0]],seen=new Map([[key(path[0]),null]]);
+  function key(v){return Math.round(v.x/grid)+','+Math.round(v.y/grid);}
+  let end=null;
+  for(let i=0;i<queue.length;i++){
+   const n=queue[i];if(dist(n,to)<11){end=n;break;}
+   for(const [dx,dy] of [[grid,0],[-grid,0],[0,grid],[0,-grid]]){
+    const q={x:n.x+dx,y:n.y+dy},k=key(q);if(seen.has(k)||!roomOpen(q.x,q.y))continue;seen.set(k,n);queue.push(q);
+   }
+  }
+  if(!end)return [];const res=[];for(let q=end;q&&seen.get(key(q));q=seen.get(key(q)))res.push(q);
+  res.reverse();if(roomOpen(to.x,to.y))res.push(to);return res;
+ }
+ function roomOpen(x,y){
+  if(x<22||x>458||y<132||y>249)return false;
+  if(scene==='club')return stations.every(s=>Math.abs(s.x-x)>29||y<s.y-17||y>s.y+2);
+  return tables.every(([a,b])=>Math.abs(x-a)>24||y<b-17||y>b+2);
+ }
+ function enter(id){
+  outside={...p};scene=id;p={x:240,y:246,dir:'up',moving:false};free();
+  say(id==='club'?'Elige una estación o arma una rutina.':'Acérquense al mostrador para pedir.');
+ }
+ function leave(){scene='city';p={...outside,moving:false,dir:'down'};free();}
+ function counter(){
+  const wallet=normalizeHawaii(api.save.hawaii);show('counter',at(scene).name,wallet.shells+' conchitas · Cada pedido es para compartir.');
+  for(const i of menus[scene]){
+   const item=products[i],b=button(choices,item.name+' · '+item.cost,()=>{
+    const money=normalizeHawaii(api.save.hawaii);
+    if(money.shells<item.cost){counter();return;}
+    api.save.hawaii={...api.save.hawaii,...money,shells:money.shells-item.cost};state.bag[item.id]++;save();
+    setActivity({type:'prepare',item:item.id});
+   });b.disabled=wallet.shells<item.cost;icon(b,'patisserie',i,5,2);
+  }
+  if(Object.values(state.bag).some(n=>n>0))button(choices,'Nuestros pedidos',orders);
+ }
+ function orders(){
+  show('orders','Compartir un pedido','Elige lo que quieren llevar a la mesa.');
+  for(const [i,item] of products.entries())if(state.bag[item.id]>0){const b=button(choices,item.name+' × '+state.bag[item.id],()=>chooseTable(item));icon(b,'patisserie',i,5,2);}
+ }
+ function chooseTable(item){
+  show('tables','Una mesa para dos','¿Dónde quieren sentarse?');
+  tables.forEach(([x,y],i)=>button(choices,['Mesa junto a la ventana','Mesa del centro','Mesa del rincón'][i],()=>walk({x,y:y+15},()=>{
+   if(state.bag[item.id]<1)return;state.bag[item.id]--;save();
+   setActivity({type:'dine',item:item.id,kind:item.kind,table:i,start:{...p}});
+  })));
+ }
+ function gymMenu(selected=group){
+  group=selected;show('gym','Together Strength Club','Elige quién entrena y qué estación quieren visitar.');
+  const select=node('select');select.setAttribute('aria-label','Quién entrena');for(const [id,name] of [['ambos','Ambos juntos'],['itza','Itza'],['leo','Leo']])select.add(new Option(name,id));select.value=who;select.onchange=()=>{who=select.value;};choices.append(select);
+  const list=node('select');list.setAttribute('aria-label','Grupo muscular');for(const key of Object.keys(groups))list.add(new Option(key,key));list.value=group;list.onchange=()=>gymMenu(list.value);choices.append(list);
+  button(choices,sport?'Ropa deportiva':'Ropa del armario',()=>{sport=!sport;state.sport=sport;save();gymMenu();});
+  const rows=node('div','city-choices');panel.append(node('p','','Entrenamiento libre'),rows);
+  for(const id of groups[group])button(rows,exercises[id].name,()=>beginWorkout(id));
+  button(rows,'Rutina personalizada',routine);
+ }
+ function routine(){
+  panel.hidden=false;show('routine','Mi rutina',state.routine.map((id,i)=>(i+1)+'. '+(exercises[id]?.name||'')).join(' · ')||'Añade estaciones en el orden que quieras recorrerlas.');
+  const sel=node('select');sel.setAttribute('aria-label','Ejercicio para añadir');for(const e of Object.values(exercises))sel.add(new Option(e.name,e.id));choices.append(sel);
+  button(choices,'Añadir estación',()=>{if(state.routine.length<32)state.routine.push(sel.value);save();routine();});
+  if(state.routine.length){button(choices,'Quitar la última',()=>{state.routine.pop();save();routine();});button(choices,'Comenzar rutina',()=>{routineIndex=0;beginWorkout(state.routine[0]);});}
+ }
+ function beginWorkout(id){const ex=exercises[id];if(!ex)return;const station=stations.find(s=>groups[s.key].includes(id));
+  walk({x:station.x,y:station.y+10},()=>setActivity({type:'workout',id,who,sport}));}
+ function cupsMenu(){
+  show('cups','Tazas de porcelana','Elige la taza que van a compartir.');
+  cupNames.forEach((name,i)=>button(choices,name,()=>{cup=i;setActivity({type:'ride',id:'cups',design:cup,speed});}));
+ }
+ function startGame(id){setActivity(id==='magic'?{type:id,score:0,combo:0,last:-10,hits:{}}:{type:id,score:0,turn:0,aim:.5,power:.48,flight:null});}
+ function endGame(){
+  const {type,score}=action;state.scores[type]=Math.max(state.scores[type]||0,score);save();memory('feria','Juntos en la feria');
+  const rules=type==='magic'?[[5,'oso'],[12,'conejo'],[22,'jirafa']]:[[1,'chinchilla'],[5,'gato'],[9,'rana']];
+  reward(rules.filter(([n])=>score>=n).map(v=>v[1]),'Ronda terminada · '+score+' puntos');say('Ronda terminada · '+score+' puntos');
+ }
+ function magicHit(x,y){
+  const a=action,target=targets(a.time).find(k=>Math.hypot(k.x-x,k.y-y)<16&&!(a.hits[k.i]>a.time));if(!target){a.combo=0;return;}
+  a.combo=a.time-a.last<2.5?a.combo+1:1;a.last=a.time;a.score+=(target.bonus?3:1)+(a.combo%3===0?2:0);
+  a.hits[target.i]=a.time+1.15;a.spark={...target,at:a.time};audio.bell();hudStamp='';
+ }
+ function throwRing(){if(action?.type!=='rings'||action.flight)return;
+  action.flight={...ringEnd(action.aim,action.power),at:action.time};hudStamp='';}
+ function interact(id){
+  if(action||scene!=='city')return;if(stops.some(s=>s.id===id)){ticket();return;}
+  if(menus[id]||id==='club'){enter(id);return;}
+  if(id==='cups'){cupsMenu();return;}
+  if(rideTimes[id]){setActivity({type:'ride',id,design:cup,speed});return;}
+  if(id==='magic'||id==='rings'){startGame(id);return;}
+  if(id==='flowershop'){
+   const wallet=normalizeHawaii(api.save.hawaii);show('flowershop','El carrito de jazmines',wallet.shells+' conchitas · Una ramita para llevar durante el paseo.');
+   const buy=button(choices,'Comprar flores · 1',()=>{const money=normalizeHawaii(api.save.hawaii);if(money.shells<1)return;
+    api.save.hawaii={...api.save.hawaii,...money,shells:money.shells-1};state.bouquet=true;save();setActivity({type:'moment',id});});
+   buy.disabled=wallet.shells<1;return;
+  }
+  if(id==='passage'){setActivity({type:'ascend',id});return;}
+  setActivity({type:'moment',id});
+ }
+ function discover(){
+  if(scene!=='city')return;const s=closest(stops,p);
+  if(dist(p,s)<47&&!state.stops.includes(s.id)){state.stops.push(s.id);save();say('Parada descubierta · '+s.name,2.4);}
+ }
+ function interactNear(){
+  if(action||drawer)return;if(scene==='city'){if(nearest)interact(nearest.id);return;}
+  if(scene==='terrace'){setActivity({type:'film'});return;}
+  if(scene==='club'){gymMenu(closest(stations,p).key);return;}
+  walk({x:243,y:137},counter);
+ }
+ function actionEnd(){
+  const a=action;if(!a)return;
+  if(a.type==='ride'){
+   memory(a.id,at(a.id).name);reward([{wheel:'rueda',coaster:'globo',cups:'taza'}[a.id]],'Volvieron a la plataforma.');
+  }else if(a.type==='film'){
+   state.secret=true;save();memory('terraza','Todas las luces de la ciudad');reward(['estrella'],'El mirador queda abierto para los dos.');
+  }else if(a.type==='moment'){
+   const id=a.id,names={band:'La plaza del jazz',bench:'Una tarde junto al río',riverbank:'Postal del Mississippi',books:'Rue des Livres',flowershop:'Flores del mercado',fountain:'La fuente de las camelias'};
+   memory(id,names[id]||at(id).name);
+   if(id==='band'||id==='riverbank'||id==='bench')reward([id==='band'?'cajita':'postal'],names[id]);else free();
+  }else if(a.type==='workout'){
+   memory('club','En el espejo del club');const next=routineIndex+1;
+   if(routineIndex>=0&&next<state.routine.length){action=null;show('next','Una pausa entre estaciones',exercises[state.routine[next]].name);button(choices,'Continuar la rutina',()=>{routineIndex=next;beginWorkout(state.routine[next]);});button(choices,'Terminar aquí',free);}
+   else{free();say('¡Choca esos cinco!');}
+  }else if(a.type==='dine'){memory(scene,'Una mesa en '+at(scene).name);free();say('¿Damos otro paseo?');}
+  else free();
+ }
+ function updateHud(){
+  const a=action,type=mode(),hint=until>clock?message:'';
+  const stamp=[scene,type,drawer,nearest?.id,hint,a?.flight?1:0,a?.turn,a?.paused,a?.speed].join('/');
+  if(hudStamp===stamp)return;hudStamp=stamp;bar.replaceChildren();output.textContent='';lastStat='';
+  if(drawer){button(bar,'Cerrar panel',closePanel);return;}
+  if(type==='walk'){
+   if(hint){output.textContent=hint;bar.append(output);}
+   if(scene==='city'){
+    button(bar,'Plano',overview);if(nearest)button(bar,stops.includes(nearest)?'Subir al tranvía':nearest.name,interactNear);
+    button(bar,'Ambiente',options);
+   }else if(scene==='terrace'){
+    button(bar,'Todas las luces · Reproducir',()=>setActivity({type:'film'}));button(bar,'Bajar a la ciudad',leave);
+   }else{
+    if(scene==='club'){button(bar,'Entrenamiento libre',()=>gymMenu());button(bar,'Mi rutina',routine);}
+    else{button(bar,'Pedir en el mostrador',()=>walk({x:243,y:137},counter));if(Object.values(state.bag).some(n=>n>0))button(bar,'Elegir mesa',orders);}
+    button(bar,'Salir a la calle',leave);
+    if(scene==='club'&&sport)button(bar,'Salir con ropa del club',()=>{
+     const current=api.getOutfits();for(const [who,fit] of Object.entries(clubLooks()))chooseOutfit(current,who,fit.look);
+     api.onOutfitChange?.();leave();
+    });
+   }
+   return;
+  }
+  bar.append(output);
+  if(type==='ride'||type==='film'){button(bar,a.paused?'Reanudar':'Pausar',()=>{a.paused=!a.paused;hudStamp='';audio.quiet();});button(bar,'Omitir recorrido',actionEnd);
+   if(a.id==='cups')button(bar,'Giro · '+a.speed+'×',()=>{speed=a.speed=a.speed>=1.5?.75:a.speed+.25;hudStamp='';});
+  }else if(type==='magic'){button(bar,'Salir del puesto',free);}
+  else if(type==='rings'){
+   for(const [key,name] of [['aim','Dirección'],['power','Fuerza']]){const l=node('label','',name+' '),s=node('input');s.type='range';s.min=0;s.max=100;s.value=a[key]*100;s.style.width='64px';s.setAttribute('aria-label',name);s.oninput=()=>a[key]=+s.value/100;l.append(s);bar.append(l);}
+   button(bar,'Lanzar aro',throwRing).disabled=!!a.flight;button(bar,'Salir',free);
+  }else if(type==='dine'){button(bar,'Brindar juntos',()=>{a.time=4.3;audio.bell();say('Por esta tarde juntos.');});button(bar,'Levantarse',actionEnd);}
+  else if(type==='workout'){button(bar,'Finalizar ejercicio',actionEnd);}
+  else if(type==='moment')button(bar,'Seguir paseando',actionEnd);
+  else if(type==='reward')button(bar,'Guardar en la vitrina',free);
+ }
+ function stat(){
+  if(!action||drawer)return;const a=action;
+  const texts={ride:()=>at(a.id).name+' · '+Math.max(0,Math.ceil(rideTimes[a.id]-a.time))+' s',
+   magic:()=>a.score+' puntos · '+Math.ceil(30-a.time)+' s · Toca las figuras',rings:()=>(a.turn%2?'Itza':'Leo')+' · Aro '+(a.turn+1)+'/5 · '+a.score+' puntos',
+   film:()=>'Todas las luces de la ciudad',reward:()=>'Recuerdo · '+a.text,
+   dine:()=>until>clock?message:'Una mesa para dos',prepare:()=>'Preparando '+products.find(p=>p.id===a.item).name,
+   workout:()=>exercises[a.id].name,tram:()=>'Próxima parada · '+(a.destination?.name||'Correspondencias'),ascend:()=>'Subiendo por el patio de la librería…',
+   moment:()=>({band:'El contrabajo marca el paso. ¿Bailamos?',books:'Un libro abierto guarda un pétalo entre sus páginas.',bench:'Se escucha el agua contra el embarcadero.',riverbank:'Un vapor dobla la curva del río.',fountain:'Pétalos de camelia flotan en la fuente.',flowershop:'Itza elige una ramita de jazmín.'}[a.id])};
+  const value=texts[a.type]?.()||'';if(value!==lastStat){output.textContent=value;lastStat=value;}
+ }
+ function updateWalk(dt){
+  if(action||drawer||scene==='terrace'){p.moving=false;return;}
+  let dx=0,dy=0;for(const key of keys){const vector=moves[key];if(vector){dx+=vector[0];dy+=vector[1];}}
+  if(dx||dy){path=[];uponArrival=null;const len=Math.hypot(dx,dy),v=dt*(scene==='city'?116:89)/len,ok=scene==='city'?openGround:roomOpen;
+   const nx=p.x+dx*v,ny=p.y+dy*v;p.moving=false;if(ok(nx,p.y)){p.moving||=nx!==p.x;p.x=nx;}if(ok(p.x,ny)){p.moving||=ny!==p.y;p.y=ny;}
+  }else{
+   p.moving=!!path.length;let budget=dt*(scene==='city'?138:100);
+   while(budget>0&&path.length){const dest=path[0],n=dist(p,dest);dx=dest.x-p.x;dy=dest.y-p.y;
+    if(n<=budget){p.x=dest.x;p.y=dest.y;budget-=n;path.shift();}
+    else{p.x+=dx/n*budget;p.y+=dy/n*budget;budget=0;}
+   }
+   if(!path.length&&uponArrival){const cb=uponArrival;uponArrival=null;cb();}
+  }
+  if(dx||dy)p.dir=Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'down':'up';
+  discover();
+ }
+ function updateAction(dt){
+  const a=action;if(!a||a.paused)return;a.time+=dt;
+  if(a.type==='prepare'&&a.time>=2.25){const item=products.find(v=>v.id===a.item);free();chooseTable(item);}
+  else if(a.type==='ride'&&a.time>=rideTimes[a.id]||a.type==='film'&&a.time>=60||a.type==='moment'&&a.time>=9)actionEnd();
+  else if(a.type==='magic'&&a.time>=30)endGame();
+  else if(a.type==='rings'&&a.flight&&a.time-a.flight.at>=.9){
+   const score=ringScore(a.flight);a.score+=score;a.turn++;a.flight=null;if(score)audio.bell();hudStamp='';
+   if(a.turn===5)endGame();
+  }else if(a.type==='tram'&&a.time>=1.3){
+   if(a.external){const id=a.external;free();if(id==='world')api.requestClose();else api.openExperience(id);return;}
+   const s=a.destination;p={x:s.x,y:s.y,dir:'down',moving:false};free();say(s.name);
+  }else if(a.type==='ascend'&&a.time>=4.2){
+   outside={...p};scene='terrace';free();if(!state.secret)setActivity({type:'film'});else say('La terraza de la librería');
+  }
+ }
+ function cityDraw(w,h){
+  camera.x=Math.round(clamp(p.x-w*.5,0,width-w));camera.y=Math.round(clamp(p.y-h*.55,0,height-h));
+  const a=action,t=clock;const sit=a?.type==='moment'&&['bench','riverbank','fountain'].includes(a.id);
+  const dancing=a?.type==='moment'&&a.id==='band';
+  const actors=['leo','itza'].map((who,i)=>{
+   const x=p.x+(i?8:-8)+(dancing?Math.sin(t*2+i)*4:0),y=p.y+(dancing?Math.cos(t*2+i)*2:0);
+   return {x,y,paint:()=>{actor(g,api,who,x,y,sit?'up':p.dir,p.moving||dancing?2+(Math.floor(t*7)%4):Math.floor(t*.45)%9===8?1:0,.76,sit?'tv':null);
+    if(who==='itza'&&state.bouquet&&!sit&&p.dir!=='up'){rect(g,x+5,y-12,1,4,'#749868');for(const [dx,dy] of [[4,-14],[6,-15],[8,-13]]){ellipse(g,x+dx,y+dy,1.6,1.6,'#f5f0cf');rect(g,x+dx,y+dy,1,1,'#d5b774');}}}};
+  });
+  const dancers={x:p.x,y:p.y,paint:()=>{g.save();g.translate(p.x,p.y);g.scale(.77,.77);
+   drawDancingPair(g,{x:0,y:0,time:t,outfits:api.getOutfits(),getCharacterImage:api.getCharacterImage,getRawImage:api.assetImage,getDanceImage:api.assetImage});g.restore();}};
+  street.draw(g,camera,w,h,t,ctxPhase(),state.weather,dancing?[dancers]:actors);
+  if(a?.type==='tram'){tram(g,w*(.16+.62*Math.min(1,a.time)),h*.61);rect(g,0,0,w,h,'rgba(39,32,44,'+Math.sin(a.time/1.3*Math.PI)*.6+')');}
+  if(a?.type==='ascend'){const k=clamp(a.time/4.2,0,1);rect(g,0,0,w,h,'rgba(37,30,45,'+k*.8+')');
+   g.save();g.translate(w*.16,h*.85);for(let i=0;i<14;i++){rect(g,i*12,-i*7,30,8,'#716762');rect(g,i*12,-i*7,30,2,'#d5b98c');}actor(g,api,'leo',k*150,-k*85,'right',2+Math.floor(t*8)%4,.78);actor(g,api,'itza',k*150+13,-k*85-3,'right',2+Math.floor(t*8)%4,.78);g.restore();}
+ }
+ function render(){
+  const w=canvas.width,h=canvas.height,a=action;
+  g.setTransform(1,0,0,1,0,0);g.imageSmoothingEnabled=false;
+  if(base())cityDraw(w,h);
+  else{
+   rect(g,0,0,w,h,'#272732');const k=Math.min(w/480,h/270);stageBox={x:(w-480*k)/2,y:(h-270*k)/2,k};
+   g.save();g.translate(stageBox.x,stageBox.y);g.scale(k,k);
+   if(a?.type==='ride')drawRide(g,api,a,clock,ctxPhase());
+   else if(a?.type==='rings'||a?.type==='magic')gameBoard(g,api,a,clock);
+   else if(a?.type==='workout')workout(g,clubApi,a,clock);
+   else if(scene==='terrace')terrace(g,api,clock,ctxPhase(),a);
+   else room(g,scene==='club'?clubApi:api,scene,p,clock,a);
+   g.restore();
+  }
+  if(a?.type==='reward'){
+   const idx=prizes.findIndex(v=>v[0]===a.ids.at(-1));const y=h*.47-Math.sin(Math.min(a.time,1)*Math.PI/2)*8;
+   ellipse(g,w/2,y+5,27,10,'#4e394c99');atlas(g,api.assetImage(dir+'souvenirs.png'),idx,4,3,w/2-21,y-36,42,42);
+  }
+ }
+ function tick(now){
+  if(!alive)return;const dt=previous?Math.min(.08,(now-previous)/1000):0;previous=now;
+  if(!document.hidden&&!api.camera?.isOpen?.()){
+   clock+=dt;updateWalk(dt);updateAction(dt);if(!alive)return;
+   const nearby=closest(landmarks,p);nearest=scene==='city'&&dist(p,nearby)<35?nearby:null;
+   const district=closest(stops,p);
+   const placeTitle=scene==='terrace'?'Terraza de la librería':scene==='city'?'Nueva Orleans · '+district.name:at(scene).name;
+   if(title.textContent!==placeTitle)title.textContent=placeTitle;
+   const sound=scene==='terrace'?'terrace':scene==='club'?'gym':scene!=='city'?'cafe':action?.type==='ride'||['magic','rings'].includes(action?.type)?'fair':({music:'music',river:'river',fair:'fair'}[district.id]||'quarter');
+   audio.tick(dt,sound,ctxPhase(),scene==='city'?dist(p,sound==='music'?at('band'):district):10,music&&!action?.paused,state.weather==='rain'&&scene==='city');
+   updateHud();stat();render();
+  }else audio.quiet();
+  frame=requestAnimationFrame(tick);
+ }
+ function resize(){
+  const r=shell.getBoundingClientRect();if(!r.width||!r.height)return;
+  const scale=Math.max(1.5,r.height/350,r.width/665);
+  canvas.width=Math.max(180,Math.min(width,Math.round(r.width/scale)));canvas.height=Math.max(145,Math.min(height,Math.round(r.height/scale)));
+ }
+ function point(e){const b=canvas.getBoundingClientRect();return {x:(e.clientX-b.left)*canvas.width/b.width,y:(e.clientY-b.top)*canvas.height/b.height};}
+ function tap(e){
+  audio.unlock();if(drawer){closePanel();return;}const c=point(e);
+  if(base()&&!action){const target={x:c.x+camera.x,y:c.y+camera.y},site=closest(landmarks,target);
+   if(dist(site,target)<23){walk(site,()=>interact(site.id));return;}
+   const building=buildings.find(b=>target.x>=b.x&&target.x<=b.x+b.w&&target.y>b.y-b.h&&target.y<b.y);
+   const entry=building&&places.find(s=>s.name===building.name);
+   if(entry){walk(entry,()=>interact(entry.id));return;}walk(target);return;}
+  const x=(c.x-stageBox.x)/stageBox.k,y=(c.y-stageBox.y)/stageBox.k;
+  if(action?.type==='magic'){magicHit(x,y);return;}
+  if(action?.type==='rings'&&!action.flight){action.aim=clamp((x-90)/300,0,1);action.power=clamp((189-y)/84,0,1);hudStamp='';return;}
+  if(action||scene==='terrace')return;
+  if(scene==='club'){const s=closest(stations,{x,y});if(dist(s,{x,y})<42){walk({x:s.x,y:s.y+10},()=>gymMenu(s.key));return;}}
+  else{if(y<128){walk({x:243,y:137},counter);return;}
+   if(tables.some(([px,py])=>Math.hypot(px-x,py-y)<23)&&Object.values(state.bag).some(n=>n>0)){orders();return;}}
+  walk({x,y});
+ }
+ function keyDown(e){
+  if(!alive||api.camera?.isOpen?.()||!root.closest('#experience')?.contains(document.activeElement))return;
+  if(e.key==='Escape'&&(drawer||action)){e.preventDefault();e.stopPropagation();if(drawer)closePanel();else if(action.type==='prepare'||action.type==='tram'||action.type==='ascend')return;else free();return;}
+  if(e.target.matches('input,select')||drawer)return;
+  if(moves[e.key]&&!action){e.preventDefault();keys.add(e.key);audio.unlock();}
+  if((e.key==='e'||e.key==='E')&&!e.repeat){e.preventDefault();interactNear();}
+  if(action?.type==='rings'&&e.key===' '&&e.target===canvas){e.preventDefault();throwRing();}
+ }
+ function blur(){keys.clear();audio.quiet();previous=0;}
+ const keyUp=e=>keys.delete(e.key),resizeObserver=new ResizeObserver(resize);resizeObserver.observe(shell);
+ root.addEventListener('pointerdown',audio.unlock,{passive:true});canvas.addEventListener('pointerdown',tap);
+ window.addEventListener('keydown',keyDown,true);window.addEventListener('keyup',keyUp);window.addEventListener('blur',blur);document.addEventListener('visibilitychange',blur);
+ save();resize();frame=requestAnimationFrame(tick);say('Toca la calle para caminar. El tranvía espera junto al letrero verde.',5);
+ return ()=>{alive=false;cancelAnimationFrame(frame);resizeObserver.disconnect();audio.dispose();root.removeEventListener('pointerdown',audio.unlock);
+  window.removeEventListener('keydown',keyDown,true);window.removeEventListener('keyup',keyUp);window.removeEventListener('blur',blur);document.removeEventListener('visibilitychange',blur);shell.remove();};
+}

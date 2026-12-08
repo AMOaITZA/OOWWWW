@@ -1,3 +1,5 @@
+import {prizes} from '../orleans/city.js';
+import {atlas,dir} from '../orleans/paint.js';
 import {blinkFrame} from '../itza-portrait.js';
 import {node,paragraph} from './dom.js';
 import {HOME_ACTIVITIES,HOME_LAYOUT,visitHome,chooseHomeActivity} from '../home.js';
@@ -73,7 +75,7 @@ export function mount(root,_data,api){
   root.append(room,tvControls,activities,reply,keepsake);
   const outings=node('details','home-outings'),outingsTitle=node('summary','','Más en casa');
   const outingsActions=node('div','home-outings-actions');
-  for(const [id,label] of [['cocina','Cocinar juntos'],['huerto','Cuidar el huerto'],['album','Nuestro álbum']]){
+  for(const [id,label] of [['cocina','Cocinar juntos'],['huerto','Cuidar el huerto'],['album','Nuestro álbum'],['orleans','Viajar a Nueva Orleans']]){
     const button=node('button','',label);button.type='button';
     button.addEventListener('click',()=>api.openExperience?.(id));outingsActions.append(button);
   }
@@ -121,6 +123,11 @@ export function mount(root,_data,api){
     const background=roomImage();
     if(background)ctx.drawImage(background,0,0,480,270);
     else{ctx.fillStyle='#CFAE8E';ctx.fillRect(0,0,480,270);ctx.fillStyle='#F4DEBD';ctx.fillRect(12,12,456,246);}
+    const souvenirs=api.save.orleans?.prizes;
+    if(souvenirs?.length){
+      const index=prizes.findIndex(p=>p[0]===(api.save.orleans.display||souvenirs.at(-1)));
+      if(index>=0){ctx.fillStyle='#8e624c';ctx.fillRect(139,65,34,3);atlas(ctx,api.assetImage(dir+'souvenirs.png'),index,4,3,144,41,24,24);}
+    }
     const bouquet=getHomeDecoration(api.save.garden),bouquetImage=bouquet&&api.assetImage?.(bouquet.asset);
     if(bouquetImage){
       const box=bouquet.source;

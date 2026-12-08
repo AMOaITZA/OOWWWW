@@ -2,7 +2,7 @@ import {COAST_LAYOUT} from './coast-layout.js';
 import './harbor.css';
 
 // The harbor is an interaction in the overworld; it never opens a modal.
-export function createHarbor({pair,onTravel=()=>{},onCove=()=>{},onBoat=()=>{},onSay=()=>{},onBoard=()=>{}}){
+export function createHarbor({pair,onTravel=()=>{},onOrleans=()=>{},onCove=()=>{},onBoat=()=>{},onSay=()=>{},onBoard=()=>{}}){
   const frame=document.getElementById('game-frame');
   const panel=document.createElement('section');panel.className='harbor-hud';panel.hidden=true;
   panel.setAttribute('aria-label','Muelle de los viajes');
@@ -13,9 +13,11 @@ export function createHarbor({pair,onTravel=()=>{},onCove=()=>{},onBoat=()=>{},o
   const boat=document.createElement('button');boat.type='button';boat.textContent='Pasear en barca';
   const leave=document.createElement('button');leave.type='button';leave.textContent='Seguir paseando';
   const cove=document.createElement('button');cove.type='button';cove.textContent='Zarpar · Cala de las tortugas';
-  actions.append(cove,board,boat,leave);panel.append(title,line,actions);frame.append(panel);
+  const city=document.createElement('button');city.type='button';city.textContent='Zarpar · Nueva Orleans';
+  city.addEventListener('click',()=>sail(onOrleans));
+  actions.append(cove,board,city,boat,leave);panel.append(title,line,actions);frame.append(panel);
   let open=false,departure=0,active=false,landing=onTravel;
-  function close(){open=false;departure=0;panel.hidden=true;board.disabled=cove.disabled=boat.disabled=false;board.textContent='Subir al barco · Hawái';}
+  function close(){open=false;departure=0;panel.hidden=true;board.disabled=cove.disabled=city.disabled=boat.disabled=false;board.textContent='Subir al barco · Hawái';}
   function arrive(){
     open=true;departure=0;panel.hidden=false;line.textContent='¿A dónde zarpamos hoy?';
     onSay('ya tenemos un barco y muchas ganas de viajar juntos. ¿Nos vamos, amor?');
@@ -23,9 +25,9 @@ export function createHarbor({pair,onTravel=()=>{},onCove=()=>{},onBoat=()=>{},o
   function sail(destination){
     if(!open||departure)return;
     onBoard();
-    departure=.001;landing=destination;board.disabled=cove.disabled=boat.disabled=true;
+    departure=.001;landing=destination;board.disabled=cove.disabled=city.disabled=boat.disabled=true;
     line.textContent='Un viaje más en nuestra historia.';
-    onSay(destination===onCove?'vamos a ver las tortuguitas, amor.':'toma mi mano. Nuestra siguiente parada es Hawái.');
+    onSay(destination===onOrleans?'¿Escuchas el jazz, amor? Ya llegamos a Nueva Orleans.':destination===onCove?'vamos a ver las tortuguitas, amor.':'toma mi mano. Nuestra siguiente parada es Hawái.');
   }
   board.addEventListener('click',()=>sail(onTravel));
   cove.addEventListener('click',()=>sail(onCove));

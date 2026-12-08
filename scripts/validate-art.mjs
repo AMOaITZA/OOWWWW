@@ -10,6 +10,21 @@ const add=(url,options)=>{
   if(url?.startsWith('/assets/game/')&&url.toLowerCase().endsWith('.png'))images.set(url,options);
 };
 add(manifest.world.ground,{size:[1920,1792],opaque:true,generated:true,maxColors:192});
+const orleansSheets=[
+  ['facades',190,172,2,2],
+  ['facades-market',190,172,2,2],
+  ['street-atlas',124,101,4,2],
+  ['pavement',80,80,2,2],
+  ['rooms',460,260,2,2],
+  ['attractions',480,270,2,2],
+  ['ride-vehicles',80,70,4,2],
+  ['machines',90,72,4,2],
+  ['people',42,54,4,2],
+  ['patisserie',32,32,5,2],
+  ['souvenirs',36,36,4,3],
+  ['rooftops',560,260,1,1],
+];
+for(const [name,w,h,cols,rows] of orleansSheets)add('/assets/game/orleans/'+name+'.png',{size:[w*cols,h*rows],frame:[w,h],maxColors:256,opaque:['rooms','attractions','pavement','rooftops'].includes(name)});
 add(manifest.coast?.harbor,{size:[256,256],generated:true,maxColors:128});
 add(manifest.coast?.view,{size:[640,400],opaque:true,generated:true,maxColors:192});
 for(const url of Object.values(manifest.travel.beachSheets))

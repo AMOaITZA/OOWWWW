@@ -1,3 +1,4 @@
+import {normalizePets} from './pets.js';
 const KEY = 'oowwww-game-v1';
 const DEFAULT = {position:{x:30,y:25},direction:'down',outfits:{leo:{},itza:{}},visited:[]};
 export function loadSave() {
@@ -21,6 +22,7 @@ export function loadSave() {
       ...(data.metPonyo===true?{metPonyo:true}:{}),
       ...(data.fishing&&typeof data.fishing==='object'?{fishing:data.fishing}:{}),
       ...(data.home&&typeof data.home==='object'?{home:data.home}:{}),
+      ...(data.pets&&typeof data.pets==='object'?{pets:normalizePets(data.pets)}:{}),
       ...(data.hike&&typeof data.hike==='object'?{hike:data.hike}:{}),
       ...(data.hawaii&&typeof data.hawaii==='object'?{hawaii:data.hawaii}:{}),
       ...(data.lakeside&&typeof data.lakeside==='object'?{lakeside:data.lakeside}:{}),

@@ -22,3 +22,7 @@
 .garden-decoration{box-sizing:border-box;max-height:calc(100% - 88px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain}
 @media(max-width:650px){.garden-seed-picker,.garden-seed-picker .garden-seeds{width:100%}}
 @media(max-height:500px){.garden-seed-picker{width:174px}.garden-seed-picker .garden-seeds{width:282px}}
+.garden-visit,.garden-pet-actions button,.garden-pet-choices button{padding:6px 10px;font-size:9px}
+.garden-visit{justify-self:center;min-height:32px!important}
+.garden-pet-actions,.garden-trip .garden-pet-choices{position:absolute;bottom:max(14px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:5px;max-width:94%;width:max-content;padding:7px;background:#fff0d6ee;border:1px solid #bba67c;z-index:6}
+.garden-trip[data-pet-visit=true] .garden-reply{bottom:82px;pointer-events:none}

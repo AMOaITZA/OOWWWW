@@ -125,5 +125,10 @@ export function createCamera({save={},onChange,getScene=()=>null,onAlbum,getOutf
     const photo=await store.get(id);if(!photo)throw new Error('Esta foto ya no está en el álbum.');
     const url=URL.createObjectURL(photo.blob),anchor=document.createElement('a');anchor.href=url;anchor.download=photoFilename(photo);document.body.append(anchor);anchor.click();anchor.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
-  return {open,show:open,close,attach,mountControl:parent=>attach(parent),listPhotos:store.list,getPhoto:store.get,deletePhoto:store.remove,downloadPhoto,isOpen:()=>Boolean(active),dispose(){disposed=true;close();store.close();}};
+  async function keepPostcard(canvas,id,title){
+    const existing=await store.get(id);if(existing)return existing;
+    const blob=await toBlob(canvas);
+    return store.put({id,blob,title,pose:'natural',width:canvas.width,height:canvas.height});
+  }
+  return {open,keepPostcard,show:open,close,attach,mountControl:parent=>attach(parent),listPhotos:store.list,getPhoto:store.get,deletePhoto:store.remove,downloadPhoto,isOpen:()=>Boolean(active),dispose(){disposed=true;close();store.close();}};
 }

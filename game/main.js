@@ -399,10 +399,7 @@ function stars(){
 function layout(){
   const frame=$('game-frame'),screen=$('game-screen');
   if(screen.hidden)return;
-  // Read layout viewport dimensions together. visualViewport can still report
-  // the previous orientation during a resize, producing a permanently tall map.
-  // 100dvh handles browser bars; resize/visualViewport events resample the screen.
-  screen.style.height=innerHeight+'px';
+  // The fixed screen follows rotation immediately, including between animation frames.
   const bounds=frame.getBoundingClientRect();
   const viewport=worldViewport(bounds.width,bounds.height,{worldWidth:WIDTH*TILE,worldHeight:HEIGHT*TILE});
   viewportScale=viewport.scale;

@@ -1,3 +1,6 @@
+import {drawGiraffe,drawCare,affection,seatedRiders} from '../giraffe.js';
+import {mountFlight} from './rainbow.js';
+import {flightAudio} from '../rainbow-audio.js';
 import {drawItzaCloseup,itzaPortraitUrl} from '../itza-portrait.js';
 import {node,labeledButton} from './dom.js';
 import {beachActor,beachSheets,beachDance} from '../beach-outfits.js';
@@ -16,7 +19,10 @@ const arrows={ArrowLeft:[-1,0],a:[-1,0],ArrowRight:[1,0],d:[1,0],ArrowUp:[0,-1],
 export function mount(root,_data,api){
   api.save??={};
   let state=visitHawaii(api.save.hawaii),alive=true,raf=0,last=0,clock=0,action='explore',actionUntil=0;
-  let nearby=null,petCooldown=0,drinkUntil=0,route=[],destination=null,pendingAction=null,moving=false,direction='down';
+  let nearby=null,drinkUntil=0,route=[],destination=null,pendingAction=null,moving=false,direction='down';
+  const sound=flightAudio(api);
+  let giraffeMenu=false,flight=null,sequenceAt=0;
+  const busy=()=>action==='pet'||action==='mount'||Boolean(flight);
   let menuOpen=false,speechTimer=0,danceStarted=0;
   const outfits=api.getOutfits?.()??api.save.outfits??{};
   const beachLooks={leo:{...outfits.leo,look:'principal'},itza:{...outfits.itza,look:'principal'}};
@@ -46,6 +52,20 @@ export function mount(root,_data,api){
   const interaction=node('section','hawaii-interaction');interaction.setAttribute('aria-label','Actividad de la isla');
   const primary=labeledButton('',()=>perform(),'hawaii-primary');
   interaction.append(primary);
+  const choices=node('div','giraffe-choices');choices.setAttribute('role','group');choices.setAttribute('aria-label','Nuestra amiga de Hawái');
+  const petChoice=labeledButton('Acariciar',()=>beginGiraffe('pet'));petChoice.setAttribute('aria-label','Acariciar a la jirafa');
+  const ride=labeledButton('Subirse a la jirafa',()=>beginGiraffe('mount'));
+  const dismiss=labeledButton('Cerrar',()=>{giraffeMenu=false;render();primary.focus();});
+  choices.append(petChoice,ride,dismiss);
+  function beginGiraffe(kind){
+    if(busy()||!giraffeMenu||nearby?.id!=='giraffe')return;
+    giraffeMenu=false;route=[];keys.clear();direction='right';action=kind;sequenceAt=clock;
+    if(kind==='pet'){
+      actionUntil=clock+3.4;state=petHawaiiGiraffe(state);save();api.onSfx?.('chime');
+      say('hola, amiga. Qué bonito encontrarte en nuestro viaje.');
+    }else{actionUntil=0;sound.play('lift');}
+    canvas.focus();render();schedule();
+  }
   const drinks=node('section','hawaii-drinks');drinks.setAttribute('aria-label','Bebidas del bar de la playa');
   const drinkHeader=node('div','hawaii-drinks-heading');
   const title=node('h3','','Un brindis para dos');
@@ -62,7 +82,7 @@ export function mount(root,_data,api){
   drinks.append(drinkChoices,drinkHint);
   const memories=node('p','hawaii-memories');
   const help=node('p','hawaii-help','Toca la arena para caminar · E para interactuar');
-  shell.append(stage,top,travel,status,interaction,drinks,memories,help);root.append(shell);
+  shell.append(stage,top,travel,status,interaction,choices,drinks,memories,help);root.append(shell);
   const releaseMusic=mountSceneMusic(shell,api.music);
   const ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=false;
   function save(){api.save.hawaii=state;api.onProgressChange?.();}
@@ -77,25 +97,26 @@ export function mount(root,_data,api){
     memories.textContent=state.dances+' bailes · '+Object.values(state.drinks).reduce((total,n)=>total+n,0)+' bebidas · '+state.giraffePets+' cariñitos a la jirafa';
     Object.assign(shell.dataset,{hawaiiAction:action,hawaiiZone:zone?.id||'beach',hawaiiShells:String(state.shells),shopOpen:String(menuOpen)});
     Object.assign(canvas.dataset,{hawaiiX:String(Math.round(pair.x)),hawaiiY:String(Math.round(pair.y)),leoLook:'playa',itzaLook:'playa',itzaHair:getHairColor(beachLooks),itzaGlasses:String(getGlasses(beachLooks,'itza')),hawaiiAction:action});
-    for(const [id,button] of zoneButtons)button.setAttribute('aria-current',zone?.id===id?'location':'false');
+    for(const [id,button] of zoneButtons){button.setAttribute('aria-current',zone?.id===id?'location':'false');button.disabled=busy();}
     place.textContent='Hawái · '+(zone?.label||'Playa de Aloha');
-    drinks.hidden=!menuOpen;
+    drinks.hidden=!menuOpen;choices.hidden=!giraffeMenu;
+    shell.dataset.giraffeBusy=String(busy());
     for(const {drink,button} of drinkButtons)button.disabled=state.shells<drink.cost||Boolean(route.length);
-    primary.hidden=!zone||Boolean(route.length)||(zone.id==='bar'&&menuOpen);
+    primary.hidden=giraffeMenu||busy()||!zone||Boolean(route.length)||(zone.id==='bar'&&menuOpen);
     primary.disabled=Boolean(route.length);
-    primary.textContent=zone?.id==='dance'?(action==='dance'?'Dejar de bailar':'Bailar con Leo'):zone?.id==='bar'?'Ver bebidas':'Acariciar a la jirafa';
+    primary.textContent=zone?.id==='dance'?(action==='dance'?'Dejar de bailar':'Bailar con Leo'):zone?.id==='bar'?'Ver bebidas':'Saludar a la jirafa';
     help.textContent=destination?'Caminando hacia '+destination.label.toLowerCase()+'…':'Toca la arena para caminar · E para interactuar';
   }
   function stopAction(){action='explore';actionUntil=0;}
   function routeTo(point){route=[{x:pair.x,y:245},{x:point.x,y:245},{...point}];}
   function goTo(id){
-    if(!alive)return;
+    if(!alive||busy())return;giraffeMenu=false;
     const zone=HAWAII_ZONES.find(zone=>zone.id===id);if(!zone)return;
     stopAction();keys.clear();menuOpen=false;nearby=null;destination=zone;pendingAction=null;
     routeTo(zone.arrival);render();canvas.focus({preventScroll:true});schedule();
   }
   function perform(){
-    if(!alive||!nearby||route.length)return;
+    if(!alive||busy()||!nearby||route.length)return;
     if(Math.hypot(pair.x-nearby.arrival.x,pair.y-nearby.arrival.y)>1){
       const id=nearby.id;goTo(id);pendingAction=id;return;
     }
@@ -105,9 +126,7 @@ export function mount(root,_data,api){
       action='dance';danceStarted=clock;actionUntil=clock+12;pair.x=275;pair.y=228;direction='down';
       state=danceInHawaii(state);save();say('dame tu mano. Esta canción y este baile son nuestros.');
     }else if(nearby.id==='giraffe'){
-      if(clock<petCooldown)return;
-      petCooldown=clock+1.2;action='pet';actionUntil=clock+3.2;direction='right';
-      state=petHawaiiGiraffe(state);save();say('hola, amiga. Qué bonito encontrarte en nuestro viaje.');api.onSfx?.('chime');
+      giraffeMenu=true;render();petChoice.focus();return;
     }else if(nearby.id==='bar')menuOpen=!menuOpen;
     render();draw();schedule();
   }
@@ -121,7 +140,7 @@ export function mount(root,_data,api){
   }
   function updateNearby(){
     const zone=hawaiiZoneAt(pair.x,pair.y);
-    if(zone?.id!==nearby?.id){nearby=zone;if(zone?.id!=='bar')menuOpen=false;render();}
+    if(zone?.id!==nearby?.id){nearby=zone;if(zone?.id!=='bar')menuOpen=false;if(zone?.id!=='giraffe')giraffeMenu=false;render();}
   }
   function walk(dx,dy){
     let moved=false;
@@ -142,16 +161,21 @@ export function mount(root,_data,api){
       if(!route.length&&destination){
         const arrived=destination,queued=pendingAction;destination=null;pendingAction=null;updateNearby();
         if(arrived.id==='bar')menuOpen=true;
-        render();speak(arrived.id==='bar'?'¿Qué bebida compartimos?':arrived.id==='dance'?'¿Me regalas este baile?':'Nuestra amiga nos está esperando.');
+        if(arrived.id==='giraffe')giraffeMenu=true;
+        render();speak(arrived.id==='bar'?'¿Qué bebida compartimos?':arrived.id==='dance'?'¿Me regalas este baile?':api.save.pets?.giraffe?.unlocked?'Nuestra jirafa volvió del huerto para llevarnos de paseo.':'Nuestra amiga nos está esperando.');
+        if(arrived.id==='giraffe')petChoice.focus({preventScroll:true});
         if(queued===arrived.id)perform();
       }
+    }
+    if(action==='mount'&&clock-sequenceAt>=3.8&&!flight){
+      flight=mountFlight(shell,api,islandActor,sound,home=>{
+        flight?.dispose();flight=null;stopAction();render();canvas.focus({preventScroll:true});
+        if(home)api.openExperience('huerto','giraffe');
+      });
     }
     if(actionUntil&&clock>=actionUntil){stopAction();render();}
     if(drinkUntil&&clock>=drinkUntil)drinkUntil=0;
     updateNearby();canvas.dataset.hawaiiX=String(Math.round(pair.x));canvas.dataset.hawaiiY=String(Math.round(pair.y));
-  }
-  function heart(x,y,color='#E9B3A9'){
-    ctx.fillStyle=color;ctx.fillRect(x+1,y,2,1);ctx.fillRect(x+4,y,2,1);ctx.fillRect(x,y+1,7,2);ctx.fillRect(x+1,y+3,5,1);ctx.fillRect(x+2,y+4,3,1);ctx.fillRect(x+3,y+5,1,1);
   }
   function actor(who,x,y,face,frame){
     const source=islandActor(who);if(!source)return;
@@ -170,8 +194,10 @@ export function mount(root,_data,api){
   }
   function draw(){
     if(!alive)return;ctx.imageSmoothingEnabled=false;
+    const elapsed=clock-sequenceAt,petting=action==='pet',mounting=action==='mount';
+    const rise=mounting?clamp((elapsed-1.8)/1.7,0,1):0,board=mounting?clamp((elapsed-.2)/1.55,0,1):0;
     camera.x=Math.round(clamp(pair.x-viewport.width*.5,0,640-viewport.width));
-    camera.y=Math.round(clamp(pair.y-viewport.height*.52,0,400-viewport.height));
+    camera.y=Math.round(clamp(pair.y-63*rise-viewport.height*.52,0,400-viewport.height));
     ctx.save();ctx.translate(-camera.x,-camera.y);
     const background=api.assetImage?.(BACKGROUND);if(background)ctx.drawImage(background,0,0,640,400);else fallback();
     if(!preference.matches){
@@ -179,11 +205,22 @@ export function mount(root,_data,api){
       for(let i=0;i<9;i++){const x=33+i*69+Math.round(Math.sin(clock*.65+i)*3),y=360+(i%3)*10;ctx.fillRect(x,y,13+(i%2)*9,1);}
       ctx.fillStyle='#FFF2CC80';for(let i=0;i<6;i++){const x=210+i*59,y=91+(i%3)*11;ctx.fillRect(x,y+Math.round(Math.sin(clock+i)),1,2);}
     }
-    const giraffe=api.assetImage?.(GIRAFFE);
+    const near=nearby?.id==='giraffe',motion=preference.matches?0:clock;
+    const wander=(!near&&!mounting)?Math.sin(motion*.23)*4:0;
+    const gx=539+wander,gy=191-rise*65;
+    const giraffe=api.assetImage?.(GIRAFFE);let muzzle;
     if(giraffe){
-      ctx.fillStyle='#66594236';ctx.fillRect(519,202,35,4);
-      const bob=action==='pet'&&!preference.matches?Math.floor(Math.sin(clock*2)*1):0;
-      ctx.drawImage(giraffe,0,0,giraffe.naturalWidth||giraffe.width,giraffe.naturalHeight||giraffe.height,500,109+bob,64,96);
+      ctx.fillStyle='#66594236';ctx.beginPath();ctx.ellipse(gx,192,17-rise*6,3,0,0,7);ctx.fill();
+      const idleMode=near?'watch':Math.sin(motion*.23)>.45?'graze':'walk';
+      muzzle=drawGiraffe(ctx,giraffe,{x:gx,y:gy,t:motion,mode:mounting&&rise?'flight':idleMode,
+        bend:petting?affection(elapsed):mounting?.43*(1-board):near?.15:0,
+        riders:board>.92?c=>{c.globalAlpha*=clamp((board-.92)/.08,0,1);seatedRiders(c,islandActor,clock);}:null});
+      if(mounting)for(let i=0;i<18;i++){
+        const a=i*2.4+elapsed*2,r=14+i%6*3;
+        ctx.fillStyle=['#f6ceab','#edbfd7','#fff1c0','#c7e1d4'][i%4];
+        ctx.globalAlpha=board*(.45+.45*Math.sin(elapsed*3+i));ctx.fillRect(gx+Math.cos(a)*r,gy-36+Math.sin(a)*r,2,2);
+      }
+      ctx.globalAlpha=1;
     }
     if(action==='dance'){
       const metadata=drawDancingPair(ctx,{x:pair.x,y:pair.y,time:clock-danceStarted,reducedMotion:preference.matches,outfits:beachLooks,bodySheet:beachDance,
@@ -191,24 +228,36 @@ export function mount(root,_data,api){
       canvas.dataset.danceFrame=String(metadata?.frame??0);canvas.dataset.dancePhase=metadata?.phase||'dance';
     }else{
       const frame=moving?2+Math.floor(clock*8)%4:0;
-      actor('leo',pair.x+14,pair.y,direction,frame);actor('itza',pair.x-17,pair.y-2,direction,frame);
+      for(const [i,who] of ['leo','itza'].entries()){
+        let px=pair.x+(i?-17:14),py=pair.y-i*2;
+        const k=board*board*(3-2*board);
+        if(mounting){px+=(gx-6+i*10-px)*k;py+=(gy-29-py)*k-Math.sin(k*Math.PI)*15;}
+        if(petting&&i===0){px-=5*affection(elapsed);py-=4*affection(elapsed);}
+        ctx.save();ctx.globalAlpha=1-clamp((board-.87)/.13,0,1);ctx.translate(px,py);ctx.scale(1-.36*k,1-.36*k);
+        actor(who,0,0,mounting?'left':direction,mounting&&board<.6?2+Math.floor(elapsed*6)%4:frame);ctx.restore();
+      }
       delete canvas.dataset.danceFrame;delete canvas.dataset.dancePhase;
     }
     if(action==='pet'){
-      const rise=preference.matches?0:Math.floor((clock%1.5)*6);heart(541,101-rise);heart(561,116-rise,'#F2DCA7');
-      ctx.fillStyle='#E5AA87';
-      ctx.fillRect(Math.round(pair.x+23),Math.round(pair.y-32),3,4);ctx.fillRect(Math.round(pair.x+25),Math.round(pair.y-35),3,4);ctx.fillRect(Math.round(pair.x+26),Math.round(pair.y-38),4,4);
+      if(muzzle)drawCare(ctx,muzzle,{x:pair.x+12,y:pair.y-23-8*affection(elapsed)},elapsed);
     }
     if(drinkUntil>clock){
       const drink=HAWAII_DRINKS.find(drink=>drink.id===state.lastDrink);ctx.fillStyle='#765B45';ctx.fillRect(pair.x+27,pair.y-26,9,13);
       ctx.fillStyle=drink?.color||'#E5BC62';ctx.fillRect(pair.x+28,pair.y-25,7,10);ctx.fillStyle='#FFF0CC';ctx.fillRect(pair.x+32,pair.y-31,1,8);
     }
     if(route.length){const end=route.at(-1);ctx.fillStyle='#B88C7188';ctx.fillRect(Math.round(end.x)-2,Math.round(end.y)-1,5,1);ctx.fillRect(Math.round(end.x),Math.round(end.y)-3,1,5);}
+    if(rise>0){
+      ctx.save();ctx.globalAlpha=rise*.75;const mist=ctx.createLinearGradient(0,camera.y,0,camera.y+viewport.height);
+      mist.addColorStop(0,'#d2d5ec');mist.addColorStop(1,'#fff0de');ctx.fillStyle=mist;ctx.fillRect(camera.x,camera.y,viewport.width,viewport.height);
+      const atlas=api.assetImage('/assets/game/rainbow/sky-atlas.png');
+      if(atlas)for(let i=0;i<5;i++)ctx.drawImage(atlas,i%2*160,0,160,64,camera.x-50+i*viewport.width/4,camera.y-43+rise*(48+i%3*35),100,40);
+      ctx.restore();
+    }
     ctx.restore();Object.assign(canvas.dataset,{hawaiiAction:action,hawaiiMotion:preference.matches?'reduced':'active',cameraX:String(camera.x),cameraY:String(camera.y)});
   }
   function tick(time){
     raf=0;if(!alive||document.hidden)return;
-    const dt=last?Math.min(.05,(time-last)/1000):0;last=time;clock+=dt;update(dt);draw();schedule();
+    const dt=last?Math.min(.05,(time-last)/1000):0;last=time;if(flight){flight.tick(dt);}else if(!api.camera?.isOpen?.()){clock+=dt;update(dt);draw();}schedule();
   }
   function schedule(){if(alive&&!raf&&!document.hidden&&(!preference.matches||route.length||keys.size||action!=='explore'||drinkUntil>clock))raf=requestAnimationFrame(tick);}
   function resize(){
@@ -222,18 +271,19 @@ export function mount(root,_data,api){
     canvas.dataset.pixelScale=String(viewport.scale);draw();
   }
   function pointer(event){
-    if(!alive||event.button!==0)return;
+    if(!alive||busy()||event.button!==0)return;
     const rect=canvas.getBoundingClientRect();
     const x=(event.clientX-rect.left)/rect.width*viewport.width+camera.x,y=(event.clientY-rect.top)/rect.height*viewport.height+camera.y;
     const attraction=x>=500&&x<=564&&y>=109&&y<=205?'giraffe':x>=30&&x<=180&&y>=85&&y<=192?'bar':null;
     const zone=attraction?HAWAII_ZONES.find(zone=>zone.id===attraction):hawaiiZoneAt(x,y);
     if(zone){if(nearby?.id===zone.id){perform();}else goTo(zone.id);return;}
-    stopAction();keys.clear();menuOpen=false;destination=null;pendingAction=null;
+    stopAction();keys.clear();menuOpen=false;giraffeMenu=false;destination=null;pendingAction=null;
     routeTo(nearestHawaiiPoint(x,y));canvas.focus({preventScroll:true});render();schedule();
   }
   function keydown(event){
+    if(busy())return;
     const key=event.key.length===1?event.key.toLowerCase():event.key;
-    if(arrows[key]){event.preventDefault();event.stopPropagation();route=[];destination=null;pendingAction=null;menuOpen=false;stopAction();keys.add(key);render();schedule();}
+    if(arrows[key]){event.preventDefault();event.stopPropagation();route=[];destination=null;pendingAction=null;menuOpen=false;giraffeMenu=false;stopAction();keys.add(key);render();schedule();}
     else if(key==='e'){event.preventDefault();event.stopPropagation();perform();}
   }
   function keyup(event){keys.delete(event.key.length===1?event.key.toLowerCase():event.key);}
@@ -246,7 +296,7 @@ export function mount(root,_data,api){
   const observer=new ResizeObserver(resize);observer.observe(stage);
   save();render();resize();speak('mi lugar favorito sigue siendo contigo.');schedule();
   return ()=>{
-    releaseMusic();
+    flight?.dispose();sound.dispose();releaseMusic();
     alive=false;cancelAnimationFrame(raf);clearTimeout(speechTimer);keys.clear();route=[];observer.disconnect();
     canvas.removeEventListener('pointerup',pointer);canvas.removeEventListener('keydown',keydown);canvas.removeEventListener('blur',blur);
     window.removeEventListener('keyup',keyup);window.removeEventListener('blur',blur);

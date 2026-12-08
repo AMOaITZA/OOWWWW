@@ -1,3 +1,4 @@
+import {createGardenGiraffe} from '../garden-giraffe.js';
 import {node,labeledButton} from './dom.js';
 import {getSelectedLook} from '../wardrobe.js';
 import {GARDEN_FLOWERS,GARDEN_PLOTS,visitGarden,plantGarden,waterGarden,syncGardenGrowth,gardenStage,
@@ -12,6 +13,8 @@ export function mount(root,_data,api){
   let action='idle',until=0,drawerOpen=false,queued=false,actionFlower='cosmos';
   const preference=window.matchMedia('(prefers-reduced-motion: reduce)'),camera={x:0,y:0};
   const pair={x:GARDEN_PLOTS[selected].x-60,y:GARDEN_PLOTS[selected].y+23};
+  const pet=api.save.pets?.giraffe?.unlocked?createGardenGiraffe():null;
+  let visiting=false,petMenu=false,care='',careAge=0,petRoute=[];
   const shell=node('section','garden-trip');shell.setAttribute('aria-label','Nuestro jardín de flores');
   const stage=node('div','garden-stage'),canvas=node('canvas','garden-scene');canvas.width=640;canvas.height=400;canvas.tabIndex=0;
   canvas.setAttribute('role','application');canvas.setAttribute('aria-label','Nuestro jardín. Toca un bancal o elige uno de los seis botones. Flechas para cambiar de bancal; E para sembrar, regar o recoger.');
@@ -50,11 +53,34 @@ export function mount(root,_data,api){
   const clearDecor=labeledButton('Guardar el florero',()=>decorate(null),'garden-decoration-clear');
   const goHome=labeledButton('Ver el florero en casa',()=>api.openExperience?.('casita'),'garden-go-home');drawer.append(clearDecor,goHome);
   shell.append(stage,top,reply,hud,drawer);root.append(shell);
+  const visit=labeledButton('Visitar a la jirafa',visitPet,'garden-visit');
+  visit.hidden=!pet;hud.append(visit);
+  const petActions=node('div','garden-pet-actions'),petChoices=node('div','giraffe-choices garden-pet-choices');
+  const greet=labeledButton('Saludar a la jirafa',()=>{petMenu=true;render();caress.focus();});
+  const returnPlots=labeledButton('Volver a los bancales',()=>choosePlot(selected));
+  petActions.append(greet,returnPlots);
+  const caress=labeledButton('Acariciar',()=>beginCare('pet'));
+  const feed=labeledButton('Dar de comer',()=>beginCare('feed'));
+  const closePet=labeledButton('Cerrar',()=>{petMenu=false;render();greet.focus();});
+  petChoices.append(caress,feed,closePet);shell.append(petActions,petChoices);
+  function visitPet(){
+    if(!pet||visiting)return;
+    visiting=true;petMenu=false;care='';drawerOpen=false;queued=false;until=0;action='walk';
+    petRoute=[{x:pair.x,y:265},{x:275,y:290},{x:275,y:324}];render();schedule();canvas.focus();
+  }
+  function beginCare(kind){
+    if(!visiting||care||petRoute.length)return;
+    petMenu=false;care=kind;careAge=0;action=kind;api.onSfx?.('chime');
+    reply.textContent=kind==='feed'?'Itza le ofrece unas hojas tiernas.':'Leo le acaricia el hocico.';render();canvas.focus();schedule();
+  }
   const ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=false;
   function save(){api.save.garden=state;api.onProgressChange?.();}
   function say(line){reply.textContent='Leo: '+line;api.onLeoSay?.(line);}
   function growing(){return state.plots.some(plot=>plot.flower&&plot.watered&&plot.growth<1);}
   function render(){
+    petActions.hidden=!visiting||petMenu||Boolean(care);petChoices.hidden=!visiting||!petMenu||Boolean(care);
+    greet.disabled=Boolean(petRoute.length);hud.hidden=visiting;decorToggle.hidden=visiting;
+    shell.dataset.petVisit=String(visiting);shell.dataset.petCare=care;
     const plot=state.plots[selected],flower=GARDEN_FLOWERS.find(f=>f.id===plot.flower),growth=gardenStage(plot),selectedSeed=GARDEN_FLOWERS.find(f=>f.id===seed);
     shell.dataset.gardenAction=action;canvas.dataset.gardenPlot=String(selected);canvas.dataset.gardenStage=String(growth);canvas.dataset.gardenAction=action;
     info.textContent=queued?'Vamos a ese bancal…':growth===0?`Bancal ${selected+1} · una semillita, un comienzo`:
@@ -78,9 +104,11 @@ export function mount(root,_data,api){
     }
     clearDecor.disabled=!state.decoration;
   }
-  function choosePlot(index){if(!alive||!GARDEN_PLOTS[index])return;selected=index;queued=false;action='walk';until=0;render();draw();schedule();}
+  function choosePlot(index){if(!alive||!GARDEN_PLOTS[index]||care)return;
+    if(visiting){visiting=false;petMenu=false;petRoute=[{x:275,y:265},{x:GARDEN_PLOTS[index].x-60,y:265}];}
+    selected=index;queued=false;action='walk';until=0;render();draw();schedule();}
   function perform(){
-    if(!alive||primary.disabled)return;
+    if(!alive||visiting||primary.disabled)return;
     const spot=GARDEN_PLOTS[selected],distance=Math.hypot(pair.x-(spot.x-60),pair.y-(spot.y+23));
     if(distance>3){queued=true;action='walk';render();schedule();return;}
     execute();
@@ -106,7 +134,7 @@ export function mount(root,_data,api){
   }
   function draw(){
     if(!alive)return;ctx.imageSmoothingEnabled=false;
-    const spot=GARDEN_PLOTS[selected];camera.x=Math.round(clamp(spot.x-38-canvas.width/2,0,640-canvas.width));camera.y=Math.round(clamp(spot.y+17-canvas.height*.48,0,400-canvas.height));
+    const spot=GARDEN_PLOTS[selected];camera.x=Math.round(clamp((visiting?pair.x+23:spot.x-38)-canvas.width/2,0,640-canvas.width));camera.y=Math.round(clamp((visiting?pair.y-12:spot.y+17)-canvas.height*.48,0,400-canvas.height));
     ctx.save();ctx.translate(-camera.x,-camera.y);
     const background=api.assetImage?.(BACKGROUND);if(background)ctx.drawImage(background,0,0,640,400);else{ctx.fillStyle='#A4AF76';ctx.fillRect(0,0,640,400);}
     const flowers=api.assetImage?.(FLOWERS);
@@ -122,7 +150,9 @@ export function mount(root,_data,api){
       if(index===selected){ctx.fillStyle='#F8E9B5';ctx.fillRect(bed.x-48,bed.y+15,96,1);ctx.fillRect(bed.x-48,bed.y+12,1,4);ctx.fillRect(bed.x+47,bed.y+12,1,4);}
       ctx.fillStyle=index===selected?'#FBE6B9':'#EBD9AF';ctx.fillRect(bed.x-5,bed.y+18,11,8);ctx.fillStyle='#775D46';ctx.font="7px monospace";ctx.fillText(String(index+1),bed.x-2,bed.y+25);
     }
-    const moving=action==='walk';actor('leo',pair.x-24,pair.y-2,moving);actor('itza',pair.x+8,pair.y,moving);
+    const careHand=pet?.draw(ctx,api,pair,care,careAge,preference.matches?0:clock);
+    const moving=action==='walk';actor('leo',pair.x-24,pair.y-2,moving);actor('itza',pair.x+8,pair.y,moving);careHand?.();
+    if(pet)canvas.dataset.petBehavior=care||pet.behavior;
     if(action==='water'){
       const px=Math.round(pair.x+16),py=Math.round(pair.y-17),sway=preference.matches?0:Math.floor(Math.sin(clock*9));
       ctx.fillStyle='#526F6B';ctx.fillRect(px,py,11,8);ctx.fillRect(px+8,py-3,4,3);ctx.fillRect(px+10,py-4,6,2);ctx.fillStyle='#A1BCAC';ctx.fillRect(px+2,py+1,7,4);
@@ -134,8 +164,12 @@ export function mount(root,_data,api){
     ctx.restore();canvas.dataset.gardenMotion=preference.matches?'reduced':'active';canvas.dataset.cameraX=String(camera.x);canvas.dataset.cameraY=String(camera.y);
   }
   function update(dt){
-    const spot=GARDEN_PLOTS[selected],dx=spot.x-60-pair.x,dy=spot.y+23-pair.y,distance=Math.hypot(dx,dy);
+    pet?.tick(dt,api.lighting?.sample().phase==='night',visiting);
+    if(care&&(careAge+=dt)>=3.4){care='';action='idle';render();greet.focus({preventScroll:true});}
+    const spot=GARDEN_PLOTS[selected],destination=petRoute[0]||(visiting?{x:275,y:324}:{x:spot.x-60,y:spot.y+23});
+    const dx=destination.x-pair.x,dy=destination.y-pair.y,distance=Math.hypot(dx,dy);
     if(distance>.5){const step=Math.min(distance,140*dt);pair.x+=dx/distance*step;pair.y+=dy/distance*step;}
+    else if(petRoute.length){petRoute.shift();if(!petRoute.length&&visiting){action='idle';petMenu=true;render();caress.focus({preventScroll:true});}}
     else if(action==='walk'){if(queued)execute();else{action='idle';render();}}
     if(until&&clock>=until){until=0;action='idle';render();}
     if(growing()){
@@ -147,13 +181,16 @@ export function mount(root,_data,api){
     }
   }
   function tick(time){raf=0;if(!alive||document.hidden)return;const dt=last?Math.min(.1,(time-last)/1000):0;last=time;clock+=dt;update(dt);draw();schedule();}
-  function schedule(){if(alive&&!raf&&!document.hidden&&(!preference.matches||growing()||action!=='idle'))raf=requestAnimationFrame(tick);}
+  function schedule(){if(alive&&!raf&&!document.hidden&&(!preference.matches||growing()||action!=='idle'||visiting))raf=requestAnimationFrame(tick);}
   function resize(){const viewport=gardenViewport(stage.clientWidth,stage.clientHeight);canvas.width=viewport.width;canvas.height=viewport.height;Object.assign(canvas.style,{width:viewport.cssWidth+'px',height:viewport.cssHeight+'px',left:Math.floor((stage.clientWidth-viewport.cssWidth)/2)+'px',top:Math.floor((stage.clientHeight-viewport.cssHeight)/2)+'px'});draw();}
-  function pointer(event){if(event.button!==0)return;const bounds=canvas.getBoundingClientRect(),x=(event.clientX-bounds.left)/bounds.width*canvas.width+camera.x,y=(event.clientY-bounds.top)/bounds.height*canvas.height+camera.y;const plot=GARDEN_PLOTS.find(p=>Math.abs(x-p.x)<55&&Math.abs(y-p.y)<30);if(plot)choosePlot(plot.id);canvas.focus({preventScroll:true});}
-  function keydown(event){if(event.target!==canvas)return;const key=event.key.toLowerCase();let next=selected;if(key==='arrowleft'||key==='a')next=(selected+5)%6;else if(key==='arrowright'||key==='d')next=(selected+1)%6;else if(key==='arrowup'||key==='arrowdown'||key==='w'||key==='s')next=(selected+3)%6;else if(key==='e'||key===' '){event.preventDefault();perform();return;}else if(/^[1-6]$/.test(key))next=Number(key)-1;else return;event.preventDefault();choosePlot(next);}
+  function pointer(event){if(event.button!==0)return;const bounds=canvas.getBoundingClientRect(),x=(event.clientX-bounds.left)/bounds.width*canvas.width+camera.x,y=(event.clientY-bounds.top)/bounds.height*canvas.height+camera.y;const plot=GARDEN_PLOTS.find(p=>Math.abs(x-p.x)<55&&Math.abs(y-p.y)<30);if(pet&&Math.abs(x-pet.x)<38&&y>245&&y<330){if(!visiting)visitPet();else if(!care&&!petRoute.length){petMenu=true;render();}}
+    else if(plot)choosePlot(plot.id);canvas.focus({preventScroll:true});}
+  function keydown(event){if(event.target!==canvas)return;const key=event.key.toLowerCase();
+    if(visiting){if((key==='e'||key===' ')&&!care&&!petRoute.length){event.preventDefault();petMenu=true;render();caress.focus();}return;}
+    let next=selected;if(key==='arrowleft'||key==='a')next=(selected+5)%6;else if(key==='arrowright'||key==='d')next=(selected+1)%6;else if(key==='arrowup'||key==='arrowdown'||key==='w'||key==='s')next=(selected+3)%6;else if(key==='e'||key===' '){event.preventDefault();perform();return;}else if(/^[1-6]$/.test(key))next=Number(key)-1;else return;event.preventDefault();choosePlot(next);}
   function visibility(){last=0;if(document.hidden){cancelAnimationFrame(raf);raf=0;save();}else{state=syncGardenGrowth(state);render();draw();schedule();}}
   function motion(){cancelAnimationFrame(raf);raf=0;last=0;draw();schedule();}
   canvas.addEventListener('pointerdown',pointer);canvas.addEventListener('keydown',keydown);document.addEventListener('visibilitychange',visibility);preference.addEventListener('change',motion);
-  const observer=new ResizeObserver(resize);observer.observe(stage);save();render();resize();schedule();
+  const observer=new ResizeObserver(resize);observer.observe(stage);save();render();resize();if(api.arrival==='giraffe'&&pet)visitPet();schedule();
   return ()=>{save();alive=false;cancelAnimationFrame(raf);observer.disconnect();canvas.removeEventListener('pointerdown',pointer);canvas.removeEventListener('keydown',keydown);document.removeEventListener('visibilitychange',visibility);preference.removeEventListener('change',motion);};
 }

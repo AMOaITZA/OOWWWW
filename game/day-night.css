@@ -19,3 +19,6 @@
 #experience-content[data-scene-phase="night"] canvas:not(.retro-camera-preview){filter:brightness(.74) saturate(.86) hue-rotate(7deg)}
 #experience-content[data-scene-phase="night"] .experience-art{filter:brightness(.78)}
 @media(max-height:480px){.scene-time{top:calc(65px + env(safe-area-inset-top));right:126px}}
+#experience-content[data-scene-phase="dawn"] canvas:not(.retro-camera-preview){filter:sepia(.18) saturate(.92) hue-rotate(-8deg)}
+#experience-content[data-scene-phase="dusk"] canvas:not(.retro-camera-preview){filter:sepia(.3) brightness(.94) saturate(1.08)}
+@media(max-width:560px){.day-night-controls,.day-night-buttons{flex-wrap:wrap}}

@@ -64,6 +64,7 @@ const sceneFiles={
   cocina:values(cooking),
   huerto:values(garden),
   barca:[...values(boating),...seatedPoses],
+  hiking:['/assets/game/hiking/understory.png','/assets/game/hiking/valley.png','/assets/game/hiking/pines.png','/assets/game/coast/ground.png',...['tree-roble','tree-abedul','tree-jacaranda','rock'].map(key=>manifest.objects[key]),...seatedPoses],
   cala:['/assets/game/reef/grotto.png','/assets/game/coast/ground.png',coast.harbor,manifest.objects.tree],
   hawai:[travel.hawaii,travel.giraffe,...values(beachSheets),beachDance.url],
   mirador:[travel.lakeside,coast.view,...seatedPoses]

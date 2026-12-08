@@ -1,7 +1,9 @@
 import {FIREFLY_COUNT,fireflyAt,lampGlowAt} from './night-effects.js';
 
 export const PHASE_DURATION=5*60*1000;
-export const LIGHTING_MODES=Object.freeze(['day','night','auto']);
+export const LIGHTING_MODES=Object.freeze(['dawn','day','dusk','night','auto']);
+
+export const lightingLabels={dawn:'Amanecer',day:'Día',dusk:'Atardecer',night:'Noche',auto:'Automático'};
 
 export function normalizeLightingState(saved,now=Date.now()){
   const mode=LIGHTING_MODES.includes(saved?.mode)?saved.mode:'auto';
@@ -51,7 +53,7 @@ export function createDayNight({saved,now=Date.now,onChange=()=>{},
     if(controls){
       controls.dataset.mode=current.mode;
       for(const button of buttons)button.setAttribute('aria-pressed',String(button.dataset.mode===current.mode));
-      const text=(current.phase==='night'?'Noche':'Día')+' · '+(current.mode==='auto'?'automático':'manual');
+      const text=lightingLabels[current.phase]+' · '+(current.mode==='auto'?'automático':'manual');
       if(status.textContent!==text)status.textContent=text;
     }
     lastPhase=current.phase;return current;
@@ -66,10 +68,10 @@ export function createDayNight({saved,now=Date.now,onChange=()=>{},
     label.append(status,hint);
     const group=document.createElement('div');group.className='day-night-buttons';
     group.setAttribute('role','group');group.setAttribute('aria-label','Hora del mundo');
-    buttons=[['day','Día'],['night','Noche'],['auto','Automático']].map(([mode,text])=>{
+    buttons=Object.entries(lightingLabels).map(([mode,text])=>{
       const button=document.createElement('button');button.type='button';button.id='day-night-'+mode;
       button.className='day-night-button';button.dataset.mode=mode;button.textContent=text;
-      button.title=mode==='auto'?'Empezar de día y alternar cada cinco minutos':mode==='day'?'Mantener el mundo de día':'Mantener el mundo de noche';
+      button.title=mode==='auto'?'Empezar de día y alternar cada cinco minutos':'Ver el mundo en este horario';
       button.addEventListener('click',()=>clock.setMode(mode));group.append(button);return button;
     });
     controls.append(label,group);header.append(controls);refresh();return controls;
@@ -85,6 +87,11 @@ export function createDayNight({saved,now=Date.now,onChange=()=>{},
       ctx.canvas.dataset.dayPhase=current.phase;ctx.canvas.dataset.lightingMode=current.mode;
       ctx.canvas.dataset.nightAmount=nightAmount.toFixed(3);
       ctx.canvas.dataset.visibleFireflies='0';ctx.canvas.dataset.visibleLanterns='0';
+    }
+    if(current.phase==='dawn'||current.phase==='dusk'){
+      ctx.save();const light=ctx.createLinearGradient(0,0,ctx.canvas.width,ctx.canvas.height);
+      light.addColorStop(0,current.phase==='dawn'?'#f4b5a77c':'#eea45f77');light.addColorStop(1,'#997da329');
+      ctx.fillStyle=light;ctx.fillRect(0,0,ctx.canvas.width,ctx.canvas.height);ctx.restore();
     }
     if(nightAmount<=0)return;
     const width=ctx.canvas.width,height=ctx.canvas.height;

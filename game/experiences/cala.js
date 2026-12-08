@@ -1,3 +1,4 @@
+import {createTrailAudio} from '../hike-audio.js';
 import {createReef} from '../reef.js';
 import {normalizeHawaii} from '../hawaii.js';
 import {node,labeledButton} from './dom.js';
@@ -37,6 +38,14 @@ function landscape(api){
     g.beginPath();outline.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.clip();
     g.drawImage(port,0,0);g.restore();
   }
+  // A weathered trail marker at the northern end of the existing sandy track.
+  for(let i=0;i<36;i++){
+    const x=375+(i%2?-1:1)*(13+i%17),y=65+i*11%44;
+    g.fillStyle=i%5?'#829058':'#dab886';g.fillRect(x,y-2,2,3);g.fillRect(x+3,y-3,1,3);
+  }
+  g.fillStyle='#6d5642';g.fillRect(395,73,4,22);g.fillStyle='#a9865a';g.fillRect(395,73,1,22);
+  g.fillStyle='#735740';g.fillRect(378,69,39,13);g.fillStyle='#b38f61';g.fillRect(379,69,37,2);
+  g.fillStyle='#f5ddb4';g.font='7px monospace';g.fillText('SENDERO',381,78);
   return layer;
 }
 
@@ -44,7 +53,7 @@ export function mount(root,_data,api){
   const shell=node('section','cala'),canvas=node('canvas','cala-map');
   canvas.tabIndex=0;canvas.setAttribute('aria-label','Cala de las tortugas. Toca para caminar o usa las flechas.');
   const title=node('div','cala-title','Cala de las tortugas');
-  const hud=node('div','cala-hud'),status=node('p','cala-status','Toca la arena para caminar. El nido está al este, junto al agua.');
+  const hud=node('div','cala-hud'),status=node('p','cala-status','Toca la arena para caminar. Al este está el nido y al norte, el camino de montaña.');
   status.setAttribute('role','status');
   const actions=node('div','cala-actions');
   const button=(label,fn)=>{const b=labeledButton(label,fn,'cala-button');actions.append(b);return b;};
@@ -60,18 +69,20 @@ export function mount(root,_data,api){
   const finish=button('Seguir explorando',()=>{nest.close();status.textContent='Toca la playa para seguir caminando.';refresh();canvas.focus();});
   hud.append(status,actions);shell.append(canvas,title,hud);root.append(shell);
   const releaseMusic=mountSceneMusic(shell,api.music);
-  const ctx=canvas.getContext('2d'),land=landscape(api),nest=createNest(),keys=new Set();
+  const ctx=canvas.getContext('2d'),land=landscape(api),audio=createTrailAudio(()=>api.save.soundEffects),nest=createNest({onGull:()=>audio.gull()}),keys=new Set();
   const pair={x:dock.x/TILE,y:dock.y/TILE,direction:'up',moving:false};
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  let x=dock.x,y=dock.y,view,cx=0,cy=0,target=null,clock=0,prev=0,raf=0,alive=true;
+  let x=api.arrival==='trail'?374:dock.x,y=api.arrival==='trail'?139:dock.y,view,cx=0,cy=0,target=null,clock=0,prev=0,raf=0,alive=true;
+  let toTrail=false,cheer=0;
+  if(api.arrival==='trail'){pair.direction='down';pair.x=x/TILE;pair.y=y/TILE;}
   let reef=null;
   pickup.hidden=true;
   let diving=false,crossing=1,returning=false,context='';
-  const getZone=()=>Math.hypot(x-dock.x,y-dock.y)<40?'dock':Math.hypot(x-nestSite.x,y-nestSite.y)<47?'nest':y>waterline(x)+12?'swim':'sand';
+  const getZone=()=>Math.hypot(x-376,y-94)<32?'trail':Math.hypot(x-dock.x,y-dock.y)<40?'dock':Math.hypot(x-nestSite.x,y-nestSite.y)<47?'nest':y>waterline(x)+12?'swim':'sand';
   function refresh(){
     const zone=getZone(),phase=nest.phase;
     shell.dataset.zone=zone;shell.dataset.phase=phase;canvas.dataset.diving=String(diving);
-    const label=zone==='dock'?'Volver en barco':zone==='nest'?'Cuidar el nido':zone==='swim'?(diving?'Salir a la superficie':'Bucear'):'';
+    const label=zone==='trail'?'Entrar al sendero':zone==='dock'?'Volver en barco':zone==='nest'?'Cuidar el nido':zone==='swim'?(diving?'Salir a la superficie':'Bucear'):'';
     interact.hidden=!label||crossing>0||phase!=='idle';interact.textContent=label;
     left.hidden=right.hidden=guard.hidden=phase!=='walk';finish.hidden=phase==='idle';
     context=zone+phase+diving;
@@ -79,7 +90,9 @@ export function mount(root,_data,api){
   function act(){
     if(crossing>0||nest.phase!=='idle')return;
     target=null;keys.clear();
+    audio.unlock();
     switch(getZone()){
+      case 'trail': returning=true;toTrail=true;crossing=1;status.textContent='El camino sube entre los pinos…';break;
       case 'dock': returning=true;crossing=1;status.textContent='De regreso al muelle del pueblo…';break;
       case 'nest': x=nestSite.x-38;y=nestSite.y-2;pair.direction='right';nest.start();status.textContent='¡Se abren los huevos! Guía a las crías hasta la espuma.';break;
       case 'swim': diving=!diving;if(diving)reef??=createReef(api);pickup.hidden=true;title.textContent=diving?'Arrecife de la cala':'Cala de las tortugas';status.textContent=diving?'Nada entre los corales. Las conchitas brillan cuando aparecen.':'Las olas los mecen junto a la orilla.';break;
@@ -96,10 +109,11 @@ export function mount(root,_data,api){
     }
     if(crossing>0){
       crossing=Math.max(0,crossing-dt*1.1);
-      if(!crossing){if(returning){api.requestClose();return;}refresh();}
+      if(!crossing){if(returning){if(toTrail)api.openExperience('hiking');else api.requestClose();return;}refresh();}
     }else if(nest.phase!=='idle'){
       const previous=nest.phase;nest.tick(dt);
       if(previous!==nest.phase){
+        if(nest.phase==='sea'){cheer=clock;api.onSfx?.('chime');}
         status.textContent={walk:'Si baja la gaviota, cambia el rumbo o espántala.',sea:'¡Las tres llegaron al mar! Pueden guardar una foto en el álbum.',shelter:'Las crías se refugiaron. Vuelvan al nido para intentarlo de nuevo.'}[nest.phase];refresh();
       }
     }else{
@@ -144,6 +158,7 @@ export function mount(root,_data,api){
     const swimming=y>waterline(x)&&!onPier(x,y);
     ctx.save();
     if(swimming){ctx.beginPath();ctx.rect(x-46,y-59,92,38);ctx.clip();ctx.translate(0,Math.round(Math.sin(t*3)*1.5));}
+    if(cheer&&clock-cheer<1.4)ctx.translate(0,-Math.abs(Math.sin((clock-cheer)*6))*4);
     drawPair(ctx,pair,api.getCharacterImage,api.getOutfits());ctx.restore();
     if(swimming){ctx.fillStyle='#d7ffedac';ctx.fillRect(x-30,y-20,20,1);ctx.fillRect(x+5,y-20,24,1);}
     if(crossing>0){ctx.fillStyle='rgba(37,65,66,'+(returning?1-crossing:crossing)+')';ctx.fillRect(cx,cy,view.width,view.height);}
@@ -158,9 +173,10 @@ export function mount(root,_data,api){
     if(!alive)return;
     const dt=prev?Math.min(.05,(time-prev)/1000):0;prev=time;
     if(!document.hidden&&!api.camera?.isOpen()){clock+=dt;advance(dt);if(alive)draw();}
-    if(alive)raf=requestAnimationFrame(frame);
+    if(alive){audio.update('beach',false,clock,document.hidden||diving||api.camera?.isOpen());raf=requestAnimationFrame(frame);}
   }
   canvas.onpointerup=e=>{
+    audio.unlock();
     if(e.button!==0||crossing||nest.phase!=='idle')return;
     const rect=canvas.getBoundingClientRect();
     if(diving){
@@ -176,8 +192,10 @@ export function mount(root,_data,api){
     if(key==='e'&&!e.repeat){e.preventDefault();act();}
   };
   const release=e=>keys.delete(e.key.toLowerCase()),blur=()=>keys.clear();
+  const visibility=()=>{if(document.hidden){blur();audio.update('beach',false,clock,true);}};
+  document.addEventListener('visibilitychange',visibility);
   canvas.onblur=blur;window.addEventListener('keyup',release);window.addEventListener('blur',blur);
   const observer=new ResizeObserver(resize);observer.observe(shell);
   refresh();resize();canvas.focus();raf=requestAnimationFrame(frame);
-  return ()=>{alive=false;cancelAnimationFrame(raf);observer.disconnect();releaseMusic();window.removeEventListener('keyup',release);window.removeEventListener('blur',blur);};
+  return ()=>{alive=false;cancelAnimationFrame(raf);observer.disconnect();audio.stop();releaseMusic();document.removeEventListener('visibilitychange',visibility);window.removeEventListener('keyup',release);window.removeEventListener('blur',blur);};
 }

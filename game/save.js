@@ -21,6 +21,7 @@ export function loadSave() {
       ...(data.metPonyo===true?{metPonyo:true}:{}),
       ...(data.fishing&&typeof data.fishing==='object'?{fishing:data.fishing}:{}),
       ...(data.home&&typeof data.home==='object'?{home:data.home}:{}),
+      ...(data.hike&&typeof data.hike==='object'?{hike:data.hike}:{}),
       ...(data.hawaii&&typeof data.hawaii==='object'?{hawaii:data.hawaii}:{}),
       ...(data.lakeside&&typeof data.lakeside==='object'?{lakeside:data.lakeside}:{}),
       ...(data.cooking&&typeof data.cooking==='object'?{cooking:data.cooking}:{}),

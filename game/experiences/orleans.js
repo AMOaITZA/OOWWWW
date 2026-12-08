@@ -2,8 +2,8 @@ import {width,height,at,stops,buildings,places,route,openGround,cityState,produc
 import {streetRenderer,mapArt} from '../orleans/streets.js';
 import {dir,rect,clamp,atlas,tram,label,ellipse} from '../orleans/paint.js';
 import {groups,exercises} from '../orleans/gym.js';
-import {targets,ringEnd,ringScore,rideTimes} from '../orleans/fair.js';
-import {actor,room,tables,stations,terrace,drawRide,workout,gameBoard,vista} from '../orleans/stage.js';
+import {targets,ringEnd,ringScore,rideTimes,rideProgress,trackPoint} from '../orleans/fair.js';
+import {actor,room,roomBase,tables,stations,terrace,drawRide,workout,gameBoard,vista} from '../orleans/stage.js';
 import {cityAudio} from '../orleans/sound.js';
 import {drawDancingPair} from '../dance.js';
 import {chooseOutfit} from '../wardrobe.js';
@@ -322,7 +322,29 @@ export function mount(root,data,api){
   g.setTransform(1,0,0,1,0,0);g.imageSmoothingEnabled=false;
   if(base())cityDraw(w,h);
   else{
-   rect(g,0,0,w,h,'#272732');const k=Math.min(w/480,h/270);stageBox={x:(w-480*k)/2,y:(h-270*k)/2,k};
+   const fit=Math.min(w/480,h/270),cover=Math.max(w/480,h/270);
+   let k=fit,focus=240;
+   if(w<h){
+    // In portrait, follow the riders or the walking couple at native RPG scale.
+    // Precision games retain the complete target board and its touch coordinates.
+    const board=a?.type==='magic'||a?.type==='rings',wide=board||a?.type==='workout'||a?.type==='film';
+    if(wide){
+     g.save();g.scale(cover,cover);g.translate((w/cover-480)/2,0);
+     if(scene==='club')roomBase(g,api,'club');else vista(g,api,clock,ctxPhase(),false);
+     g.restore();rect(g,0,0,w,h,'#302b3d8c');
+     if(a.type==='workout')k=Math.min(cover,w/282);
+    }else{
+     k=cover;
+     if(a?.type==='ride'){
+      const progress=rideProgress(a.id,a.time);
+      if(a.id==='coaster')focus=48+trackPoint(progress)[0]*383;
+      else if(a.id==='wheel')focus=a.time>21&&a.time<27?240:240+95*Math.sin(progress*Math.PI*2);
+      else focus=244+Math.cos(progress*Math.PI*7)*104;
+     }else if(scene!=='terrace')focus=a?.type==='dine'?tables[a.table][0]:p.x;
+    }
+   }else rect(g,0,0,w,h,'#272732');
+   const offsetX=k*480>w?clamp(w/2-focus*k,w-480*k,0):(w-480*k)/2;
+   stageBox={x:offsetX,y:(h-270*k)/2,k};
    g.save();g.translate(stageBox.x,stageBox.y);g.scale(k,k);
    if(a?.type==='ride')drawRide(g,api,a,clock,ctxPhase());
    else if(a?.type==='rings'||a?.type==='magic')gameBoard(g,api,a,clock);
@@ -332,7 +354,11 @@ export function mount(root,data,api){
    g.restore();
   }
   if(a?.type==='reward'){
-   const idx=prizes.findIndex(v=>v[0]===a.ids.at(-1));const y=h*.47-Math.sin(Math.min(a.time,1)*Math.PI/2)*8;
+   const idx=prizes.findIndex(v=>v[0]===a.ids.at(-1)),f=clamp(a.time/1.6,0,1),y=h*.49-Math.sin(f*Math.PI)*10;
+   if(['magic','rings','wheel','cups','coaster'].some(id=>at(id)&&dist(at(id),p)<45)&&scene==='city'){
+    atlas(g,api.assetImage(dir+'people.png'),6,4,2,w/2-68,y-35,39,51);
+    rect(g,w/2-45+8*f,y-4,12,4,'#dbb395');
+   }
    ellipse(g,w/2,y+5,27,10,'#4e394c99');atlas(g,api.assetImage(dir+'souvenirs.png'),idx,4,3,w/2-21,y-36,42,42);
   }
  }

@@ -16,7 +16,12 @@ export function actor(g,api,who,x,y,d='down',frame=0,scale=1,pose){
  g.restore();
 }
 const walkers=(g,api,a,b,t,d='down',scale=.84)=>{actor(g,api,'leo',a[0],a[1],d,2+Math.floor(t*7)%4,scale);actor(g,api,'itza',b[0],b[1],d,2+Math.floor(t*7)%4,scale);};
-export function roomBase(g,api,id){atlas(g,api.assetImage(dir+'rooms.png'),roomIndex[id]??0,2,2,0,0,480,270);}
+export function roomBase(g,api,id){if(id==='stall'){
+  atlas(g,api.assetImage(dir+'attractions.png'),2,2,2,0,0,480,270);
+  atlas(g,api.assetImage(dir+'street-atlas.png'),7,4,2,35,91,98,77);
+  for(const [i,x] of [[7,200],[8,230],[9,260]])atlas(g,api.assetImage(dir+'patisserie.png'),i,5,2,x,113,18,18);
+  return;
+ }atlas(g,api.assetImage(dir+'rooms.png'),roomIndex[id]??0,2,2,0,0,480,270);}
 function food(g,api,id,x,y,s=14){const i=products.findIndex(p=>p.id===id);if(i>=0)atlas(g,api.assetImage(dir+'patisserie.png'),i,5,2,x-s/2,y-s,s,s);}
 function table(g,x,y){
  for(const s of [-1,1]){rect(g,x+s*29-5,y-11,10,8,'#874f41');rect(g,x+s*29-6,y-10,12,1,'#ecad78');rect(g,x+s*29-5,y-1,2,8,'#5a4540');}
@@ -28,6 +33,7 @@ export function room(g,api,id,p,t,a){
  roomBase(g,api,id);const phase=api.lighting?.sample().phase;
  if(phase==='night')rect(g,0,0,480,270,'#30213e27');
  if(id==='club'){
+  atlas(g,api.assetImage(dir+'people.png'),7,4,2,229,69,27,37);
   for(const s of stations){
    machine(g,api,exercises[groups[s.key][0]].machine,s.x-34,s.y-45,68,49);
    rect(g,s.x-32,s.y+4,64,10,'#314846');label(g,s.key,s.x,s.y+12,7);
@@ -44,7 +50,8 @@ export function room(g,api,id,p,t,a){
  if(dining){
   const [x,y]=tables[idx],f=clamp(a.time/1.4,0,1);
   if(f<1){const sx=a.start.x,sy=a.start.y;
-   walkers(g,api,[sx-10+(x-32-sx+10)*f,sy+(y-sy)*f],[sx+10+(x+32-sx-10)*f,sy+(y-sy)*f],t,'up');}
+   const spread=Math.min(1,f*1.85),settle=clamp((f-.54)/.46,0,1);
+   walkers(g,api,[sx-10+(x-32-sx+10)*spread,sy+(y-sy)*settle],[sx+10+(x+32-sx-10)*spread,sy+(y-sy)*settle],t,'up');}
   else{actor(g,api,'leo',x-27,y+4,'right',Math.floor(t*.5)%7===6?1:0,.9,'eat');actor(g,api,'itza',x+27,y+4,'left',0,.9,'eat');}
  }else{
   const frame=p.moving?2+Math.floor(t*7)%4:Math.floor(t*.48)%9===8?1:0;

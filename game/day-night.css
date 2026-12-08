@@ -22,3 +22,5 @@
 #experience-content[data-scene-phase="dawn"] canvas:not(.retro-camera-preview){filter:sepia(.18) saturate(.92) hue-rotate(-8deg)}
 #experience-content[data-scene-phase="dusk"] canvas:not(.retro-camera-preview){filter:sepia(.3) brightness(.94) saturate(1.08)}
 @media(max-width:560px){.day-night-controls,.day-night-buttons{flex-wrap:wrap}}
+/* Keep the transport clock out of the open music drawer's hit area. */
+.experience-panel:has(.scene-music-panel:not([hidden])) > .scene-time{visibility:hidden}

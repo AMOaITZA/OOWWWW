@@ -58,6 +58,10 @@ export function mount(root,_data,api){
   const actions=node('div','cala-actions');
   const button=(label,fn)=>{const b=labeledButton(label,fn,'cala-button');actions.append(b);return b;};
   const interact=button('',act);
+  const cityBoat=button('Barco a Nueva Orleans',()=>{
+    if(getZone()!=='dock'||crossing||nest.phase!=='idle')return;
+    returning=true;toCity=true;crossing=1;target=null;keys.clear();refresh();
+  });
   const pickup=button('Buscar conchita',()=>{
     if(!reef.collect()){reef.seek();canvas.focus();return;}
     const wallet=normalizeHawaii(api.save.hawaii);wallet.shells=Math.min(999999,wallet.shells+1);
@@ -73,7 +77,7 @@ export function mount(root,_data,api){
   const pair={x:dock.x/TILE,y:dock.y/TILE,direction:'up',moving:false};
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   let x=api.arrival==='trail'?374:dock.x,y=api.arrival==='trail'?139:dock.y,view,cx=0,cy=0,target=null,clock=0,prev=0,raf=0,alive=true;
-  let toTrail=false,cheer=0;
+  let toTrail=false,toCity=false,cheer=0;
   if(api.arrival==='trail'){pair.direction='down';pair.x=x/TILE;pair.y=y/TILE;}
   let reef=null;
   pickup.hidden=true;
@@ -84,6 +88,7 @@ export function mount(root,_data,api){
     shell.dataset.zone=zone;shell.dataset.phase=phase;canvas.dataset.diving=String(diving);
     const label=zone==='trail'?'Entrar al sendero':zone==='dock'?'Volver en barco':zone==='nest'?'Cuidar el nido':zone==='swim'?(diving?'Salir a la superficie':'Bucear'):'';
     interact.hidden=!label||crossing>0||phase!=='idle';interact.textContent=label;
+    cityBoat.hidden=zone!=='dock'||crossing>0||phase!=='idle'||!api.save.orleans;
     left.hidden=right.hidden=guard.hidden=phase!=='walk';finish.hidden=phase==='idle';
     context=zone+phase+diving;
   }
@@ -109,7 +114,7 @@ export function mount(root,_data,api){
     }
     if(crossing>0){
       crossing=Math.max(0,crossing-dt*1.1);
-      if(!crossing){if(returning){if(toTrail)api.openExperience('hiking');else api.requestClose();return;}refresh();}
+      if(!crossing){if(returning){if(toTrail)api.openExperience('hiking');else if(toCity)api.openExperience('orleans');else api.requestClose();return;}refresh();}
     }else if(nest.phase!=='idle'){
       const previous=nest.phase;nest.tick(dt);
       if(previous!==nest.phase){

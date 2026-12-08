@@ -32,7 +32,7 @@ export function wheel(g,x,y,r,angle,night,passengers,art){
  rect(g,x-r*.54,y+3,r*1.08,3,'#946d51');for(let j=-2;j<=2;j++)rect(g,x+j*r*.22,y-2,1,6,'#785b49');
 }
 const nodes=[[0,.78],[.12,.66],[.33,.08],[.41,.15],[.55,.84],[.64,.67],[.75,.38],[.86,.55],[1,.78],[.89,.94],[.55,.94],[.15,.90]];
-function trackPoint(t){
+export function trackPoint(t){
  t=((t%1)+1)%1*nodes.length;const k=Math.floor(t),u=t-k;
  const sample=(i,j)=>nodes[(i+nodes.length)%nodes.length][j];
  return [0,1].map(j=>{const a=sample(k-1,j),b=sample(k,j),c=sample(k+1,j),d=sample(k+2,j);

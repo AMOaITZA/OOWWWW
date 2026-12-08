@@ -78,3 +78,17 @@ test('the secret balcony can be found on foot, paused, revisited and photographe
  await click(page,'Todas las luces · Reproducir');await click(page,'Omitir recorrido');await click(page,'Bajar a la ciudad');
  const state=(await read(page)).orleans;expect(state.secret).toBe(true);expect(state.memories.terraza.name).toBe('Todas las luces de la ciudad');expect(state.prizes.filter(p=>p==='estrella')).toHaveLength(1);
 });
+test('on a portrait phone a custom routine keeps both partners present and the ferry returns from Hawaii',async({page})=>{
+ test.setTimeout(120000);await page.setViewportSize({width:390,height:844});await enter(page);
+ await venue(page,'Together Strength Club',15000);await click(page,'Mi rutina');
+ const choose=page.getByRole('combobox',{name:'Ejercicio para añadir'});
+ for(const exercise of ['bici','jalon']){await choose.selectOption(exercise);await click(page,'Añadir estación');}
+ await click(page,'Comenzar rutina');await page.clock.runFor(6500);await click(page,'Finalizar ejercicio');
+ await click(page,'Continuar la rutina');await page.clock.runFor(7000);await click(page,'Finalizar ejercicio');
+ await click(page,'Salir con ropa del club');await click(page,'Plano');await click(page,'Together Strength Club');
+ await page.clock.runFor(3500);await click(page,'Subir al tranvía');await click(page,'Viajar fuera de la ciudad');await click(page,'Hawái');
+ await page.clock.runFor(2000);await expect(b(page,'Barco a Nueva Orleans')).toBeVisible();
+ await click(page,'Barco a Nueva Orleans');await page.clock.runFor(500);await expect(b(page,'Plano')).toBeVisible();
+ const s=await read(page);expect(s.orleans.routine).toEqual(['bici','jalon']);expect(s.outfits.itza).toMatchObject({look:'hombros',hair:'rosa'});
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1);
+});

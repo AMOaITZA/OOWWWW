@@ -7,7 +7,7 @@ async function enter(page,{position={x:24,y:33},outfits={leo:{},itza:{}}}={}){
     const imageIds=new WeakMap();let nextImageId=0;
     window.__worldArtDraws=[];
     CanvasRenderingContext2D.prototype.drawImage=function(...args){
-      const image=args[0],src=typeof image?.src==='string'?image.src:'';
+      const image=args[0],src=image?.src||image?.dataset?.assetSource||'';
       if(this.canvas.id==='world'){
         const width=args.length===9?args[7]:args.length===5?args[3]:image.naturalWidth;
         const height=args.length===9?args[8]:args.length===5?args[4]:image.naturalHeight;

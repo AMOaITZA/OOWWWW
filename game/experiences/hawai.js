@@ -47,6 +47,13 @@ export function mount(root,_data,api){
     const symbol=node('span','hawaii-destination-icon',icon);symbol.setAttribute('aria-hidden','true');
     button.append(symbol,node('strong','',short));travel.append(button);zoneButtons.set(id,button);
   }
+  const ferry=labeledButton('Barco a Nueva Orleans',()=>{
+    if(action==='explore'&&!busy()&&!route.length)api.openExperience('orleans');
+  },'hawaii-city-ferry');
+  shell.append(ferry);
+  function updateFerry(){
+    ferry.hidden=!api.save.orleans||action!=='explore'||busy()||route.length>0||Math.hypot(pair.x-320,pair.y-299)>36;
+  }
   const status=node('p','hawaii-status','Leo: mi lugar favorito sigue siendo contigo.');
   status.setAttribute('role','status');status.setAttribute('aria-live','polite');
   const interaction=node('section','hawaii-interaction');interaction.setAttribute('aria-label','Actividad de la isla');
@@ -92,6 +99,7 @@ export function mount(root,_data,api){
   }
   function say(line){speak(line);api.onLeoSay?.(line);}
   function render(){
+    updateFerry();
     const zone=nearby;
     wallet.textContent='◌ '+state.shells;wallet.title=state.shells+' conchitas';
     memories.textContent=state.dances+' bailes · '+Object.values(state.drinks).reduce((total,n)=>total+n,0)+' bebidas · '+state.giraffePets+' cariñitos a la jirafa';
@@ -139,6 +147,7 @@ export function mount(root,_data,api){
     status.dataset.hawaiiDrink=drink.id;render();draw();schedule();
   }
   function updateNearby(){
+    updateFerry();
     const zone=hawaiiZoneAt(pair.x,pair.y);
     if(zone?.id!==nearby?.id){nearby=zone;if(zone?.id!=='bar')menuOpen=false;if(zone?.id!=='giraffe')giraffeMenu=false;render();}
   }

@@ -41,6 +41,12 @@ function posedActor({who,pose,frame,outfits,getCharacterImage,getRawImage,getPos
       // Use the equipped shirt where the rear locks part above the seated torso.
       const upperBack=pose==='tv'&&y<36&&!output.data[(y*32+x)*4+3];
       if(!hair&&!upperBack)continue;
+      // The center of the shirt shows through the part between the two rear locks.
+      // A seated body can leave this patch blank for the walking layer to fill.
+      if(upperBack&&who==='itza'&&y>=31&&x>=14&&x<=17){
+        output.data.set(raw.data.subarray(original,original+4),(y*32+x)*4);
+        continue;
+      }
     }
     output.data.set(personalized.data.subarray(from,from+4),(y*32+x)*4);
   }

@@ -58,19 +58,30 @@ export function drawTraining(g,api,who,ex,x,y,t,sport){
  const limb=(a,b,color,thick=4)=>{line(g,...a,...b,'#35383e',thick+2);line(g,...a,...b,color,thick);};
  g.save();g.translate(x,y);g.scale(1.36,1.36);g.translate(...hip);
  const dx=hand[0],dy=hand[1],hx=shoulder[0],hy=shoulder[1];
+ const other=gymPose(ex.id,['cinta','eliptica','bici','curl','martillo'].includes(ex.id)?t+Math.PI/2.8:t);
+ const offset=([x,y])=>[x+3,y-1];
+ limb([2,0],offset(other.knee),'#424755',3);limb(offset(other.knee),offset(q.farFoot||other.foot),'#454755',3);
+ limb(offset(shoulder),offset(other.elbow),shirt,3);limb(offset(other.elbow),offset(other.hand),'#aa7e6a',2);
+
  if(gear.startsWith('cable')){const fixed=gear==='cableHigh'?[24,-31]:gear==='cableLow'?[25,16]:[27,-5];
   line(g,...fixed,...hand,'#2f383e',1);ellipse(g,...fixed,2,2,'#c4c0ae');
   for(let i=0;i<4;i++)rect(g,26,6+i*2-Math.abs(dy)*.19,8,1,'#697777');}
- if(q.farFoot){limb([0,0],[-3,8],'#555764');limb([-3,8],q.farFoot,'#555764');}
+
  limb([0,0],knee,'#525562');limb(knee,foot,'#53535a');rect(g,foot[0]-2,foot[1],7,2,'#e6ddc7');
  limb([0,1],shoulder,shirt,8);
+ if(sheet){g.save();g.translate(hx,hy);
+  // Rotate the actual jersey with the torso, leaving head and forearms independent.
+  g.rotate(Math.atan2(-hy,-hx)-Math.PI/2);
+  g.drawImage(sheet,10,48+28,13,9,-5,0,10,Math.max(8,Math.hypot(hx,hy)));g.restore();}
  if(sheet)g.drawImage(sheet,(Math.floor(t*.45)%8===7?32:0),48,32,25,Math.round(hx-12),Math.round(hy-17),22,19);
  limb(shoulder,elbow,shirt,4);limb(elbow,hand,'#ca997a',3);
  if(['bar','weight','vertical'].includes(gear)){
   g.save();g.translate(dx,dy);if(gear==='vertical')g.rotate(Math.PI/2);
   const l=gear==='bar'?10:4;line(g,-l,0,l,0,'#bdc7bc',2);
   for(const k of [-l,l]){rect(g,k-1,-3,3,7,'#35464b');rect(g,k-1,-2,1,5,'#8eaaa7');}g.restore();
- }else if(gear==='lever'){line(g,20,11,dx,dy,'#67928d',3);rect(g,dx-2,dy-1,4,2,'#424b4b');}
+ }else if(gear==='fixed'){line(g,dx-9,dy,dx+10,dy,'#3c484a',3);line(g,dx-9,dy-1,dx+10,dy-1,'#c9cebc');}
+ else if(gear==='belt'){for(let i=0;i<7;i++){const strip=(i*6+t*16)%39;rect(g,strip-18,20-hip[1],3,1,'#899790');}}
+ else if(gear==='lever'){line(g,20,11,dx,dy,'#67928d',3);rect(g,dx-2,dy-1,4,2,'#424b4b');}
  else if(gear==='sled'||gear==='roller'){line(g,15,12,...foot,'#718789',3);ellipse(g,...foot,gear==='sled'?5:3,3,'#608a85');}
  else if(gear==='pedal'){line(g,10,11,...foot,'#d3af75',2);line(g,foot[0]-3,foot[1]+2,foot[0]+3,foot[1]+2,'#293a3e',2);}
  g.restore();

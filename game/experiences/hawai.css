@@ -67,3 +67,5 @@
  .hawaii-drink-details span,.hawaii-drink-hint{display:none}
 }
 @media(max-height:480px){#experience-content .hawaii-status{font-size:20px}}
+
+.hawaii-city-ferry{position:absolute;z-index:4;left:12px;top:74px;max-width:42%;padding:8px 12px;border:1px solid #baa980;background:#30433aeb;color:#ffeed2;font:12px Georgia,serif;cursor:pointer}

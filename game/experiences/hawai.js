@@ -1,7 +1,6 @@
 import {drawGiraffe,drawCare,affection,seatedRiders} from '../giraffe.js';
 import {mountFlight} from './rainbow.js';
 import {flightAudio} from '../rainbow-audio.js';
-import {drawItzaCloseup,itzaPortraitUrl} from '../itza-portrait.js';
 import {node,labeledButton} from './dom.js';
 import {beachActor,beachSheets,beachDance} from '../beach-outfits.js';
 import {getHairColor} from '../hair.js';
@@ -194,7 +193,6 @@ export function mount(root,_data,api){
     ctx.save();ctx.translate(px,py);
     if(face==='left'){ctx.translate(32,0);ctx.scale(-1,1);}
     ctx.drawImage(source,frame*32,row*48,32,48,0,0,32,48);
-    if(who==='itza')drawItzaCloseup(ctx,api.assetImage?.(itzaPortraitUrl),'playa',row,frame,0,0,32,48);
     ctx.restore();
   }
   function fallback(){
@@ -233,7 +231,7 @@ export function mount(root,_data,api){
     }
     if(action==='dance'){
       const metadata=drawDancingPair(ctx,{x:pair.x,y:pair.y,time:clock-danceStarted,reducedMotion:preference.matches,outfits:beachLooks,bodySheet:beachDance,
-        portrait:api.assetImage?.(itzaPortraitUrl),getCharacterImage:(_url,who)=>islandActor(who),getRawImage:(_url,who)=>api.assetImage?.(beachSheets[who]),getDanceImage:api.assetImage});
+        getCharacterImage:(_url,who)=>islandActor(who),getRawImage:(_url,who)=>api.assetImage?.(beachSheets[who]),getDanceImage:api.assetImage});
       canvas.dataset.danceFrame=String(metadata?.frame??0);canvas.dataset.dancePhase=metadata?.phase||'dance';
     }else{
       const frame=moving?2+Math.floor(clock*8)%4:0;

@@ -1,3 +1,4 @@
+import {uniform} from './orleans/sportswear.js';
 import {beachSheets,beachDance} from './beach-outfits.js';
 import manifest from './data/assets.json';
 import {CHARACTERS,equipmentUrls,getLookOptions} from './wardrobe.js';
@@ -50,7 +51,8 @@ export function outfitImage(url,outfits){
     const look=manifest.characters[who].looks.find(option=>option.sheet===url);
     if(!look)continue;
     const profile='walk-'+look.id;
-    return who==='itza'?hairVariant(image,profile,getHairColor(outfits)):image;
+    const actor=who==='itza'?hairVariant(image,profile,getHairColor(outfits)):image;
+    return ['adidas','hombros'].includes(look.id)?uniform(actor,who,outfits?.[who]?.kit):actor;
   }
   return image;
 }
@@ -79,7 +81,7 @@ export function prepareVillageAssets(){
 const scenes=new Map();
 export function prepareSceneAssets(id){
   if(!scenes.has(id)){
-    const task=id==='boda'?Promise.all([loadWeddingImages(),load(manifest.appearance.itzaWeddingPortrait)]):id==='armario'?prepareLooks():
+    const task=id==='boda'?Promise.all([loadWeddingImages(),load(manifest.appearance.itzaWeddingPortrait),...values(manifest.dance).map(url=>load(url)),load('wedding:leo-walk'),load('wedding:itza-walk')]):id==='armario'?prepareLooks():
       sceneFiles[id]?Promise.all(sceneFiles[id].map(url=>load(url))):null;
     if(task)scenes.set(id,task);
   }

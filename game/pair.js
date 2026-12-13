@@ -26,11 +26,14 @@ export function drawCharacter(ctx,x,y,who,direction,frame,getImage,outfits){
   ctx.drawImage(sheet,frame*32,row*48,32,48,0,0,32,48);
   ctx.restore();
 }
-export function drawPair(ctx,pair,getImage,outfits){
+export function drawPair(ctx,pair,getImage,outfits,softShadow=false){
   const sx=Math.round(pair.x*TILE),sy=Math.round(pair.y*TILE);
   // Un reloj para ambos: andar sincronizado aun con atuendos diferentes.
   const frame=pair.moving?2+Math.floor((pair.walkClock??pair.clock)/0.13)%4:blinkFrame(pair.idleClock??pair.clock);
-  ctx.fillStyle='#527B56';ctx.fillRect(sx-22,sy-2,44,5);
+  if(softShadow){
+    ctx.fillStyle='#291e3659';
+    for(const side of [-1,1]){ctx.beginPath();ctx.ellipse(sx+side*14,sy-1,13,3,0,0,Math.PI*2);ctx.fill();}
+  }else{ctx.fillStyle='#527B56';ctx.fillRect(sx-22,sy-2,44,5);}
   const y=sy-46;
   if(pair.direction==='up'||pair.direction==='down'){
     drawCharacter(ctx,sx-32,y,'leo',pair.direction,frame,getImage,outfits);

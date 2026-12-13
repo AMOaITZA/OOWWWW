@@ -6,7 +6,7 @@ import {exercises,groups,drawTraining,machine} from './gym.js';
 import {wheel,coaster,cups,targets,bottles,star,targetColors,ringEnd,rideProgress,rideTimes} from './fair.js';
 import {products,sequence} from './city.js';
 export const roomIndex={flowers:0,bakery:1,jazz:2,club:3,stall:1};
-export const tables=[[117,204],[247,225],[368,198]];
+export const tables=[[86,196],[240,218],[394,196]];
 export const stations=Object.keys(groups).map((key,i)=>({key,x:63+i%4*116,y:i<4?153:228}));
 export function actor(g,api,who,x,y,d='down',frame=0,scale=1,pose){
  g.save();g.translate(Math.round(x),Math.round(y));g.scale(scale,scale);
@@ -24,51 +24,85 @@ export function roomBase(g,api,id){if(id==='stall'){
   return;
  }atlas(g,api.assetImage(dir+'rooms.png'),roomIndex[id]??0,2,2,0,0,480,270);}
 function food(g,api,id,x,y,s=14){const i=products.findIndex(p=>p.id===id);if(i>=0)atlas(g,api.assetImage(dir+'patisserie.png'),i,5,2,x-s/2,y-s,s,s);}
+function chairs(g,x,y){
+ ellipse(g,x,y+10,58,7,'#41253a50');
+ for(const s of [-1,1]){
+  const cx=x+s*39;
+  for(const j of [-1,1])line(g,cx+j*7,y-5,cx+j*9,y+11,'#533034',3);
+  rect(g,cx-10,y-8,21,5,'#482834');rect(g,cx-10,y-9,20,4,'#ad5953');
+  rect(g,cx-9,y-9,17,1,'#ffb482');
+  for(const dx of [0,5]){
+   line(g,cx+s*(9+dx),y-6,cx+s*(12+dx),y-29,'#653635',3);
+   ellipse(g,cx+s*(12+dx),y-30,2,2,'#e2a352');
+  }
+  rect(g,cx+(s<0?-18:10),y-27,9,12,'#824038');
+  rect(g,cx+(s<0?-17:11),y-26,7,9,'#b26b49');
+ }
+}
 function table(g,x,y){
- for(const s of [-1,1]){rect(g,x+s*29-5,y-11,10,8,'#874f41');rect(g,x+s*29-6,y-10,12,1,'#ecad78');rect(g,x+s*29-5,y-1,2,8,'#5a4540');}
- rect(g,x-14,y-1,3,10,'#6f4940');rect(g,x+12,y-1,3,10,'#6f4940');
- ellipse(g,x,y-4,23,9,'#7e5043');ellipse(g,x,y-7,23,8,'#d3a37c');ellipse(g,x,y-8,20,6,'#dcb990');
- rect(g,x-2,y-16,4,6,'#7eafa1');line(g,x,y-16,x-2,y-20,'#5d895e');ellipse(g,x-1,y-20,2,2,'#c56e82');
+ ellipse(g,x,y+11,13,3,'#553039');ellipse(g,x,y+10,10,2,'#bf8152');
+ rect(g,x-4,y-12,8,22,'#61383a');rect(g,x-2,y-11,2,20,'#bd865f');
+ ellipse(g,x,y-9,29,11,'#573038');ellipse(g,x,y-11,29,10,'#bd7045');
+ ellipse(g,x,y-14,29,10,'#f2c68a');ellipse(g,x,y-14,27,9,'#b67447');
+ ellipse(g,x,y-14,25,8,'#da985d');ellipse(g,x,y-14,18,7,'#ffebc9');
+ for(const d of [-1,1]){
+  ellipse(g,x+d*15,y-12,8,4,'#aa6850');ellipse(g,x+d*15,y-13,8,4,'#ffe4bb');
+  ellipse(g,x+d*15,y-13,6,3,'#fff7e2');
+  line(g,x,y-20,x+5*d,y-28,'#556841',2);ellipse(g,x+d*5,y-27,3,1.5,'#749858');
+ }
+ ellipse(g,x,y-21,4,5,'#518d7e');rect(g,x-2,y-26,2,7,'#a4ceb0');
+ for(const d of [-1,0,1]){ellipse(g,x+d*3,y-31+Math.abs(d)*2,3,3,d?'#e99186':'#b83b56');rect(g,x+d*3-1,y-32+Math.abs(d)*2,2,1,'#ffe8bc');}
 }
 export function room(g,api,id,p,t,a){
  roomBase(g,api,id);const phase=api.lighting?.sample().phase;
  if(phase==='night')rect(g,0,0,480,270,'#30213e27');
  if(id==='club'){
-  atlas(g,api.assetImage(dir+'people.png'),7,4,2,229,69,27,37);
+
   for(const s of stations){
-   machine(g,api,exercises[groups[s.key][0]].machine,s.x-34,s.y-45,68,49);
+   ellipse(g,s.x,s.y,43,6,'#180e2180');
+   machine(g,api,exercises[groups[s.key][0]].machine,s.x-42,s.y-65,84,66);
    rect(g,s.x-32,s.y+4,64,10,'#314846');label(g,s.key,s.x,s.y+12,7);
   }
  }else{
-  atlas(g,api.assetImage(dir+'people.png'),6,4,2,220,64,32,44);
-  for(let i=0;i<4;i++){const k=(t*.52+i/4)%1;line(g,245+Math.sin(k*5+i)*3,110-k*15,246+Math.sin(k*5+i)*3,108-k*15,'#f9ead286');}
+  const ledge={bakery:116,jazz:103,flowers:116,stall:131}[id]||116;
+  g.save();g.beginPath();g.rect(0,0,480,ledge);g.clip();
+  atlas(g,api.assetImage(dir+'people.png'),6,4,2,159+Math.sin(t*.7)*9,ledge-56+Math.sin(t*2),66,86);
+  g.restore();
+  for(let i=0;i<4;i++){const k=(t*.52+i/4)%1;line(g,210+Math.sin(k*5+i)*3,110-k*15,211+Math.sin(k*5+i)*3,108-k*15,'#f9ead286');}
   if(a?.type==='prepare'){
-   const f=clamp(a.time/2,0,1);food(g,api,a.item,222+f*38,111+f*8,16);
-   line(g,230,100,225+f*27,108,'#cb9979',3);
+   const f=clamp(a.time/2,0,1);food(g,api,a.item,201+f*34,105+f*16,21);
+   line(g,189,100,201+f*34,102+f*14,'#cb9979',3);
   }
  }
  const dining=a?.type==='dine',idx=dining?a.table:-1;
  const foregroundTables=[];
  if(id!=='club')for(const [i,[x,y]] of tables.entries()){
+  if(i===idx||y+4<p.y)chairs(g,x,y);
   if(i!==idx&&y+4<p.y)table(g,x,y);else foregroundTables.push([i,x,y]);
  }
  if(dining){
   const [x,y]=tables[idx],f=clamp(a.time/1.4,0,1);
   if(f<1){const sx=a.start.x,sy=a.start.y;
    const spread=Math.min(1,f*1.85),settle=clamp((f-.54)/.46,0,1);
-   walkers(g,api,[sx-10+(x-32-sx+10)*spread,sy+(y-sy)*settle],[sx+10+(x+32-sx-10)*spread,sy+(y-sy)*settle],t,'up');}
-  else{actor(g,api,'leo',x-27,y+4,'right',Math.floor(t*.5)%7===6?1:0,.9,'eat');actor(g,api,'itza',x+27,y+4,'left',0,.9,'eat');}
+   walkers(g,api,[sx-16+(x-39-sx+16)*spread,sy+(y+9-sy)*settle],[sx+16+(x+39-sx-16)*spread,sy+(y+9-sy)*settle],t,'up',1.38);}
+  else for(const [who,s] of [['leo',-1],['itza',1]]){
+   const nod=Math.max(0,Math.sin((a.time-1.8)*Math.PI/2.1));
+   actor(g,api,who,x+39*s-s*nod*2,y+11+nod,s<0?'right':'left',(t+s*.67)%4<.15?1:0,1.42,'eat');
+  }
  }else{
   const frame=p.moving?2+Math.floor(t*7)%4:Math.floor(t*.48)%9===8?1:0;
-  for(const [who,dx] of [['leo',-10],['itza',10]])actor(g,api,who,p.x+dx,p.y,p.dir,frame,.82);
+  for(const [who,dx] of [['leo',-17],['itza',17]])actor(g,api,who,p.x+dx,p.y,p.dir,frame,1.38);
  }
  for(const [i,x,y] of foregroundTables){
+  if(i!==idx)chairs(g,x,y);
   table(g,x,y);
   if(i===idx&&a.time>1.4){const k=(a.time-1.4)%3.8,lift=Math.max(0,Math.sin((k-.4)*Math.PI/2.1));
    const elapsed=a.time-(a.shareAt??-10),reach=elapsed<2?Math.sin(Math.PI*clamp(elapsed/2,0,1)):0;
    for(const s of [-1,1]){
-    const px=x+s*((13+lift*12)*(1-reach)+3*reach),py=y-8-lift*15*(1-reach)-reach*13;
-    line(g,x+s*25,y-15,px,py,'#c39679',2);food(g,api,a.item,px,py+2,a.kind==='drink'?10:Math.max(7,13-Math.floor(a.time/4)%4));
+    const px=x+s*((15+lift*12)*(1-reach)+3*reach),py=y-13-lift*9*(1-reach)-reach*13;
+    line(g,x+s*30,y-15,px,py,'#a26858',4);line(g,x+s*30,y-16,px,py,'#e3ad8c',2);
+    if(a.kind==='drink')for(let j=0;j<2;j++){const u=(t+j*.5)%1;line(g,px+j*3,py-12-u*9,px+j*3+Math.cos(t*5),py-15-u*9,'#fff9e6a1');}
+    food(g,api,a.item,px,py+2,a.kind==='drink'?16:Math.max(10,17-Math.floor(a.time/4)%4));
     if(a.kind==='eat'&&k>2)for(let j=0;j<3;j++)rect(g,x+s*(11+j*3),y-6+j%2,1,1,'#805c39');
    }}
  }
@@ -209,22 +243,48 @@ export function gameBoard(g,api,a,t){
 }
 // Hip positions relative to each illustrated seat, bench, belt or pedal crank.
 const anchors={
- banca:[6,157],inclinado:[-1,156],press:[-3,168],pec:[7,169],jalon:[4,170],
- remo:[-2,170],palanca:[6,169],dominada:[-5,155],prensa:[18,180],
- extension:[5,156],femoral:[0,157],hip:[17,169],bulgara:[27,155],
- predicador:[3,156],trimaq:[8,169],hombro:[4,155],posterior:[8,169],
- cinta:[-2,160],bici:[-25,133],eliptica:[-16,152]
+ banca:[13,154],inclinado:[15,156],press:[-17,171],pec:[14,169],jalon:[-15,171],
+ remo:[-15,171],palanca:[14,169],dominada:[-6,158],prensa:[-9,177],
+ extension:[21,156],femoral:[-7,154],hip:[32,163],bulgara:[58,157],
+ predicador:[16,156],trimaq:[11,169],hombro:[18,154],posterior:[12,169],
+ cinta:[0,155],bici:[-33,125],eliptica:[-17,157],
+ cruce:[-16,169],pullover:[-15,169],triceps:[-12,169],curlpolea:[-14,169]
 };
 export function workout(g,api,a,t){
  roomBase(g,api,'club');const ex=exercises[a.id];
  for(const [i,who] of ['leo','itza'].entries()){
-  const x=146+i*173,active=a.who==='ambos'||a.who===who;
+  const x=142+i*196,active=a.who==='ambos'||a.who===who;
   if(active){
-   const [dx,y]=anchors[a.id]||[0,175];
+   const [dx,y]=anchors[a.id]||[0,168];
    const equipment=a.id==='femoral'?0:ex.machine;
-   machine(g,api,equipment,x-65,99,122,108);
-   if(a.time<1.1)actor(g,api,who,x-20+18*a.time,221,'right',2+Math.floor(t*7)%4,1.1);
-   else drawTraining(g,api,who,ex,x+dx,y,t+i*.28,a.sport);}
-  else{bench(g,x,207);actor(g,api,who,x,209,'left',Math.floor(t)%7===0?1:0,1,'eat');}
+   const reverse=equipment===2||equipment===5||equipment===6;
+   const left=equipment===-1?x-69:x;
+   if(a.id!=='movil'){
+    ellipse(g,left,215,equipment<0?34:81,8,'#170f2170');
+    g.save();g.translate(left,0);if(reverse)g.scale(-1,1);
+    const w=equipment<0?68:170;
+    machine(g,api,equipment,-w/2,83,w,136);g.restore();
+    if(a.id==='hombro'||a.id==='predicador'||a.id==='extension'){
+     // Foot rail for the high adjustable seat.
+     rect(g,x+35,192,36,5,'#291e29');rect(g,x+36,191,34,2,'#b18a6c');
+     line(g,x+45,196,x+37,209,'#3b282c',4);
+    }
+   }
+   const u=clamp(a.time/1.1,0,1);
+   if(u<1){
+    const side=reverse?-1:1;
+    const walk=clamp(u*1.35,0,1),settle=clamp((u-.74)/.26,0,1);
+    actor(g,api,who,x+dx+side*50*(1-walk),222+(y+44-222)*settle,side>0?'left':'right',walk<1?2+Math.floor(t*7)%4:0,1.89);
+   }
+   else drawTraining(g,api,who,ex,x+dx,y,a.time-1.1+i*.28,a.sport);
+  }else{
+   const look=i?'left':'right';
+   ellipse(g,x,217,28,5,'#26182266');
+   actor(g,api,who,x,217,look,t%4<.16?1:0,1.9);
+   const side=i?-1:1;
+   const lift=Math.sin(t*5)*3;
+   line(g,x+5*side,190,x+19*side,184+lift,'#282533',7);
+   ellipse(g,x+20*side,183+lift,4,4,i?'#edb490':'#c49272');
+  }
  }
 }

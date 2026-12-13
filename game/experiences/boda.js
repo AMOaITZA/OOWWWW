@@ -3,7 +3,7 @@ import {drawWeddingCastle,weddingAssetStatus} from '../wedding-assets.js';
 import manifest from '../data/assets.json' with {type:'json'};
 import PAIR_ANCHORS from '../data/character-frames.json' with {type:'json'};
 
-// La ceremonia conserva el reproductor montado: nunca solicita reproducción de audio.
+import {dance,lanterns,petals,weddingMusic,waltzSeconds} from '../wedding-waltz.js';
 export const WEDDING_STAGES=[
   {id:'welcome',name:'La llegada',caption:'Nuestro castillo',line:'Mira, amor. Hasta aquí nos trajo este pequeño mundo.',asset:'idle',frames:2,duration:1.25},
   {id:'vows',name:'Nuestras promesas',caption:'Nuestros votos',line:'Prometo elegirte cada día, incluso en los días difíciles.',asset:'vows',frames:4,duration:.8},
@@ -38,6 +38,8 @@ export function weddingPose(stage,time,reduced=false){
 
 export function mount(root,_data,api){
   let index=0,clock=0,alive=true,last=0,frameHandle=0;
+  const score=weddingMusic(api);
+  let fullDance=false;
   let autoStory=false,storyClock=0,transition=0,previousFrame=null,lastAssetStatus='';
   const motion=window.matchMedia('(prefers-reduced-motion: reduce)');
   let reduced=motion.matches;
@@ -69,7 +71,13 @@ export function mount(root,_data,api){
     next.focus({preventScroll:true});
   },'wedding-nav wedding-yes');
   const counter=node('p','wedding-progress');
-  controls.append(back,next,replay,auto,yes);
+  const waltz=labeledButton('Bailar el vals',()=>{
+    autoStory=false;updateAuto();setStage(4);fullDance=true;clock=2;
+    story.textContent='Un paso, dos, tres… y otra vuelta contigo.';
+    score.enable();
+  },'wedding-nav wedding-waltz');
+  controls.addEventListener('click',score.enable);
+  controls.append(back,next,waltz,replay,auto,yes);
   shell.append(status,stageName,caption,canvas,artNotice,story,counter,controls);root.append(shell);
 
   function rectangle(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(Math.round(x),Math.round(y),w,h);}
@@ -105,6 +113,7 @@ export function mount(root,_data,api){
     }
     // Sparse petals sit on the floor without opaque atlas tiles.
     for(let i=0;i<14;i++)rectangle(215+(i*19)%52,222+(i*13)%39,2,1,i%2?'#e1a7b6':'#f5d8cd');
+    lanterns(ctx,stage.id,time);
     // Both arch generations keep their intrinsic ratio at an integer 2×.
     // The illustrated background never bakes an altar or the protagonists in.
     const newArch=api.getWeddingImage('arch-v2'),arch=newArch||api.getWeddingImage('arch');
@@ -142,21 +151,22 @@ export function mount(root,_data,api){
     canvas.dataset.frame=String(pose.frame);
     canvas.dataset.backdrop=api.getWeddingImage('cinematic-background')?'illustrated':'fallback';
   }
-  function particles(time,stage){
-    if(reduced||!['kiss','celebrate','end'].includes(stage.id))return;
-    const hearts=api.getWeddingImage('hearts'),sparkles=api.getWeddingImage('sparkles');
-    const count=stage.id==='end'?4:stage.id==='celebrate'?10:6;
-    for(let i=0;i<count;i++){
-      const x=i%2?318+(i*29)%133:20+(i*29)%133;
-      const y=((i*47+225-time*(6+i%3*2))%190+190)%190+20;
-      const effect=i%2===0?hearts:sparkles;
-      if(effect)ctx.drawImage(effect,(Math.floor(time*4+i)%6)*16,0,16,16,x,y,16,16);
-    }
-  }
   function redraw(){
     if(!alive)return;
     const stage=stageFor(index),time=reduced?0:clock;
-    drawBackdrop(time);drawPairSprite(stage,clock);particles(time,stage);
+    const aspect=shell.clientWidth/Math.max(1,shell.clientHeight);
+    const zoom=reduced||aspect<1?1:1+({welcome:.04,vows:.08,kiss:.1,hug:.08,end:.045}[stage.id]||0)*Math.min(time/3,1);
+    ctx.save();ctx.translate(240,210);ctx.scale(zoom,zoom);ctx.translate(-240,-210);
+    drawBackdrop(time);
+    const elapsed=clock-2;
+    const dancing=stage.id==='celebrate'&&elapsed>=0&&elapsed<waltzSeconds;
+    const step=dancing&&dance(ctx,api,elapsed,reduced,aspect);
+    if(!step?.ready)drawPairSprite(stage,clock);
+    else canvas.dataset.frame=String(step.frame);
+    canvas.dataset.dance=step?.ready?step.phase:'';
+    score.play(dancing?elapsed:-1);
+    if(!reduced)petals(ctx,time,stage.id);
+    ctx.restore();
     if(previousFrame&&transition>0){
       ctx.globalAlpha=transition/.5;ctx.drawImage(previousFrame,0,0);ctx.globalAlpha=1;
       ctx.fillStyle='#fff3d9';ctx.globalAlpha=Math.sin(transition/.5*Math.PI)*.08;
@@ -182,7 +192,7 @@ export function mount(root,_data,api){
       previousFrame=document.createElement('canvas');previousFrame.width=480;previousFrame.height=270;
       previousFrame.getContext('2d').drawImage(canvas,0,0);transition=.5;
     }else{previousFrame=null;transition=0;}
-    index=nextIndex;clock=0;storyClock=0;
+    index=nextIndex;clock=0;storyClock=0;fullDance=false;
     const stage=stageFor(index);
     if(stage.id==='end')api.onMilestone?.('wedding');
     shell.dataset.stage=stage.id;
@@ -199,6 +209,9 @@ export function mount(root,_data,api){
     const dt=last?Math.min(.05,(timestamp-last)/1000):0;last=timestamp;
     clock+=dt;transition=Math.max(0,transition-dt);
     if(!transition)previousFrame=null;
+    if(fullDance&&clock>=2+waltzSeconds){
+      fullDance=false;story.textContent=stageFor(index).line;
+    }
     if(autoStory){
       storyClock+=dt;
       if(storyClock>=CHAPTER_SECONDS[index]){
@@ -210,6 +223,7 @@ export function mount(root,_data,api){
   }
   function visibility(){
     cancelAnimationFrame(frameHandle);last=0;
+    if(document.hidden)score.play(-1);
     if(!document.hidden&&alive)frameHandle=requestAnimationFrame(animate);
   }
   function motionChanged(event){
@@ -218,6 +232,7 @@ export function mount(root,_data,api){
   document.addEventListener('visibilitychange',visibility);motion.addEventListener('change',motionChanged);
   setStage(0);visibility();
   return ()=>{
+    controls.removeEventListener('click',score.enable);score.dispose();
     alive=false;cancelAnimationFrame(frameHandle);previousFrame=null;
     document.removeEventListener('visibilitychange',visibility);motion.removeEventListener('change',motionChanged);
   };

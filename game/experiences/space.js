@@ -305,7 +305,10 @@ export function mount(root,data,api){
   g.save();
   scrollX=scrollY=0;scale=1;
   if(film){
-   film.paint(film.t);
+   g.save();film.paint(film.t);g.restore();
+   const cuts=film.id==='launch'?[13,20,23.6]:film.id==='travel'?[2.8,8.4]:[];
+   const edge=Math.min(film.t,film.length-film.t,...cuts.map(at=>Math.abs(film.t-at)));
+   if(edge<.32){g.globalAlpha=1-edge/.32;rect(g,0,0,600,360,'#0b1027');g.globalAlpha=1;}
    if(!film.snapshot&&((film.id==='cosmi'&&film.t>24)||(film.id==='finale'&&film.t>31))){
     postcard(film.id,film.id==='cosmi'?'El primer vuelo':'Nuestro pequeño universo');film.snapshot=true;
    }
@@ -372,7 +375,11 @@ export function mount(root,data,api){
   const w=film||page||view?600:clamp(Math.round(360*aspect),270,600);
   if(canvas.width!==w||canvas.height!==360){canvas.width=w;canvas.height=360;}
   const k=Math.min(host.clientWidth/w,host.clientHeight/360);
-  canvas.style.width=w*k+'px';canvas.style.height=360*k+'px';
+  // Fill a wide display with a single continuous shot. Keep the active floor
+  // and the navigation controls in frame on ultrawide phones.
+  const wide=aspect>=600/360;
+  canvas.style.width=wide?'100%':w*k+'px';
+  canvas.style.height=wide?Math.min(host.clientWidth*.6,host.clientHeight*1.16)+'px':360*k+'px';
  }
  function tick(now){
   const dt=Math.max(0,Math.min(.075,(now-last)/1000));last=now;raf=requestAnimationFrame(tick);

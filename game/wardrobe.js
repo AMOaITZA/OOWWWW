@@ -26,6 +26,7 @@ export function getSelectedLook(outfits,who,isAvailable){
 export function chooseOutfit(outfits,who,id,isAvailable=()=>true){
   if(!getLookOptions(who).some(look=>look.id===id&&isAvailable(look.sheet)))return false;
   if(!outfits[who]||typeof outfits[who]!=='object')outfits[who]={};
+  delete outfits[who].kit;
   outfits[who].look=id;
   return true;
 }

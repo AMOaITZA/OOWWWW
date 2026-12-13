@@ -34,7 +34,7 @@ function landscape(api){
   if(port){
     // Trace the pier and the entire rigging, including the tip of the mast.
     g.save();g.translate(dock.x-42,220);g.scale(150/190,89/101);g.translate(-54,-154);
-    const outline=[[54,154],[171,154],[180,161],[185,143],[206,139],[216,143],[217,123],[217,109],[232,107],[253,163],[253,254],[50,254]];
+    const outline=[[61,142],[66,142],[66,131],[73,128],[78,131],[78,141],[81,141],[81,132],[85,129],[90,131],[91,141],[155,141],[155,131],[160,129],[164,131],[164,142],[168,142],[168,131],[173,128],[178,131],[178,155],[180,161],[185,143],[206,139],[216,143],[217,123],[217,109],[232,107],[253,163],[253,254],[50,256],[54,166],[59,159]];
     g.beginPath();outline.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.clip();
     g.drawImage(port,0,0);g.restore();
   }
@@ -164,7 +164,7 @@ export function mount(root,_data,api){
     ctx.save();
     if(swimming){ctx.beginPath();ctx.rect(x-46,y-59,92,38);ctx.clip();ctx.translate(0,Math.round(Math.sin(t*3)*1.5));}
     if(cheer&&clock-cheer<1.4)ctx.translate(0,-Math.abs(Math.sin((clock-cheer)*6))*4);
-    drawPair(ctx,pair,api.getCharacterImage,api.getOutfits());ctx.restore();
+    drawPair(ctx,pair,api.getCharacterImage,api.getOutfits(),true);ctx.restore();
     if(swimming){ctx.fillStyle='#d7ffedac';ctx.fillRect(x-30,y-20,20,1);ctx.fillRect(x+5,y-20,24,1);}
     if(crossing>0){ctx.fillStyle='rgba(37,65,66,'+(returning?1-crossing:crossing)+')';ctx.fillRect(cx,cy,view.width,view.height);}
     ctx.restore();

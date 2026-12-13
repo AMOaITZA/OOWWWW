@@ -15,6 +15,11 @@ export const buildings=[
   [970,267,185,151,3,'Together Strength Club'],[700,265,153,132,0,'Passage du Marché'],
   [117,822,153,84,6,'Marché du Port'],[996,815,146,76,6,'Billetterie du fleuve']
 ].map(([x,y,w,h,art,name])=>({x,y,w,h,art,name}));
+// Keep the original walkable blocks. Balconies and roofs project beyond them.
+export const elevations=buildings.map(b=>{
+ const w=Math.min(218,Math.round(b.w*1.28)),h=b.art===6?123:Math.min(198,Math.round(b.h*1.34));
+ return {...b,x:Math.round(b.x+(b.w-w)/2),w,h};
+});
 export const places=[
  ['wheel','Rueda de la fortuna',135,265],['coaster','Montaña rusa',330,180],['cups','Tazas de porcelana',495,255],
  ['magic','Puntería mágica',145,323],['rings','Lanzamiento de aros',485,323],

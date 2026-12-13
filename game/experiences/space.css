@@ -1,8 +1,8 @@
 #space-button:before,.star-icon{display:inline-block;background:url(/assets/game/space/orbits.webp) 0 100% / 400% 400% no-repeat;image-rendering:pixelated;vertical-align:middle;flex:none}
 #space-button:before{content:'';width:23px;height:23px;margin-right:3px}
 #space-button{display:flex;align-items:center;justify-content:center}
-.cosmos{position:absolute;inset:0;overflow:hidden;background:#0b1027 url(/assets/game/space/night.webp) center/cover;color:#fff2d4;font:17px/1.15 'VT323',monospace;isolation:isolate}
-.cosmos .stage{position:absolute;inset:0;margin:auto;image-rendering:pixelated;touch-action:none;outline:none;cursor:pointer}
+.cosmos{position:absolute;inset:0;overflow:hidden;background:#0b1027;color:#fff2d4;font:17px/1.15 'VT323',monospace;isolation:isolate}
+.cosmos .stage{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);max-width:none;max-height:none;image-rendering:pixelated;touch-action:none;outline:none;cursor:pointer}
 .cosmos [hidden],#experience-content:has(.cosmos[data-busy=true])>.camera-open-control{display:none!important}
 .cosmos button{font:18px/1 'VT323',monospace;background:#302b51f5;color:#fff0cf;box-shadow:0 2px #110f24;border:1px solid #b8a1c6;border-radius:3px;min-height:40px;padding:6px 12px;cursor:pointer;display:inline-flex;justify-content:center;align-items:center;gap:6px}
 .cosmos button:is(:focus-visible,:hover,.primary){background:#523e70;color:#ffe6a3;border-color:#ffdc8f;outline:1px solid #ffdf9d}

@@ -1,4 +1,4 @@
-import {width,height,avenues,streets,buildings,stops,places,at} from './city.js';
+import {width,height,avenues,streets,buildings,elevations,stops,places,at} from './city.js';
 import {raster,rng,rect,ellipse,line,poly,glow,atlas,dir,TAU,label,lamp,bench,tram} from './paint.js';
 import {wheel,coaster,cups,bulb} from './fair.js';
 const cobbles=['#b9a492','#bca999','#c4ad98','#b9a293','#ccb8a0','#bfa994'];
@@ -14,10 +14,20 @@ function ground(g,tiles){
   g.fillStyle=patterns[0];for(const x of avenues)g.fillRect(x-27,0,54,height);
   for(const y of streets)g.fillRect(0,y-23,width,46);
   for(const [x,y,w,h] of [[69,746,233,70],[370,540,151,96],[662,338,219,59],[77,62,494,212],[703,742,162,61],[989,530,152,92],[385,81,193,58],[380,564,110,55]]){
-   g.fillStyle='#afa487';g.fillRect(x-3,y-3,w+6,h+6);g.fillStyle=patterns[2];g.fillRect(x,y,w,h);
+   g.beginPath();g.roundRect(x,y,w,h,12);
+   g.strokeStyle='#77563e80';g.lineWidth=8;g.stroke();
+   g.strokeStyle='#dfbf91';g.lineWidth=5;g.stroke();g.fillStyle=patterns[2];g.fill();
+   for(let j=9;j<w-8;j+=10){
+    rect(g,x+j,y+h,1,3,'#81583d99');rect(g,x+j,y-2,1,2,'#68483977');
+    if(h<100){
+     ellipse(g,x+j,y+4,6,3,'#405436');ellipse(g,x+j-1,y+3,6,2,'#708041');
+     rect(g,x+j-3,y+2,3,2,j%3?'#efad97':'#ffe0a1');
+    }
+   }
   }
   for(const [x,y,w,h] of [[595,741,100,84],[868,531,111,57],[528,520,63,54],[292,222,113,57]]){
-   g.fillStyle=patterns[3];g.fillRect(x,y,w,h);
+   g.beginPath();g.roundRect(x,y,w,h,13);g.fillStyle=patterns[3];g.fill();
+   g.strokeStyle='#e0bd8d';g.lineWidth=2;g.stroke();
   }
   g.save();g.lineJoin='round';g.lineCap='round';
   g.beginPath();g.moveTo(137,261);g.bezierCurveTo(192,263,208,255,242,207);
@@ -79,15 +89,42 @@ export function streetRenderer(api){
  const props=img(dir+'street-atlas.png'),extras=img(dir+'facades-market.png');
  const rides=img(dir+'ride-vehicles.png');
  const facades=img(dir+'facades.png'),folk=img(dir+'people.png');
- const town=buildings.map((b,i)=>({x:b.x+b.w/2,y:b.y,r:b.w,paint(g,t,phase){
+ const town=elevations.map(b=>({x:b.x+b.w/2,y:b.y,r:Math.max(b.w,b.h),w:b.w,h:b.h,paint(g,t,phase){
   ellipse(g,b.x+b.w*.52,b.y-2,b.w*.52,8,'#59435742');
   atlas(g,b.art>=4?extras:facades,b.art%4,2,2,b.x,b.y-b.h,b.w,b.h);
-  rect(g,b.x+b.w*.23,b.y-12,b.w*.54,10,'#473e35');rect(g,b.x+b.w*.24,b.y-12,b.w*.52,1,'#d6ab76');label(g,b.name,b.x+b.w*.5,b.y-4,6);
+  const mid=b.x+b.w/2;
+  if(!night(phase)){
+   const shine=(t*.26+mid)%5;
+   windows[b.art].forEach(([u,v],j)=>{
+    if(Math.abs(shine-j)>.3)return;
+    const x=b.x+b.w*u+(shine-j)*16,y=b.y-(1-v)*b.h;
+    line(g,x-2,y+4,x+3,y-4,'#fff3c594',1.5);glow(g,x,y,12,.34);
+   });
+  }
+  // Brass-trimmed enamel plate at the entrance.
+  g.save();g.translate(0,-Math.floor(b.h*.337));
+  g.font='bold 7px Georgia,serif';
+  const half=Math.ceil(g.measureText(b.name).width/2)+7;
+  rect(g,mid-half,b.y-6,half*2,11,'#3b232c91');
+  rect(g,mid-half,b.y-8,half*2,11,'#eabd7c');
+  rect(g,mid-half+1,b.y-7,half*2-2,9,'#352737');
+  for(const sign of [-1,1])ellipse(g,mid+sign*(half-3),b.y-3,1,1,'#ffd18c');
+  label(g,b.name,mid,b.y,7);g.restore();
  }}));
  function folkArt(g,i,x,y,t,action='walk'){
   const phase=t*(action==='music'?3.2:4)+i*1.23;
   g.save();g.translate(Math.round(x),Math.round(y));g.rotate(Math.sin(phase)*(action==='music'?.045:.016));
-  ellipse(g,0,0,8,2,'#49394944');atlas(g,folk,i%8,4,2,-12,-29-Math.abs(Math.sin(phase))*.8,24,30);g.restore();
+  ellipse(g,0,0,10,2.3,'#38213461');
+  g.translate(0,-Math.abs(Math.sin(phase))*1.35);
+  if(action==='walk'&&folk){
+   const w=folk.width/4,h=folk.height/2,u=i%4*w,v=Math.floor(i%8/4)*h;
+   g.drawImage(folk,u,v,w,h*.79,-14,-35,28,28);
+   for(const leg of [-1,1]){
+    const step=Math.sin(phase)*leg;
+    g.drawImage(folk,u+(leg>0?w/2:0),v+.79*h,w/2,.21*h,leg>0?0:-14,-7,14,8+Math.min(step*2,0));
+   }
+  }else atlas(g,folk,i%8,4,2,-14,-35,28,36);
+  g.restore();
  }
  function draw(g,camera,w,h,t,phase,weather,actors){
   const {x:cx,y:cy}=camera,lit=night(phase);
@@ -95,12 +132,34 @@ export function streetRenderer(api){
   const visible=(x,y,r=80)=>x+r>cx&&x-r<cx+w&&y+10>cy&&y-r<cy+h;
   const nearFair=visible(350,360,328);
   if(nearFair&&lit&&weather==='rain')wetPavement(g,t);
+  // Cast long shadows before depth sorting, so pedestrians stay above the paving.
+  const tilt=phase==='dawn'?52:phase==='dusk'?-55:-24;
+  if(!lit||phase==='dusk'){
+   for(const b of town)if(visible(b.x,b.y,b.r+55)){
+    const x=b.x-b.w*.44,y=b.y-4,w=b.w*.88,d=Math.abs(tilt)*.58;
+    const shade=g.createLinearGradient(x,y-8,x,y+d);
+    shade.addColorStop(0,'#3324387a');shade.addColorStop(1,'#38294420');
+    poly(g,[[x,y-32],[x+w,y-32],[x+w+tilt,y+d],[x+tilt,y+d],[x+tilt,y-11]],shade);
+   }
+   for(const [x,y] of lightposts)if(visible(x,y)){
+    line(g,x,y,x+tilt*.5,y+9,'#45274557',2);ellipse(g,x+tilt*.5,y+9,4,2,'#45274547');
+   }
+  }
   const list=[];const add=(x,y,r,fn)=>{if(visible(x,y,r))list.push({y,fn});};
   for(const b of town)add(b.x,b.y,b.r,()=>{g.save();
-   if(actors.some(a=>Math.abs(a.x-b.x)<b.r*.52&&a.y<b.y-4&&a.y>b.y-b.r*.88))g.globalAlpha=.58;
+   if(actors.some(a=>Math.abs(a.x-b.x)<b.w*.51&&a.y<b.y-4&&a.y>b.y-b.h))g.globalAlpha=.58;
    b.paint(g,t,phase);g.restore();});
-  add(645,808,146,()=>atlas(g,props,0,4,2,578,703,134,107));
-  plantings.forEach(([x,y],i)=>add(x,y,76,()=>{const tree=img('/assets/game/trees/'+trees[i%3]+'.png');if(tree)g.drawImage(tree,x-30,y-72,60,72);}));
+  add(645,808,146,()=>{
+   ellipse(g,645,806,66,5,'#32183450');atlas(g,props,0,4,2,568,688,154,123);
+  });
+  plantings.forEach(([x,y],i)=>add(x,y,76,()=>{const tree=img('/assets/game/trees/'+trees[i%3]+'.png');if(tree){
+   ellipse(g,x+tilt*.24,y+1,25,5,'#38244545');
+   g.drawImage(tree,x-37,y-86,74,86);
+   for(let j=0;j<3;j++){
+    const u=(t*.18+j/3+i*.19)%1;
+    rect(g,x-21+j*14+Math.sin(t*2+j)*5,y-46+u*48,2,1,['#b2bc66','#ffc5c6','#c4a5f5'][i%3]);
+   }
+  }}));
   lightposts.forEach(([x,y])=>add(x,y,42,()=>lamp(g,x,y,false)));
   for(const [,x,y] of riverAnchors)add(x,y,35,()=>{
    const seat=img('/assets/game/objects/bench.png');
@@ -153,7 +212,11 @@ export function streetRenderer(api){
    if(cats)g.drawImage(cats,190,406+Math.sin(t*2)*.5,21,16);
   });
   for(const [i,x,y] of [[4,1192,594],[7,930,578],[5,689,516],[6,594,292]])add(x,y,34,()=>folkArt(g,i,x,y,t*.25));
-  const tx=55+(t*23)%1170;add(tx,307,35,()=>atlas(g,props,3,4,2,tx-28,279,56,29));
+  const tx=55+(t*23)%1170;
+  add(tx,307,61,()=>{
+   ellipse(g,tx,307,43,4,'#291e3160');atlas(g,props,3,4,2,tx-46,258+Math.sin(t*7)*.4,92,50);
+   if(lit)glow(g,tx+36,295,13,.6);
+  });
   for(const [x,y] of [[448,548],[882,783],[593,806],[710,359],[1080,577],[722,795],[750,795],[822,795],[850,795],[456,808],[512,808],[699,811]])add(x,y,29,()=>{
    const flowers=img('/assets/game/garden/flowers.png');
    if(flowers)for(let k=0;k<5;k++)atlas(g,flowers,12+(k+x)%6,6,4,x+k*6-18,y-12-k%2,14,15);
@@ -169,7 +232,7 @@ export function streetRenderer(api){
    for(let i=0;i<43;i++){const x=1231+(i*17)%46,y=(i*27+t*(3+i%3))%height;rect(g,x,y,3+i%11,1,lit?'#efd59b88':'#b9ded499');}
    const y=35+(t*8)%830;atlas(g,props,4,4,2,1230,y-30,40,65);
   }
-  if(phase==='dawn'||phase==='dusk')for(const [i,b] of buildings.entries()){
+  if(phase==='dawn'||phase==='dusk')for(const [i,b] of elevations.entries()){
    if(!visible(b.x+b.w/2,b.y,b.w))continue;
    const X=b.x+(phase==='dawn'?.32:.71)*b.w,Y=b.y-.38*b.h;
    line(g,X,Y,X+4,Y-4,'#ffe3af9c');glow(g,X,Y,8,.24);
@@ -186,7 +249,7 @@ export function streetRenderer(api){
      lamp(g,x,y,true);
      g.save();g.translate(x,y);g.scale(1,.45);glow(g,0,0,32,.34);g.restore();
     }
-    for(const b of buildings)if(visible(b.x+b.w/2,b.y,b.w))litFacade(g,b,t);
+    for(const b of elevations)if(visible(b.x+b.w/2,b.y,b.w))litFacade(g,b,t);
     if(nearFair)midwayLights(g,t);
     for(const a of actors){const near=lightposts.find(([x,y])=>Math.hypot(a.x-x,a.y-y)<28);if(near)glow(g,a.x,a.y-12,12,.25);}
    }

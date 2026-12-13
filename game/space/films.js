@@ -13,12 +13,38 @@ export function port(g,api,t,launch=0,door=0){
 function cockpit(g,api,t,id=3){
  g.drawImage(art(api,'cockpit'),0,0);
  if(id!==3){
-  g.save();g.beginPath();g.ellipse(300,119,167,64,0,0,Math.PI*2);g.clip();
+  g.save();g.beginPath();g.moveTo(161,41);g.bezierCurveTo(174,21,411,14,446,41);
+  g.quadraticCurveTo(420,92,408,168);g.lineTo(198,168);g.quadraticCurveTo(189,94,161,41);
+  for(const s of [-1,1]){
+   const x=u=>300+u*s;
+   g.moveTo(x(121),168);g.lineTo(x(221),173);g.bezierCurveTo(x(292),165,x(214),67,x(165),49);
+   g.quadraticCurveTo(x(140),82,x(121),168);
+  }
+  g.clip('evenodd');
   g.drawImage(art(api,'night'),0,0);stars(g,t,8,76,180);sprite(g,api,'orbits',id,300,125,135);g.restore();
  }
  for(const s of [-1,1]){
   light(g,300+s*160,205,32,'#86fff7',smooth(t/2));
-  traveler(g,api,s<0?'leo':'itza',300+s*111,336-smooth(t/2)*50,t,{scale:2.35,direction:t<1.55?'up':'down',walk:t<1.55,seated:t>=1.55,wave:t>2&&t<3.5});
+  // Pilot, then upholstered back and headrest in the foreground.
+  const settle=smooth((t-.65)/.85),x=s<0?197:414;
+  traveler(g,api,s<0?'leo':'itza',x-s*9*(1-settle),253+17*settle+Math.sin(t*2+s)*.8,t,
+    {scale:3.67,direction:'up',seated:true});
+  // Gloved hands rest ahead of the armrests, on the centre console.
+  g.save();g.translate(x,0);g.scale(-s,1);
+  const lift=settle*(3+2*Math.sin(t*2+s));
+  for(const [color,width] of [['#292844',15],['#9aa7c7',11],['#fff6df',7]]){
+   g.strokeStyle=color;g.lineWidth=width;g.lineCap='round';
+   g.beginPath();g.moveTo(28,221);g.lineTo(51,231);g.lineTo(68,225-lift);g.stroke();
+  }
+  rect(g,60,220-lift,5,12,s<0?'#589ecc':'#e695b5');
+  for(let j=0;j<3;j++)rect(g,67+j*3,218-lift+j,2,7,'#fff6df');
+  g.restore();
+  g.save();g.beginPath();
+  g.moveTo(x-36,192);g.quadraticCurveTo(x-36,168,x-23,168);g.lineTo(x+22,168);
+  g.quadraticCurveTo(x+37,168,x+37,191);g.lineTo(x+33,199);g.lineTo(x+49,211);
+  g.lineTo(x+64,242);g.lineTo(x+79,247);g.lineTo(x+79,302);g.lineTo(x-78,302);
+  g.lineTo(x-78,246);g.lineTo(x-52,228);g.lineTo(x-42,206);g.lineTo(x-32,199);
+  g.closePath();g.clip();g.drawImage(art(api,'cockpit'),0,0);g.restore();
  }
 }
 export function launch(g,api,t,suited=false){
@@ -42,7 +68,10 @@ export function launch(g,api,t,suited=false){
  }else{
   const a=t-23.6;
   g.drawImage(art(api,'night'),0,0);stars(g,t);
-  g.drawImage(art(api,'clouds'),0,Math.round(360*smooth(a/4)));
+  const fade=smooth(a/4.6);
+  g.save();g.globalAlpha=1-fade;
+  g.drawImage(art(api,'clouds'),-60+60*fade,-72*(1-fade),720-120*fade,432-72*fade);
+  g.restore();
   rocket(g,api,300+Math.sin(a*1.5)*10,mix(370,138,a/2)-smooth((a-4)/2.5)*275,148,t,1);
  }
 }

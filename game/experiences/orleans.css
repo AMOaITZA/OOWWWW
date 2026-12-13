@@ -20,3 +20,9 @@
 .orleans output{padding:4px 8px;font:14px Georgia,serif;color:#fff2db}
 .orleans .city-panel input[type=range]{width:min(190px,45vw)}
 @media(max-width:650px){.orleans .city-bar{bottom:5px;max-width:98%}.orleans .city-title{left:8px;top:65px}.orleans button,.orleans select{padding:5px 7px;font-size:12px;min-height:34px}.orleans .city-panel{bottom:68px;max-height:calc(100% - 153px)}}
+
+.orleans .club-outfits{display:flex;width:100%;flex-wrap:wrap;gap:6px;margin-top:5px}
+.orleans .club-outfits label{flex:1;padding:4px 8px;background:linear-gradient(125deg,#c49763,#ffd6a6 23%,#3c303c 24%);border:1px solid #91775f;border-radius:3px}
+.orleans .club-outfits canvas{width:52px;height:65px;image-rendering:pixelated}
+.orleans .club-outfits select{flex:1}
+@media(max-width:480px){.orleans .club-outfits canvas{width:36px;height:45px}}

@@ -2,7 +2,7 @@ import {COAST_LAYOUT} from './coast-layout.js';
 import './harbor.css';
 
 // The harbor is an interaction in the overworld; it never opens a modal.
-export function createHarbor({pair,onTravel=()=>{},onOrleans=()=>{},onCove=()=>{},onBoat=()=>{},onSay=()=>{},onBoard=()=>{}}){
+export function createHarbor({pair,onSpace=()=>{},onTravel=()=>{},onOrleans=()=>{},onCove=()=>{},onBoat=()=>{},onSay=()=>{},onBoard=()=>{}}){
   const frame=document.getElementById('game-frame');
   const panel=document.createElement('section');panel.className='harbor-hud';panel.hidden=true;
   panel.setAttribute('aria-label','Muelle de los viajes');
@@ -15,9 +15,11 @@ export function createHarbor({pair,onTravel=()=>{},onOrleans=()=>{},onCove=()=>{
   const cove=document.createElement('button');cove.type='button';cove.textContent='Zarpar · Cala de las tortugas';
   const city=document.createElement('button');city.type='button';city.textContent='Zarpar · Nueva Orleans';
   city.addEventListener('click',()=>sail(onOrleans));
-  actions.append(cove,board,city,boat,leave);panel.append(title,line,actions);frame.append(panel);
+  const space=document.createElement('button');space.type='button';space.textContent='Estación espacial';
+  space.addEventListener('click',()=>{if(open&&!departure){onBoard();close();onSpace();}});
+  actions.append(cove,board,city,boat,space,leave);panel.append(title,line,actions);frame.append(panel);
   let open=false,departure=0,active=false,landing=onTravel;
-  function close(){open=false;departure=0;panel.hidden=true;board.disabled=cove.disabled=city.disabled=boat.disabled=false;board.textContent='Subir al barco · Hawái';}
+  function close(){open=false;departure=0;panel.hidden=true;board.disabled=cove.disabled=city.disabled=boat.disabled=space.disabled=false;board.textContent='Subir al barco · Hawái';}
   function arrive(){
     open=true;departure=0;panel.hidden=false;line.textContent='¿A dónde zarpamos hoy?';
     onSay('ya tenemos un barco y muchas ganas de viajar juntos. ¿Nos vamos, amor?');
@@ -25,7 +27,7 @@ export function createHarbor({pair,onTravel=()=>{},onOrleans=()=>{},onCove=()=>{
   function sail(destination){
     if(!open||departure)return;
     onBoard();
-    departure=.001;landing=destination;board.disabled=cove.disabled=city.disabled=boat.disabled=true;
+    departure=.001;landing=destination;board.disabled=cove.disabled=city.disabled=boat.disabled=space.disabled=true;
     line.textContent='Un viaje más en nuestra historia.';
     onSay(destination===onOrleans?'¿Escuchas el jazz, amor? Ya llegamos a Nueva Orleans.':destination===onCove?'vamos a ver las tortuguitas, amor.':'toma mi mano. Nuestra siguiente parada es Hawái.');
   }

@@ -1,0 +1,44 @@
+#space-button:before,.star-icon{display:inline-block;background:url(/assets/game/space/orbits.webp) 0 100% / 400% 400% no-repeat;image-rendering:pixelated;vertical-align:middle;flex:none}
+#space-button:before{content:'';width:23px;height:23px;margin-right:3px}
+#space-button{display:flex;align-items:center;justify-content:center}
+.cosmos{position:absolute;inset:0;overflow:hidden;background:#0b1027 url(/assets/game/space/night.webp) center/cover;color:#fff2d4;font:17px/1.15 'VT323',monospace;isolation:isolate}
+.cosmos .stage{position:absolute;inset:0;margin:auto;image-rendering:pixelated;touch-action:none;outline:none;cursor:pointer}
+.cosmos [hidden],#experience-content:has(.cosmos[data-busy=true])>.camera-open-control{display:none!important}
+.cosmos button{font:18px/1 'VT323',monospace;background:#302b51f5;color:#fff0cf;box-shadow:0 2px #110f24;border:1px solid #b8a1c6;border-radius:3px;min-height:40px;padding:6px 12px;cursor:pointer;display:inline-flex;justify-content:center;align-items:center;gap:6px}
+.cosmos button:is(:focus-visible,:hover,.primary){background:#523e70;color:#ffe6a3;border-color:#ffdc8f;outline:1px solid #ffdf9d}
+.cosmos button:disabled{opacity:.6;cursor:default}
+.cosmos .deck,.cosmos .readout,.cosmos output,.cosmos .hud{position:absolute;left:50%;transform:translateX(-50%);width:max-content;max-width:96%;box-sizing:border-box}
+.cosmos .readout,.cosmos output{background:#151331e8;border:1px solid #c6a387;padding:6px 12px;text-align:center;pointer-events:none}
+.cosmos .readout{top:max(env(safe-area-inset-top),14px);max-width:48%;font:12px/1.4 'Silkscreen',monospace}
+.cosmos output{bottom:calc(var(--bar,54px) + 21px);font-size:20px;text-wrap:balance}
+.cosmos .hud{display:flex;gap:5px;bottom:max(12px,env(safe-area-inset-bottom));flex-wrap:wrap;justify-content:center}
+.cosmos .deck{top:52%;transform:translate(-50%,-50%);max-height:calc(100% - 116px);overflow:auto;overscroll-behavior:contain;width:min(490px,94%);padding:19px;background:linear-gradient(145deg,#302b50f7,#111433f7);border:3px double #d9b77e;box-shadow:0 5px 0 #0d0d24,0 14px 80px #08071d91;text-align:center;scrollbar-color:#9978ab #131329}
+.cosmos h3{font:normal 22px/1.22 'Silkscreen',monospace;margin:0;color:#ffdfaa;text-wrap:balance}
+.cosmos p{margin:9px auto 13px;color:#e3e0ff;font:20px/1.08 'VT323',monospace;text-wrap:balance}
+.cosmos .options{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.cosmos .deck[data-page=start] .options{flex-direction:column}
+.cosmos .deck[data-page=start]{width:min(364px,95%)}
+.cosmos .deck[data-page=start] h3{font-size:26px}
+.cosmos .deck[data-page=start] .primary{background:#fed99a;color:#342345}
+.star-icon{width:28px;height:28px}
+.cosmos .options button:has(.star-icon){padding:4px 10px}
+.cosmos .deck canvas{max-width:100%;image-rendering:pixelated}
+@media(max-width:650px),(max-height:510px){
+ .cosmos .readout{font-size:9px;padding:5px;top:18px;max-width:40%}
+ .cosmos .deck{max-height:calc(100% - 75px);top:calc(50% + 24px);padding:12px}
+ .cosmos h3,.cosmos .deck[data-page=start] h3{font-size:18px}
+ .cosmos .hud{gap:4px;bottom:max(6px,env(safe-area-inset-bottom))}
+ .cosmos button{font-size:16px;padding:5px 8px}
+ .cosmos output{font-size:17px}
+}
+.cosmos .deck[data-page=system]{width:min(790px,94%);background:#12152e url(/assets/game/space/night.webp) center/cover}
+.cosmos .deck[data-page=system] .options{display:grid;grid-template-columns:repeat(5,1fr);background:repeating-radial-gradient(ellipse at center,#0000 0 33px,#ffe3b335 34px,#0000 35px 52px)}
+.cosmos .deck[data-page=system] button[data-visited]{position:relative;flex-direction:column;background:#1919398f;border-color:#a6b7d45c}
+.cosmos .deck[data-page=system] button[data-visited=true]{border-color:#89daca}
+.cosmos .deck[data-page=system] button[data-reward=true]:after{content:'✓';position:absolute;top:3px;right:7px;color:#ffde8e}
+.cosmos .deck[data-page=system] button:last-child{grid-column:1/-1;justify-self:center}
+.cosmos .deck[data-page=system] .star-icon{width:clamp(38px,8vw,85px);height:clamp(38px,8vw,85px);animation:orbit 7s ease-in-out infinite alternate}
+.cosmos .deck[data-page=destination]>.star-icon{width:110px;height:110px}
+@keyframes orbit{to{transform:translateY(-3px) rotate(14deg)}}
+@media(max-width:570px){.cosmos .deck[data-page=system] .options{grid-template-columns:repeat(2,1fr)}.cosmos .deck[data-page=system] button[data-visited]{flex-direction:row}}
+.cosmos .deck[data-page=system] h3:before{content:'';display:inline-block;background:url(/assets/game/space/orbits.webp) 0 0/400% 400%;image-rendering:pixelated;width:36px;height:36px;vertical-align:middle;margin-right:7px}

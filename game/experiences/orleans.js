@@ -87,7 +87,7 @@ export function mount(root,data,api){
   for(const s of stops){const known=state.stops.includes(s.id);const b=button(choices,s.name+(known?'':' · Por descubrir'),()=>{setActivity({type:'tram',destination:s});audio.bell();});b.disabled=!known;}
   button(choices,'Viajar fuera de la ciudad',()=>{
    show('travel','Correspondencias','Elige dónde continuar el paseo.');
-   for(const [id,name] of [['world','Pueblito de los Recuerdos'],['casita','Nuestra casita'],['hawai','Hawái'],['cala','Cala de las tortugas'],['hiking','Sendero de montaña'],['mirador','Orilla de los deseos']])
+   for(const [id,name] of [['world','Pueblito de los Recuerdos'],['casita','Nuestra casita'],['hawai','Hawái'],['cala','Cala de las tortugas'],['hiking','Sendero de montaña'],['mirador','Orilla de los deseos'],['space','Estación espacial']])
     button(choices,name,()=>{setActivity({type:'tram',external:id});audio.bell();});
   });
  }
@@ -300,7 +300,7 @@ export function mount(root,data,api){
    a.flight=null;
    if(a.turn===5)endGame();
   }else if(a.type==='tram'&&a.time>=1.3){
-   if(a.external){const id=a.external;free();if(id==='world')api.requestClose();else api.openExperience(id);return;}
+   if(a.external){const id=a.external;free();if(id==='world')api.requestClose();else api.openExperience(id,id==='space'?'station':null);return;}
    const s=a.destination;p={x:s.x,y:s.y,dir:'down',moving:false};free();say(s.name);
   }else if(a.type==='ascend'&&a.time>=4.2){
    outside={...p};scene='terrace';free();if(!state.secret)setActivity({type:'film'});else say('La terraza de la librería');

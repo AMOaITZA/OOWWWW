@@ -1,3 +1,4 @@
+import {homeDisplay} from '../space/treasures.js';
 import {prizes} from '../orleans/city.js';
 import {atlas,dir} from '../orleans/paint.js';
 import {blinkFrame} from '../itza-portrait.js';
@@ -79,6 +80,13 @@ export function mount(root,_data,api){
     const button=node('button','',label);button.type='button';
     button.addEventListener('click',()=>api.openExperience?.(id));outingsActions.append(button);
   }
+  if(api.save.space?.items?.includes?.('neptune')){
+    const switchLight=node('button','','Proyector de estrellas');
+    switchLight.type='button';
+    const update=()=>switchLight.setAttribute('aria-pressed',String(Boolean(api.save.space.projector)));
+    switchLight.addEventListener('click',()=>{api.save.space.projector=!api.save.space.projector;update();api.onProgressChange();});
+    update();outingsActions.append(switchLight);
+  }
   outings.append(outingsTitle,outingsActions);root.append(outings);
   const ctx=canvas.getContext('2d');
   let roomCache=null,roomSource=null,sofaSource=null;
@@ -123,6 +131,7 @@ export function mount(root,_data,api){
     const background=roomImage();
     if(background)ctx.drawImage(background,0,0,480,270);
     else{ctx.fillStyle='#CFAE8E';ctx.fillRect(0,0,480,270);ctx.fillStyle='#F4DEBD';ctx.fillRect(12,12,456,246);}
+    homeDisplay(ctx,api,clock);
     const souvenirs=api.save.orleans?.prizes;
     if(souvenirs?.length){
       const index=prizes.findIndex(p=>p[0]===(api.save.orleans.display||souvenirs.at(-1)));

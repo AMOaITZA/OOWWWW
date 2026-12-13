@@ -22,6 +22,8 @@ import * as mirador from './mirador.js';
 import * as cocina from './cocina.js';
 import * as huerto from './huerto.js';
 import * as barca from './barca.js';
+import * as space from './space.js';
+import {portraitSheet} from '../space/suits.js';
 import * as orleans from './orleans.js';
 import * as hiking from './hiking.js';
 import * as cala from './cala.js';
@@ -32,8 +34,8 @@ import {createExperienceTransitions} from '../experience-transitions.js';
 import manifest from '../data/assets.json';
 import '../experience-theme.css';
 import '../scene-presentation.css';
-const modules={inicio:intro,carta:letter,galeria:gallery,razones:reasons,playlist,recuerdos:tv,contador:counter,lugares:places,final:ending,armario:wardrobe,boda,secreto,grabadora,pesca,casita,hallazgo,hawai,mirador,cocina,huerto,barca,album,cala,hiking,orleans};
-const extraContent={orleans:{title:'Nueva Orleans',eyebrow:'Una ciudad llena de recuerdos'},secreto:{title:'Nuestro rinconcito secreto',eyebrow:'Solo tú y yo'},grabadora:{title:'La grabadora de Leo',eyebrow:'Mi voz para ti'},
+const modules={space,inicio:intro,carta:letter,galeria:gallery,razones:reasons,playlist,recuerdos:tv,contador:counter,lugares:places,final:ending,armario:wardrobe,boda,secreto,grabadora,pesca,casita,hallazgo,hawai,mirador,cocina,huerto,barca,album,cala,hiking,orleans};
+const extraContent={space:{title:'Beyond the Stars',eyebrow:'Itza y Leo'},orleans:{title:'Nueva Orleans',eyebrow:'Una ciudad llena de recuerdos'},secreto:{title:'Nuestro rinconcito secreto',eyebrow:'Solo tú y yo'},grabadora:{title:'La grabadora de Leo',eyebrow:'Mi voz para ti'},
   pesca:{title:'Lago de los peluches',eyebrow:'Una misión para conocer a Ponyo'},
   casita:{title:'Nuestra casita',eyebrow:'Aquí estamos en casa'},
   hallazgo:{title:'Un secreto para ti',eyebrow:'Tesoros de nuestro mundo'},
@@ -45,7 +47,7 @@ const extraContent={orleans:{title:'Nueva Orleans',eyebrow:'Una ciudad llena de 
   huerto:{title:'Nuestro jardín',eyebrow:'Algo bonito que crece contigo'},
   barca:{title:'Un paseo en barca',eyebrow:'Pequeñas islas, grandes recuerdos'},
   album:{title:'Nuestro álbum',eyebrow:'Recuerdos de nuestra Canon'}};
-const immersiveScenes=new Set(['orleans','hiking','cala','hawai','casita','boda','pesca','mirador','cocina','huerto','barca','album']);
+const immersiveScenes=new Set(['space','orleans','hiking','cala','hawai','casita','boda','pesca','mirador','cocina','huerto','barca','album']);
 export function createHost(api){
   const panel=document.getElementById('experience');
   const body=document.getElementById('experience-content');
@@ -133,13 +135,13 @@ export function createHost(api){
       pending.remove();
     }
     cleanup=modules[id].mount(body,data,{...api,arrival,requestClose:close,openExperience:open})||(()=>{});
-    const releaseTime=mountSceneTime(paper,api.lighting,body);
+    const releaseTime=id==='space'?()=>{}:mountSceneTime(paper,api.lighting,body);
     addSceneControls(id);
     const releaseHouseCamera=followHouseCamera(id),releaseModule=cleanup;
     const releasePhoto=immersiveScenes.has(id)&&id!=='album'?api.camera?.attach(body,{getScene:()=>({
       canvas:body.querySelector('canvas:not([aria-hidden="true"])'),title:data.title||id,container:panel,
-      itzaLook:id==='hawai'?'playa':undefined,
-      characterImage:id==='hawai'?who=>beachActor(who,api.save.outfits,api.assetImage):undefined
+      itzaLook:id==='space'&&body.querySelector('[data-suited=true]')?'space':id==='hawai'?'playa':undefined,
+      characterImage:id==='space'&&body.querySelector('[data-suited=true]')?who=>portraitSheet(api,who):id==='hawai'?who=>beachActor(who,api.save.outfits,api.assetImage):undefined
     })}):null;
     cleanup=()=>{api.camera?.close();releasePhoto?.();releaseTime();releaseHouseCamera();releaseModule();};
     if(!assets)show();

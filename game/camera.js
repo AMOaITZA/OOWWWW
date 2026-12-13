@@ -76,7 +76,7 @@ export function createCamera({save={},onChange,getScene=()=>null,onAlbum,getOutf
           const sheet=local??image(selected?.sheet);if(!sheet)return;
           const row=pose.value==='lado'?1:0,actorX=x+index*26*pixelScale;
           ctx.drawImage(sheet,0,row*48,32,48,actorX,y,32*pixelScale,48*pixelScale);
-          if(who==='itza'&&pixelScale>=2)drawItzaCloseup(ctx,assetImage?.(itzaPortraitUrl),local?source.itzaLook:selected?.id,row,0,actorX,y,32*pixelScale,48*pixelScale);
+          if(who==='itza'&&source.itzaLook!=='space'&&pixelScale>=2)drawItzaCloseup(ctx,assetImage?.(itzaPortraitUrl),local?source.itzaLook:selected?.id,row,0,actorX,y,32*pixelScale,48*pixelScale);
         });
       }
       const h=Math.max(16,Math.round(target.height*.043)),font=Math.max(10,Math.round(h*.59));

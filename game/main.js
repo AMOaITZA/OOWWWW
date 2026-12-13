@@ -181,7 +181,11 @@ const coast=createCoast({pair,save,lighting,onPhoto:()=>camera.open(),getOutfits
   getCharacterImage:url=>outfitImage(url,save.outfits),getRawImage:assetImage,assetImage,
   onChange:()=>{if(coast.isSitting()){prepareSceneAssets('mirador');path=[];targetPlace=null;pressed.clear();pair.moving=false;}persist();},
   onSay:line=>voice.speak(line),onNight:()=>lighting.setMode('night')});
-const harbor=createHarbor({pair,onOrleans:()=>host.open('orleans'),onCove:()=>host.open('cala'),onTravel:()=>host.open('hawai'),onBoat:()=>host.open('barca'),onSay:line=>voice.speak(line),
+$('space-button').addEventListener('click',()=>{
+  if(harbor.isBoarding()||moments.isTransitioning()||host.isOpen()||overview.isOpen()||camera.isOpen())return;
+  harbor.close();path=[];targetPlace=null;pressed.clear();pair.moving=false;persist();host.open('space');
+});
+const harbor=createHarbor({pair,onSpace:()=>host.open('space','station'),onOrleans:()=>host.open('orleans'),onCove:()=>host.open('cala'),onTravel:()=>host.open('hawai'),onBoat:()=>host.open('barca'),onSay:line=>voice.speak(line),
   onBoard:()=>{path=[];targetPlace=null;pressed.clear();pair.moving=false;persist();}});
 function interactMoment(spot){
   const result=moments.arrive(spot);

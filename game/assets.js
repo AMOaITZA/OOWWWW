@@ -59,9 +59,10 @@ const values=Object.values;
 const {home,cooking,boating,garden,travel,coast}=manifest;
 const seatedPoses=[home.seatedBodies,home.seatedCrossed,home.streetwearDining,home.streetwearTV];
 const sceneFiles={
+  space:['orbits','treasures','beings','station','ship','night','clouds','cockpit','spiral'].map(name=>'/assets/game/space/'+name+'.webp'),
   orleans:[...values(manifest.dance),'/assets/game/characters/itza/hombros.png','/assets/game/characters/leo/adidas.png',...['facades','facades-market','pavement','street-atlas','rooms','rooftops','attractions','ride-vehicles','souvenirs','people','patisserie','machines'].map(name=>'/assets/game/orleans/'+name+'.png'),...seatedPoses,...['roble','cerezo','jacaranda'].map(tree=>'/assets/game/trees/'+tree+'.png')],
   pesca:[...values(manifest.fishing),...values(manifest.fishingScene)],
-  casita:['/assets/game/orleans/souvenirs.png',...values(home),cooking.foods,garden.flowers],
+  casita:['/assets/game/space/treasures.webp','/assets/game/orleans/souvenirs.png',...values(home),cooking.foods,garden.flowers],
   cocina:values(cooking),
   huerto:[...values(garden),travel.giraffe,manifest.objects['tree-roble']],
   barca:[...values(boating),...seatedPoses],

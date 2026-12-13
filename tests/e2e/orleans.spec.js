@@ -22,6 +22,7 @@ test('New Orleans serves a paid meal, remembers a tram stop and preserves equipp
  await venue(page,'Café de las Flores',9000);await click(page,'Pedir en el mostrador');await page.clock.runFor(2800);
  await click(page,'Café au lait · 2');await page.clock.runFor(2600);
  await click(page,'Mesa junto a la ventana');await page.clock.runFor(4500);
+ await click(page,'Brindar juntos');await page.clock.runFor(2100);
  await click(page,'Levantarse');await click(page,'Salir a la calle');
  const state=await read(page);expect(state.hawaii.shells).toBe(10);expect(state.orleans.bag.cafe).toBe(0);expect(state.outfits.itza.hair).toBe('rosa');
  await click(page,'Plano');await click(page,'Mercado de las Flores');await page.clock.runFor(3500);await click(page,'Subir al tranvía');

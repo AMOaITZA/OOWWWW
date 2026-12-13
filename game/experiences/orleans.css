@@ -1,5 +1,7 @@
 .orleans{position:absolute;inset:0;overflow:hidden;background:#302c37;color:#fff0d9;font-family:Georgia,serif}
 .orleans canvas.city-view{display:block;position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;touch-action:none;outline:none}
+/* Lighting is composited inside the city, including in the album capture. */
+#experience-content[data-scene-phase] .orleans canvas.city-view{filter:none}
 .orleans .city-title,.orleans .city-bar,.orleans .city-panel{position:absolute;z-index:4;border:1px solid #a88f63;background:#302c35f4;box-shadow:0 2px 0 #211d23,0 3px 16px #27202c44;color:#fff2d8}
 .orleans .city-title{left:16px;top:69px;padding:6px 10px;max-width:55%;pointer-events:none;font:12px/1.25 Georgia,serif;letter-spacing:.03em}
 .orleans .city-bar{left:50%;bottom:max(10px,env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:96%;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px;padding:4px}

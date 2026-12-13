@@ -1,6 +1,7 @@
 import {TAU,clamp,rect,ellipse,line,poly,label,glow,atlas,dir,bench,lamp,tram} from './paint.js';
 import {drawCharacter} from '../pair.js';
 import {drawHomeActor} from '../home-poses.js';
+import {drawRideCloseup,rideShot} from './ride-shots.js';
 import {exercises,groups,drawTraining,machine} from './gym.js';
 import {wheel,coaster,cups,targets,bottles,star,targetColors,ringEnd,rideProgress,rideTimes} from './fair.js';
 import {products,sequence} from './city.js';
@@ -47,6 +48,10 @@ export function room(g,api,id,p,t,a){
   }
  }
  const dining=a?.type==='dine',idx=dining?a.table:-1;
+ const foregroundTables=[];
+ if(id!=='club')for(const [i,[x,y]] of tables.entries()){
+  if(i!==idx&&y+4<p.y)table(g,x,y);else foregroundTables.push([i,x,y]);
+ }
  if(dining){
   const [x,y]=tables[idx],f=clamp(a.time/1.4,0,1);
   if(f<1){const sx=a.start.x,sy=a.start.y;
@@ -57,11 +62,12 @@ export function room(g,api,id,p,t,a){
   const frame=p.moving?2+Math.floor(t*7)%4:Math.floor(t*.48)%9===8?1:0;
   for(const [who,dx] of [['leo',-10],['itza',10]])actor(g,api,who,p.x+dx,p.y,p.dir,frame,.82);
  }
- if(id!=='club')for(const [i,[x,y]] of tables.entries()){
+ for(const [i,x,y] of foregroundTables){
   table(g,x,y);
   if(i===idx&&a.time>1.4){const k=(a.time-1.4)%3.8,lift=Math.max(0,Math.sin((k-.4)*Math.PI/2.1));
+   const elapsed=a.time-(a.shareAt??-10),reach=elapsed<2?Math.sin(Math.PI*clamp(elapsed/2,0,1)):0;
    for(const s of [-1,1]){
-    const px=x+s*(13+lift*12),py=y-8-lift*15;
+    const px=x+s*((13+lift*12)*(1-reach)+3*reach),py=y-8-lift*15*(1-reach)-reach*13;
     line(g,x+s*25,y-15,px,py,'#c39679',2);food(g,api,a.item,px,py+2,a.kind==='drink'?10:Math.max(7,13-Math.floor(a.time/4)%4));
     if(a.kind==='eat'&&k>2)for(let j=0;j<3;j++)rect(g,x+s*(11+j*3),y-6+j%2,1,1,'#805c39');
    }}
@@ -96,15 +102,25 @@ export function vista(g,api,t,phase,terrace=true){
  }
 }
 function tramTiny(g,x,y){g.save();g.translate(x,y);g.scale(.32,.32);tram(g,0,0);g.restore();}
-export function terrace(g,api,t,phase,a){
+export function terrace(g,api,t,phase,a,portrait=false){
  const cinematic=a?.type==='film',elapsed=cinematic?a.time:0;
+ const conversation=cinematic&&((elapsed>=17&&elapsed<25)||(elapsed>=40&&elapsed<49));
  const zoom=cinematic?1+.16*Math.sin(Math.PI*clamp(elapsed/60,0,1)):1;
  g.save();g.translate(240,150);g.scale(zoom,zoom);g.translate(-240,-150);vista(g,api,t,phase);
  const benchY=phase==='night'?230:238;
  const arrive=cinematic&&elapsed<7,progress=clamp(elapsed/7,0,1),x=arrive?112+progress*126:238;
- if(arrive)walkers(g,api,[x-12,249-progress*(249-benchY)],[x+12,250-progress*(250-benchY)],t,'right');
+ if(conversation){
+  g.save();g.translate(238,benchY);g.scale(2,2);
+  bench(g,0,-2);
+  for(const [who,dx] of [['leo',-14],['itza',14]]){
+   const nod=who==='itza'?Math.sin(5*elapsed)*.7:0;
+   const blink=(elapsed+(dx>0?2:0))%4<.22;
+   actor(g,api,who,dx,1+nod,dx<0?'right':'left',blink?1:0,1,'eat');
+  }
+  g.restore();
+ }else if(arrive)walkers(g,api,[x-12,249-progress*(249-benchY)],[x+12,250-progress*(250-benchY)],t,'right');
  else for(const [who,dx] of [['itza',11],['leo',-11]])actor(g,api,who,238+dx,benchY,'up',0,.83,'tv');
- if(!arrive&&phase==='night'){
+ if(!arrive&&!conversation&&phase==='night'){
   const art=api.assetImage(dir+'attractions.png');
   // Hide the seated legs behind the illustrated back of the bench.
   if(art)g.drawImage(art,480+135,270+218,210,38,135,218,210,38);
@@ -112,8 +128,22 @@ export function terrace(g,api,t,phase,a){
  if((cinematic&&elapsed>50&&elapsed<51.8)||(!cinematic&&t%31<1.8)){
   const f=cinematic?elapsed-50:t%31;line(g,120+f*68,13+f*17,138+f*68,18+f*17,'#fff2c9',1);}
  g.restore();
- if(cinematic){const cue=sequence.filter(s=>s[0]<=elapsed).at(-1);if(cue&&elapsed-cue[0]<7){
-  rect(g,25,15,430,24,'#2b263bd9');label(g,(cue[1]?cue[1]+' · ':'')+cue[2],240,30,9);}}
+ if(!cinematic)return;
+ const cue=sequence.find(([at])=>elapsed>=at&&elapsed<at+7);
+ if(!cue)return;
+ const text=(cue[1]?cue[1]+' · ':'')+cue[2];
+ if(portrait){
+  const lines=[''];g.font='bold 18px Georgia,serif';
+  for(const word of text.split(' ')){
+   const candidate=(lines.at(-1)+' '+word).trim();
+   if(g.measureText(candidate).width>423)lines.push(word);
+   else lines[lines.length-1]=candidate;
+  }
+  rect(g,12,276,456,lines.length*24+18,'#2b263beb');
+  lines.forEach((line,i)=>label(g,line,240,300+i*24,18));
+ }else{
+  rect(g,25,15,430,24,'#2b263bd9');label(g,text,240,30,9);
+ }
 }
 export function drawRide(g,api,a,t,phase){
  const night=['night','dusk'].includes(phase),id=a.id,p=rideProgress(id,a.time);
@@ -121,7 +151,9 @@ export function drawRide(g,api,a,t,phase){
  if(night)rect(g,0,0,480,270,'#25214452');
  const vehicles=api.assetImage(dir+'ride-vehicles.png');
  const pair=(x,y,w)=>{for(const [who,s] of [['leo',-1],['itza',1]])actor(g,api,who,x+s*w*.2,y+1,'down',0,w/81,'eat');};
- if(id==='wheel'&&a.time>21&&a.time<27){
+ const shot=rideShot(id,a.time);
+ if(shot==='gondola'||shot==='car'){drawRideCloseup(g,api,a,p,phase,shot,actor);return;}
+ if(shot==='panorama'){
   vista(g,api,t,phase,false);rect(g,0,0,10,270,'#776264');rect(g,470,0,10,270,'#776264');rect(g,0,216,480,5,'#d9b187');
   actor(g,api,'leo',210,244,'up',0,1.5,'tv');actor(g,api,'itza',258,244,'up',0,1.5,'tv');
  }else{
@@ -149,20 +181,50 @@ export function gameBoard(g,api,a,t){
  }else{
   for(const b of bottles){rect(g,b.x-2,b.y,4,7,'#c3e6c5');rect(g,b.x-3,b.y+6,6,6,'#a5caba');rect(g,b.x-5,b.y+11,10,14,'#588b83');rect(g,b.x-4,b.y+15,8,5,'#ead4ad');label(g,''+b.value,b.x,b.y+19,5,'#57483e');}
   const end=ringEnd(a.aim,a.power);
+  if(a.result&&a.time-a.result.at<.8){
+   const {x,y,at,score}=a.result,age=a.time-at;
+   const radius=age*27;
+   if(score){
+    for(let i=0;i<7;i++)star(g,x+Math.cos(i*TAU/7)*radius,y+Math.sin(i*TAU/7)*radius,2,'#ffe396');
+    label(g,'+'+score,x,y-10-age*13,11);
+   }else{
+    g.strokeStyle='#f2be8a';g.lineWidth=2;g.beginPath();g.ellipse(x+age*9,y+9-Math.abs(Math.sin(age*8))*6,8,3,0,0,TAU);g.stroke();
+   }
+  }
   if(a.flight){const f=clamp((a.time-a.flight.at)/.85,0,1),sx=a.turn%2?276:203,sy=238;
    const x=sx+(a.flight.x-sx)*f,y=sy+(a.flight.y-sy)*f-Math.sin(f*Math.PI)*66;
    g.strokeStyle='#ffd99a';g.lineWidth=3;g.beginPath();g.ellipse(x,y,9,3+Math.sin(f*Math.PI)*4,0,0,TAU);g.stroke();}
   else{g.strokeStyle='#f4d99d';g.lineWidth=1;g.strokeRect(end.x-6,end.y-3,12,6);}
  }
- actor(g,api,'leo',199,261,'up',0,.85);actor(g,api,'itza',277,261,'up',0,.85);
+ for(const [i,who] of ['leo','itza'].entries()){
+  const turn=!magic&&a.turn%2===i,throwing=turn&&a.flight;
+  const lean=throwing?Math.sin(clamp((a.time-a.flight.at)/.55,0,1)*Math.PI):0;
+  const x=i?277:199,y=turn?252-lean*3:261;
+  actor(g,api,who,x,y,'up',lean>.2?2:0,.85);
+  if(turn){
+   line(g,x+5,y-15,x+10,y-16-lean*11,'#ca9271',3);
+   if(!throwing){g.strokeStyle='#ffcb82';g.lineWidth=2;g.beginPath();g.ellipse(x+10,y-17,7,3,0,0,TAU);g.stroke();}
+  }
+ }
 }
+// Hip positions relative to each illustrated seat, bench, belt or pedal crank.
+const anchors={
+ banca:[6,157],inclinado:[-1,156],press:[-3,168],pec:[7,169],jalon:[4,170],
+ remo:[-2,170],palanca:[6,169],dominada:[-5,155],prensa:[18,180],
+ extension:[5,156],femoral:[0,157],hip:[17,169],bulgara:[27,155],
+ predicador:[3,156],trimaq:[8,169],hombro:[4,155],posterior:[8,169],
+ cinta:[-2,160],bici:[-25,133],eliptica:[-16,152]
+};
 export function workout(g,api,a,t){
  roomBase(g,api,'club');const ex=exercises[a.id];
  for(const [i,who] of ['leo','itza'].entries()){
   const x=146+i*173,active=a.who==='ambos'||a.who===who;
-  if(active){machine(g,api,ex.machine,x-65,99,122,108);
+  if(active){
+   const [dx,y]=anchors[a.id]||[0,175];
+   const equipment=a.id==='femoral'?0:ex.machine;
+   machine(g,api,equipment,x-65,99,122,108);
    if(a.time<1.1)actor(g,api,who,x-20+18*a.time,221,'right',2+Math.floor(t*7)%4,1.1);
-   else drawTraining(g,api,who,ex,x,183,t+i*.28,a.sport);}
+   else drawTraining(g,api,who,ex,x+dx,y,t+i*.28,a.sport);}
   else{bench(g,x,207);actor(g,api,who,x,209,'left',Math.floor(t)%7===0?1:0,1,'eat');}
  }
 }

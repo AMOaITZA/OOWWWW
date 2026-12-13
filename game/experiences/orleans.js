@@ -4,6 +4,7 @@ import {dir,rect,clamp,atlas,tram,label,ellipse} from '../orleans/paint.js';
 import {groups,exercises} from '../orleans/gym.js';
 import {targets,ringEnd,ringScore,rideTimes,rideProgress,trackPoint} from '../orleans/fair.js';
 import {actor,room,roomBase,tables,stations,terrace,drawRide,workout,gameBoard,vista} from '../orleans/stage.js';
+import {rideShot} from '../orleans/ride-shots.js';
 import {cityAudio} from '../orleans/sound.js';
 import {drawDancingPair} from '../dance.js';
 import {chooseOutfit} from '../wardrobe.js';
@@ -30,7 +31,7 @@ export function mount(root,data,api){
  const output=node('output');output.setAttribute('aria-live','polite');panel.hidden=true;
  shell.append(canvas,title,panel,bar);root.append(shell);
  const g=canvas.getContext('2d'),ctxPhase=()=>api.lighting?.sample().phase||'day';
- let scene='city',p={x:645,y:850,dir:'up',moving:false},outside={...p},camera={x:0,y:0},frame=0,previous=0,clock=0,alive=true;
+ let scene='city',p={x:645,y:838,dir:'down',moving:false},outside={...p},camera={x:0,y:0},frame=0,previous=0,clock=0,alive=true;
  let path=[],uponArrival=null,action=null,drawer='',nearest=null,message='',until=0,hudStamp='',choices,stageBox={x:0,y:0,k:1};
  let group='Pecho',who='ambos',sport=state.sport!==false,cup=0,speed=1,routineIndex=-1;
  const clubLooks=()=>{const current=api.getOutfits();return {leo:{...current.leo,look:'adidas'},itza:{...current.itza,look:'hombros'}};};
@@ -54,7 +55,9 @@ export function mount(root,data,api){
   const picture=node('canvas');picture.width=canvas.width;picture.height=canvas.height;picture.getContext('2d').drawImage(canvas,0,0);
   const phase=ctxPhase();
   api.camera.keepPostcard(picture,'orleans-'+id,name+' · Nueva Orleans').then(()=>{
-   state.memories[id]={name,phase,date:new Date().toISOString()};save();
+   // IndexedDB can finish after the couple has left and re-entered the city.
+   const current=api.save.orleans;
+   current.memories[id]??={name,phase,date:new Date().toISOString()};api.onProgressChange?.();
   }).catch(()=>{if(alive)say('El álbum no pudo guardar esta foto. Puedes repetir la actividad.');}).finally(()=>hiddenPhoto.delete(id));
  }
  function reward(ids,name){
@@ -255,7 +258,7 @@ export function mount(root,data,api){
   else if(type==='rings'){
    for(const [key,name] of [['aim','Dirección'],['power','Fuerza']]){const l=node('label','',name+' '),s=node('input');s.type='range';s.min=0;s.max=100;s.value=a[key]*100;s.style.width='64px';s.setAttribute('aria-label',name);s.oninput=()=>a[key]=+s.value/100;l.append(s);bar.append(l);}
    button(bar,'Lanzar aro',throwRing).disabled=!!a.flight;button(bar,'Salir',free);
-  }else if(type==='dine'){button(bar,'Brindar juntos',()=>{a.time=4.3;audio.bell();say('Por esta tarde juntos.');});button(bar,'Levantarse',actionEnd);}
+  }else if(type==='dine'){button(bar,a.kind==='drink'?'Brindar juntos':'Compartir un bocado',()=>{a.shareAt=Math.max(1.4,a.time);audio.bell();say(a.kind==='drink'?'Por esta tarde juntos.':'Guardé el último bocado para ti.');});button(bar,'Levantarse',actionEnd);}
   else if(type==='workout'){button(bar,'Finalizar ejercicio',actionEnd);}
   else if(type==='moment')button(bar,'Seguir paseando',actionEnd);
   else if(type==='reward')button(bar,'Guardar en la vitrina',free);
@@ -292,7 +295,9 @@ export function mount(root,data,api){
   else if(a.type==='ride'&&a.time>=rideTimes[a.id]||a.type==='film'&&a.time>=60||a.type==='moment'&&a.time>=9)actionEnd();
   else if(a.type==='magic'&&a.time>=30)endGame();
   else if(a.type==='rings'&&a.flight&&a.time-a.flight.at>=.9){
-   const score=ringScore(a.flight);a.score+=score;a.turn++;a.flight=null;if(score)audio.bell();hudStamp='';
+   const score=ringScore(a.flight);a.score+=score;a.turn++;if(score)audio.bell();hudStamp='';
+   a.result={at:a.time,x:a.flight.x,y:a.flight.y,score};
+   a.flight=null;
    if(a.turn===5)endGame();
   }else if(a.type==='tram'&&a.time>=1.3){
    if(a.external){const id=a.external;free();if(id==='world')api.requestClose();else api.openExperience(id);return;}
@@ -306,8 +311,8 @@ export function mount(root,data,api){
   const a=action,t=clock;const sit=a?.type==='moment'&&['bench','riverbank','fountain'].includes(a.id);
   const dancing=a?.type==='moment'&&a.id==='band';
   const actors=['leo','itza'].map((who,i)=>{
-   const x=p.x+(i?8:-8)+(dancing?Math.sin(t*2+i)*4:0),y=p.y+(dancing?Math.cos(t*2+i)*2:0);
-   return {x,y,paint:()=>{actor(g,api,who,x,y,sit?'up':p.dir,p.moving||dancing?2+(Math.floor(t*7)%4):Math.floor(t*.45)%9===8?1:0,.76,sit?'tv':null);
+   const x=p.x+(i?12:-12)+(dancing?Math.sin(t*2+i)*4:0),y=p.y+(dancing?Math.cos(t*2+i)*2:0);
+   return {x,y,paint:()=>{actor(g,api,who,x,y,sit?'up':p.dir,p.moving||dancing?2+(Math.floor(t*7)%4):Math.floor(t*.45)%9===8?1:0,.96,sit?'tv':null);
     if(who==='itza'&&state.bouquet&&!sit&&p.dir!=='up'){rect(g,x+5,y-12,1,4,'#749868');for(const [dx,dy] of [[4,-14],[6,-15],[8,-13]]){ellipse(g,x+dx,y+dy,1.6,1.6,'#f5f0cf');rect(g,x+dx,y+dy,1,1,'#d5b774');}}}};
   });
   const dancers={x:p.x,y:p.y,paint:()=>{g.save();g.translate(p.x,p.y);g.scale(.77,.77);
@@ -337,7 +342,8 @@ export function mount(root,data,api){
      k=cover;
      if(a?.type==='ride'){
       const progress=rideProgress(a.id,a.time);
-      if(a.id==='coaster')focus=48+trackPoint(progress)[0]*383;
+      if(rideShot(a.id,a.time)!=='wide')focus=240;
+      else if(a.id==='coaster')focus=48+trackPoint(progress)[0]*383;
       else if(a.id==='wheel')focus=a.time>21&&a.time<27?240:240+95*Math.sin(progress*Math.PI*2);
       else focus=244+Math.cos(progress*Math.PI*7)*104;
      }else if(scene!=='terrace')focus=a?.type==='dine'?tables[a.table][0]:p.x;
@@ -346,10 +352,10 @@ export function mount(root,data,api){
    const offsetX=k*480>w?clamp(w/2-focus*k,w-480*k,0):(w-480*k)/2;
    stageBox={x:offsetX,y:(h-270*k)/2,k};
    g.save();g.translate(stageBox.x,stageBox.y);g.scale(k,k);
-   if(a?.type==='ride')drawRide(g,api,a,clock,ctxPhase());
+   if(a?.type==='ride')drawRide(g,api,a,a.time,ctxPhase());
    else if(a?.type==='rings'||a?.type==='magic')gameBoard(g,api,a,clock);
    else if(a?.type==='workout')workout(g,clubApi,a,clock);
-   else if(scene==='terrace')terrace(g,api,clock,ctxPhase(),a);
+   else if(scene==='terrace')terrace(g,api,a?.type==='film'?a.time:clock,ctxPhase(),a,w<h);
    else room(g,scene==='club'?clubApi:api,scene,p,clock,a);
    g.restore();
   }
@@ -365,7 +371,8 @@ export function mount(root,data,api){
  function tick(now){
   if(!alive)return;const dt=previous?Math.min(.08,(now-previous)/1000):0;previous=now;
   if(!document.hidden&&!api.camera?.isOpen?.()){
-   clock+=dt;updateWalk(dt);updateAction(dt);if(!alive)return;
+   if(!action?.paused)clock+=dt;
+   updateWalk(dt);updateAction(dt);if(!alive)return;
    const nearby=closest(landmarks,p);nearest=scene==='city'&&dist(p,nearby)<35?nearby:null;
    const district=closest(stops,p);
    const placeTitle=scene==='terrace'?'Terraza de la librería':scene==='city'?'Nueva Orleans · '+district.name:at(scene).name;

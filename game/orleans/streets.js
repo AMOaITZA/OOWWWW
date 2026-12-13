@@ -1,6 +1,6 @@
 import {width,height,avenues,streets,buildings,stops,places,at} from './city.js';
 import {raster,rng,rect,ellipse,line,poly,glow,atlas,dir,TAU,label,lamp,bench,tram} from './paint.js';
-import {wheel,coaster,cups,booth} from './fair.js';
+import {wheel,coaster,cups,bulb} from './fair.js';
 const cobbles=['#b9a492','#bca999','#c4ad98','#b9a293','#ccb8a0','#bfa994'];
 function ground(g,tiles){
  const random=rng(420);rect(g,0,0,width,height,'#c5b495');
@@ -19,6 +19,13 @@ function ground(g,tiles){
   for(const [x,y,w,h] of [[595,741,100,84],[868,531,111,57],[528,520,63,54],[292,222,113,57]]){
    g.fillStyle=patterns[3];g.fillRect(x,y,w,h);
   }
+  g.save();g.lineJoin='round';g.lineCap='round';
+  g.beginPath();g.moveTo(137,261);g.bezierCurveTo(192,263,208,255,242,207);
+  g.bezierCurveTo(281,157,407,163,457,228);g.quadraticCurveTo(488,265,553,253);
+  g.moveTo(350,279);g.lineTo(350,176);
+  g.moveTo(207,246);g.quadraticCurveTo(357,262,484,249);
+  g.lineWidth=27;g.strokeStyle='#af936c';g.stroke();
+  g.lineWidth=23;g.strokeStyle=patterns[0];g.stroke();g.restore();
  }
  // Interrupted stone curbs leave intersections open for walkers and the tram.
  for(const x of avenues)for(const s of [-28,27])for(let y=0;y<height;y+=7){
@@ -86,6 +93,8 @@ export function streetRenderer(api){
   const {x:cx,y:cy}=camera,lit=night(phase);
   g.drawImage(floor,cx,cy,w,h,0,0,w,h);g.save();g.translate(-cx,-cy);
   const visible=(x,y,r=80)=>x+r>cx&&x-r<cx+w&&y+10>cy&&y-r<cy+h;
+  const nearFair=visible(350,360,328);
+  if(nearFair&&lit&&weather==='rain')wetPavement(g,t);
   const list=[];const add=(x,y,r,fn)=>{if(visible(x,y,r))list.push({y,fn});};
   for(const b of town)add(b.x,b.y,b.r,()=>{g.save();
    if(actors.some(a=>Math.abs(a.x-b.x)<b.r*.52&&a.y<b.y-4&&a.y>b.y-b.r*.88))g.globalAlpha=.58;
@@ -104,12 +113,22 @@ export function streetRenderer(api){
   add(526,144,104,()=>{atlas(g,rides,4,4,2,479,66,94,78);if(lit)for(let i=0;i<8;i++)glow(g,495+i*9,109+Math.sin(i)*2,3,.4+.16*Math.sin(t*2+i));});
   add(210,245,46,()=>atlas(g,rides,5,4,2,193,204,34,40));
   add(146,354,98,()=>atlas(g,props,5,4,2,101,288,90,68));add(485,354,98,()=>atlas(g,props,6,4,2,439,288,92,68));
-  add(600,295,55,()=>booth(g,600,295,43,'Sucreries',t,lit));add(695,517,46,()=>atlas(g,props,7,4,2,674,482,43,35));
+  add(600,295,65,()=>{atlas(g,props,7,4,2,570,248,60,47);
+   for(let i=0;i<3;i++)atlas(g,img(dir+'patisserie.png'),7+i,5,2,585+i*9,272,12,13);
+  });
+  add(695,517,46,()=>atlas(g,props,7,4,2,674,482,43,35));
   add(350,280,109,()=>{atlas(g,props,2,4,2,294,193,112,88);if(lit)for(let i=0;i<11;i++)glow(g,312+7*i,224-10*Math.sin(i/10*Math.PI),4,.38);});
   add(558,546,49,()=>{atlas(g,props,1,4,2,531,504,55,44);
    for(let i=0;i<12;i++){const a=(t*1.3+i/12)%1;rect(g,558+Math.sin(i)*a*13,517-8*Math.sin(a*Math.PI)+18*a,1,2,'#def4e5');}});
   add(109,408,42,()=>{for(let i=0;i<9;i++){rect(g,98+i,409-i*3,14,3,'#837463');rect(g,98+i,409-i*3,14,1,'#cfb792');}lamp(g,96,411,lit);});
   for(let i=0;i<4;i++)add(891+i*14,548+(i%2)*3,36,()=>folkArt(g,i,891+i*14,548+(i%2)*3,t,'music'));
+  if(visible(350,310,320)){
+   for(let i=0;i<(weather==='rain'?4:8);i++){
+    const angle=t*(.15+i*.012)+i*2.41;
+    const x=345+Math.cos(angle)*105,y=216+Math.sin(angle)*36;
+    add(x,y,35,()=>folkArt(g,4+i%4,x,y,t+i));
+   }
+  }
   const count=weather==='rain'?12:phase==='dawn'?13:phase==='night'?23:38;
   for(let i=0;i<count;i++){
    const axis=i%3===0,base=axis?avenues[i%avenues.length]:streets[i%streets.length],speed=6+i%5;
@@ -168,6 +187,7 @@ export function streetRenderer(api){
      g.save();g.translate(x,y);g.scale(1,.45);glow(g,0,0,32,.34);g.restore();
     }
     for(const b of buildings)if(visible(b.x+b.w/2,b.y,b.w))litFacade(g,b,t);
+    if(nearFair)midwayLights(g,t);
     for(const a of actors){const near=lightposts.find(([x,y])=>Math.hypot(a.x-x,a.y-y)<28);if(near)glow(g,a.x,a.y-12,12,.25);}
    }
   }
@@ -175,6 +195,36 @@ export function streetRenderer(api){
   if(weather==='rain')for(let i=0;i<52;i++){const x=(i*47-t*28)%w,y=(i*73+t*110)%h;line(g,(x+w)%w,y,(x+w)%w-2,y+5,'#e0f5ff70');if(i<5)ellipse(g,(i*83+19)%w,(i*99+61)%h,1+(t+i)%4,.6,'#daeff466');}
  }
  return {draw,folkArt};
+}
+const marquees=[[146,312,68],[485,312,68],[350,217,82],[600,265,46],[526,104,70]];
+function wetPavement(g,t){
+ for(const [x,y,w] of marquees){
+  for(let i=0;i<13;i++){
+   const ripple=Math.sin(t*3+i)*1.5;
+   const px=x-w/2+i*w/12+ripple;
+   for(let k=0;k<3;k++)rect(g,px+k%2,y+64+k*4+ripple,3+k,1,k?'#ed9f7784':'#ffcb87bf');
+  }
+ }
+}
+function midwayLights(g,t){
+ const chase=Math.floor(t*2.8);
+ g.save();g.globalCompositeOperation='lighter';g.globalAlpha=.72;
+ for(const [x,y,w] of marquees){
+  glow(g,x,y+12,w*.58,.22);
+  for(let i=0;i<13;i++){
+   const px=x-w/2+i*w/12,py=y+8-10*Math.sin(i*Math.PI/12);
+   bulb(g,px,py,i+chase,i%4===chase%4?13:8);
+  }
+ }
+ for(let i=0;i<12;i++){
+  const angle=t*.12+i*TAU/12;
+  bulb(g,139+55*Math.sin(angle),178+55*Math.cos(angle),i+chase,13);
+  bulb(g,139+43*Math.sin(angle),178+43*Math.cos(angle),i+chase+1,7);
+ }
+ for(const [x,y,w] of [[139,245,58],[350,278,63],[505,235,60],[316,165,82]]){
+  g.save();g.translate(x,y);g.scale(1,.38);glow(g,0,0,w,.31);g.restore();
+ }
+ g.restore();
 }
 export function mapArt(g,w,h,player,seen,secret){
  const sx=w/width,sy=h/height;rect(g,0,0,w,h,'#d5c9a8');g.save();g.scale(sx,sy);

@@ -369,7 +369,10 @@ export function mount(root,data,api){
   }
  }
  function tick(now){
-  if(!alive)return;const dt=previous?Math.min(.08,(now-previous)/1000):0;previous=now;
+  if(!alive)return;
+  // A resumed or rebased frame clock must never reverse rides or rain ripples.
+  const dt=previous?clamp((now-previous)/1000,0,.08):0;
+  previous=now;
   if(!document.hidden&&!api.camera?.isOpen?.()){
    if(!action?.paused)clock+=dt;
    updateWalk(dt);updateAction(dt);if(!alive)return;

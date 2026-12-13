@@ -1,6 +1,6 @@
 import {test,expect} from '@playwright/test';
 const saveKey='oowwww-game-v1';
-async function enter(page){
+async function enter(page,{rain=false}={}){
  await page.addInitScript(key=>{if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({
   position:{x:24,y:94},outfits:{itza:{look:'principal',hair:'rosa'},leo:{look:'adidas'}},pets:{},
   dayNight:{mode:'night'},soundEffects:{enabled:false},leoVoice:{enabled:false}
@@ -9,6 +9,11 @@ async function enter(page){
  await page.getByRole('button',{name:'Elegir viaje en el muelle'}).click();
  await page.getByRole('button',{name:'Zarpar · Nueva Orleans'}).click();
  await expect(page.getByRole('button',{name:'Plano',exact:true})).toBeVisible();
+ if(rain){
+  await b(page,'Ambiente').click();await b(page,'Lluvia ligera').click();await b(page,'Cerrar panel').click();
+  // Rebase the animation clock with active ripples and verify the next frame renders.
+  await page.waitForFunction(()=>performance.now()>1300);
+ }
  await page.clock.install();await page.clock.pauseAt(new Date(Date.now()+1000));
 }
 const b=(p,name)=>p.getByRole('button',{name,exact:true});
@@ -18,7 +23,7 @@ async function venue(page,name,ms=18000){
  await click(page,'Plano');await click(page,'Lugares para visitar');await click(page,name);await page.clock.runFor(ms);
 }
 test('New Orleans serves a paid meal, remembers a tram stop and preserves equipped looks',async({page})=>{
- test.setTimeout(110000);const errors=[];page.on('pageerror',e=>errors.push(e.message));await enter(page);
+ test.setTimeout(110000);const errors=[];page.on('pageerror',e=>errors.push(e.message));await enter(page,{rain:true});
  await venue(page,'Café de las Flores',9000);await click(page,'Pedir en el mostrador');await page.clock.runFor(2800);
  await click(page,'Café au lait · 2');await page.clock.runFor(2600);
  await click(page,'Mesa junto a la ventana');await page.clock.runFor(4500);
@@ -27,7 +32,7 @@ test('New Orleans serves a paid meal, remembers a tram stop and preserves equipp
  const state=await read(page);expect(state.hawaii.shells).toBe(10);expect(state.orleans.bag.cafe).toBe(0);expect(state.outfits.itza.hair).toBe('rosa');
  await click(page,'Plano');await click(page,'Mercado de las Flores');await page.clock.runFor(3500);await click(page,'Subir al tranvía');
  await click(page,'Avenida de la Bienvenida');await page.clock.runFor(1800);await expect(b(page,'Plano')).toBeVisible();
- expect((await read(page)).orleans.stops).toContain('food');expect(errors).toEqual([]);
+ expect((await read(page)).orleans.stops).toContain('food');expect((await read(page)).orleans.weather).toBe('rain');expect(errors).toEqual([]);
 });
 test('wheel makes a complete circuit, both can exercise, and the display survives a visit home',async({page})=>{
  test.setTimeout(150000);const errors=[];page.on('pageerror',e=>errors.push(e.message));await enter(page);

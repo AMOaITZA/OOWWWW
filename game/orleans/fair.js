@@ -1,7 +1,19 @@
-import {TAU,clamp,rect,line,ellipse,poly,label,atlas} from './paint.js';
+import {TAU,clamp,rect,line,ellipse,poly,atlas,raster} from './paint.js';
 export const rideTimes={wheel:48,coaster:37,cups:27};
 const lamps=['#ffd98b','#f3a6a2','#96e4cd','#ddbbf6'];
 const paint=['#ce7667','#79adaa','#d8a963','#9f82a6','#91af80','#c784a3'];
+// Bake the diffusion around each bulb once, then move it with the attraction.
+const bulbs=new Map();
+export function bulb(g,x,y,index,size=10){
+ const color=lamps[index%lamps.length];
+ if(!bulbs.has(color))bulbs.set(color,raster(24,24,ctx=>{
+  const light=ctx.createRadialGradient(12,12,0,12,12,12);
+  light.addColorStop(0,'#fff8da');light.addColorStop(.17,color);
+  light.addColorStop(.42,color+'73');light.addColorStop(1,color+'00');
+  ctx.fillStyle=light;ctx.fillRect(0,0,24,24);
+ }));
+ g.drawImage(bulbs.get(color),Math.round(x-size/2),Math.round(y-size/2),size,size);
+}
 export function wheel(g,x,y,r,angle,night,passengers,art){
  const cx=x,cy=y-r-8;
  ellipse(g,cx,y+2,r*.64,5,'#29354344');
@@ -13,7 +25,12 @@ export function wheel(g,x,y,r,angle,night,passengers,art){
  for(let i=0;i<12;i++){
   const a=spoke(i,r),b=spoke(i+1,r),a2=spoke(i,r*.88),b2=spoke(i+1,r*.88);
   for(const [p,q,c,w] of [[a,b,'#674e5b',3],[a2,b2,'#bd9280',2],[a,b2,'#b47f6d',1],[[cx,cy],a,'#80696a',2],[a2,b,'#eed2a4',1]])line(g,...p,...q,c,w);
-  if(night){ellipse(g,...a,2,2,lamps[i%4]);ellipse(g,(a[0]+b[0])/2,(a[1]+b[1])/2,1,1,lamps[(i+1)%4]);}
+  if(night){
+   const step=i+Math.floor(angle*15);
+   bulb(g,...a,step,Math.min(15,r*.22));
+   bulb(g,(a[0]+b[0])/2,(a[1]+b[1])/2,step+1,Math.min(10,r*.15));
+   if(r>35)for(const k of [.37,.65])bulb(g,cx+(a[0]-cx)*k,cy+(a[1]-cy)*k,step+2,7);
+  }
  }
  ellipse(g,cx,cy,5,5,'#795451');ellipse(g,cx,cy,3,3,'#edc176');
  for(let i=0;i<12;i++){
@@ -45,7 +62,11 @@ export function coaster(g,x,y,w,h,t,night,passengers,art){
   if(i>0){const [p,q]=pt((i-1)/36);line(g,p,y-1,a,b,'#ae8a71');line(g,p,q,a,y-1,'#8c7266');}
  }
  g.beginPath();for(let n=0;n<=160;n++){const [a,b]=pt(n/160);if(n===0)g.moveTo(a,b);else g.lineTo(a,b);}g.strokeStyle='#5e4449';g.lineWidth=4;g.stroke();g.strokeStyle='#d7a479';g.lineWidth=1;g.stroke();
- for(let i=0;i<44;i++){const [a,b]=pt(i/44);rect(g,a,b+2,1,2,night?lamps[i%4]:'#545256');}
+ for(let i=0;i<44;i++){
+  const [a,b]=pt(i/44);
+  if(night&&w>100)bulb(g,a,b+2,i+Math.floor(t*60),i%3?6:10);
+  else rect(g,a,b+2,1,2,night?lamps[i%4]:'#545256');
+ }
  for(let i=2;i>=0;i--){
   const pos=t-i*.014,[a,b]=pt(pos),[ax,ay]=pt(pos+.001);
   g.save();g.translate(a,b);const facing=ax>=a?1:-1;g.rotate(Math.atan2((ay-b)*facing,(ax-a)*facing));g.scale(facing,1);const scale=w/225;g.scale(scale,scale);
@@ -57,7 +78,11 @@ export function coaster(g,x,y,w,h,t,night,passengers,art){
 }
 export function cups(g,x,y,r,t,night,design=0,speed=1,passengers,art){
  ellipse(g,x,y+2,r+3,r*.36+4,'#80555f');ellipse(g,x,y,r+2,r*.37,'#deb39e');ellipse(g,x,y-2,r-2,r*.33,'#94b4aa');
- for(let i=0;i<28;i++)ellipse(g,x+Math.cos(i/28*TAU)*(r+1),y+Math.sin(i/28*TAU)*r*.37,1,1,night?lamps[i%4]:'#eed6bd');
+ for(let i=0;i<28;i++){
+  const px=x+Math.cos(i/28*TAU)*(r+1),py=y+Math.sin(i/28*TAU)*r*.37;
+  if(night)bulb(g,px,py,i+Math.floor(t*2),r>80?14:9);
+  else ellipse(g,px,py,1,1,'#eed6bd');
+ }
  const pots=Array.from({length:6},(_,i)=>({i,a:t+i*TAU/6})).sort((p,q)=>Math.sin(p.a)-Math.sin(q.a));
  for(const {i,a} of pots){
   const px=x+Math.cos(a)*r*.68,py=y+Math.sin(a)*r*.24-3,sw=r*.22,s=Math.sin(t*speed*2.8+i);
@@ -74,14 +99,6 @@ export function cups(g,x,y,r,t,night,design=0,speed=1,passengers,art){
   poly(g,[[px-sw,py-4],[px+sw,py-4],[px+sw*.68,py+sw*.46],[px-sw*.65,py+sw*.46]],paint[(design+i)%6]);
   ellipse(g,px+s*sw*.45,py,2,1.7,'#ffdeb0');
  }
-}
-export function booth(g,x,y,w,title,t,night){
- const h=w*.56;rect(g,x-w*.46,y-h,w*.92,h,'#724755');rect(g,x-w*.4,y-h+4,w*.8,h*.65,'#464450');
- for(let i=0;i<5;i++){const a=x+(i-2)*w*.14;ellipse(g,a,y-h*.58,3,4,paint[i]);ellipse(g,a-2,y-h*.59-4,1.5,1.5,paint[i]);ellipse(g,a+2,y-h*.59-4,1.5,1.5,paint[i]);}
- rect(g,x-w*.48,y-h*.31,w*.96,h*.31,'#ab6865');rect(g,x-w*.5,y-h*.34,w,h*.06,'#f2be88');
- for(let i=0;i<9;i++){const a=x-w/2+i*w/9;poly(g,[[a+w*.05,y-h-10],[a+w*.13,y-h-10],[a+w/9,y-h+4],[a,y-h+4]],i%2?'#f4dbb1':'#b85f64');}
- rect(g,x-w*.37,y-h-16,w*.74,9,'#4f605b');label(g,title,x,y-h-9,6);
- for(let i=0;i<10;i++)ellipse(g,x-w*.47+i*w*.104,y-h+3,1.4,1.4,night?lamps[(i+Math.floor(t))%4]:'#d8ac76');
 }
 export function rideProgress(id,elapsed){const duration=rideTimes[id],p=clamp((elapsed-3)/(duration-6),0,1);
  if(id==='wheel')return p<.46?p/.46*.5:p<.55?.5:.5+(p-.55)/.45*.5;

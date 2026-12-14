@@ -60,3 +60,51 @@ test('independent sports outfits persist without replacing the saved wedding clo
  const save=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);
  expect(save.outfits).toMatchObject(formal);expect(save.orleans.kits.leo).toBe('ocean');
 });
+
+test('club outfits are selectable in the main wardrobe and survive reopening',async({page})=>{
+ await page.addInitScript(k=>{
+  if(sessionStorage.getItem('wardrobeSeed'))return;
+  sessionStorage.setItem('wardrobeSeed','ready');
+  localStorage.setItem(k,JSON.stringify({position:{x:14,y:42},outfits:{itza:{look:'boda',hair:'rosa'},leo:{look:'principal'}},orleans:{prizes:['estrella']}}));
+ },key);
+ const open=async()=>{
+  await page.goto('/game.html');await page.locator('#start-game').click();
+  await page.locator('#world').focus();await page.keyboard.press('e');
+  await expect(page.getByRole('button',{name:'Deportivo · Negro'})).toBeEnabled();
+ };
+ await open();
+ await expect(page.locator('.club-kit')).toHaveCount(4);
+ await click(page,'Deportivo · Negro');
+ await expect(page.locator('.wardrobe-preview')).toHaveAttribute('aria-label',/Deportivo · Negro.*rosa pastel/);
+ await click(page,'Leo');await click(page,'Deportivo · Cereza');
+ await open();
+ await expect(page.locator('[data-wardrobe-focus="kit-black"]')).toHaveAttribute('aria-pressed','true');
+ await expect(page.locator('[data-wardrobe-focus="look-hombros"]')).toHaveAttribute('aria-pressed','false');
+ await click(page,'Leo');
+ await expect(page.locator('[data-wardrobe-focus="kit-cherry"]')).toHaveAttribute('aria-pressed','true');
+ await click(page,'Conjunto original');
+ const save=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);
+ expect(save.outfits.leo.kit).toBeUndefined();
+ expect(save.outfits.itza).toMatchObject({look:'hombros',kit:'black',hair:'rosa'});
+ expect(save.orleans).toMatchObject({prizes:['estrella'],kits:{itza:'black',leo:'cherry'}});
+});
+test('both dancers have a supporting foot on the same floor through the whole turn',async({page})=>{
+ await page.goto('/game.html');
+ const gaps=await page.evaluate(async()=>{
+  const art=await import('/game/assets.js'),{bridalStep}=await import('/game/bridal-poses.js');
+  await art.prepareSceneAssets('boda');
+  const c=document.createElement('canvas');c.width=96;c.height=52;
+  const g=c.getContext('2d',{willReadFrequently:true});g.translate(48,49);
+  const gaps=[];
+  for(let i=0;i<96;i++){
+   g.clearRect(-48,-49,96,52);
+   if(!bridalStep(g,{getWeddingImage:id=>art.weddingCharacterImage(id,{})},i/48,false).ready)throw Error('missing wedding pose');
+   for(const x of [0,48]){
+    const row=g.getImageData(x,48,48,1).data;
+    if(!row.some((a,k)=>k%4===3&&a===255))gaps.push([i,x]);
+   }
+  }
+  return gaps;
+ });
+ expect(gaps).toEqual([]);
+});

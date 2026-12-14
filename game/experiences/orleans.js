@@ -1,7 +1,7 @@
 import {width,height,at,stops,elevations,places,route,openGround,cityState,products,menus,prizes} from '../orleans/city.js';
 import {streetRenderer,mapArt} from '../orleans/streets.js';
 import {dir,rect,clamp,atlas,tram,label,ellipse} from '../orleans/paint.js';
-import {kits} from '../orleans/sportswear.js';
+import {kits,clubLook,wearingKit} from '../orleans/sportswear.js';
 import {outfitImage} from '../assets.js';
 import {groups,exercises} from '../orleans/gym.js';
 import {targets,ringEnd,ringScore,rideTimes,rideProgress,trackPoint} from '../orleans/fair.js';
@@ -36,8 +36,8 @@ export function mount(root,data,api){
  let scene='city',p={x:645,y:838,dir:'down',moving:false},outside={...p},camera={x:0,y:0},frame=0,previous=0,clock=0,alive=true;
  let path=[],uponArrival=null,action=null,drawer='',nearest=null,message='',until=0,hudStamp='',choices,stageBox={x:0,y:0,k:1};
  let group='Pecho',who='ambos',sport=state.sport!==false,cup=0,speed=1,routineIndex=-1;
- const kitFor=who=>Object.hasOwn(kits,state.kits?.[who])?state.kits[who]:'black';
- const clubLooks=()=>{const current=api.getOutfits();return {leo:{...current.leo,look:'adidas',kit:kitFor('leo')},itza:{...current.itza,look:'hombros',kit:kitFor('itza')}};};
+ const kitFor=who=>Object.hasOwn(kits,state.kits?.[who])?state.kits[who]:wearingKit(api.getOutfits()[who],who)||'black';
+ const clubLooks=()=>{const current=api.getOutfits();return {leo:{...current.leo,look:clubLook.leo,kit:kitFor('leo')},itza:{...current.itza,look:clubLook.itza,kit:kitFor('itza')}};};
  const clubApi={...api,getCharacterImage:url=>sport?outfitImage(url,clubLooks()):api.getCharacterImage(url),getOutfits:()=>sport?clubLooks():api.getOutfits()};
  let music=state.sound!==false,hiddenPhoto=new Set(),lastStat='';
  const base=()=>scene==='city'&&(!action||['tram','moment','reward','ascend'].includes(action.type));
@@ -178,6 +178,7 @@ export function mount(root,data,api){
    select.onchange=()=>{state.kits={...state.kits,[person]:select.value};save();drawPreview();};
    const option=node('label');option.append(preview,select);outfits.append(option);drawPreview();
   }
+  if(sport)panel.append(node('p','club-note','Los cuatro conjuntos también están en el Armario.'));
   const rows=node('div','city-choices');panel.append(node('p','','Entrenamiento libre'),rows);
   for(const id of groups[group])button(rows,exercises[id].name,()=>beginWorkout(id));
   button(rows,'Rutina personalizada',routine);
@@ -380,9 +381,14 @@ export function mount(root,data,api){
    const indoor=scene==='club'||menus[scene];
    if(indoor&&w>=h){
     k=cover;focus=p.x;
-    if(a?.type==='workout'){focus=240;k*=1+.1*clamp(a.time/1.5,0,1);}
+    if(a?.type==='workout'){
+     focus=240;
+     // Keep the highest pull-up and the floor in the same shot.
+     k=Math.min(cover*(1+.1*clamp(a.time/1.5,0,1)),h/218,w/396);
+    }
    }
    let offsetY=indoor&&w>=h?h-270*k:(h-270*k)/2;
+   if(a?.type==='workout'&&w>=h)offsetY=(h-270*k)/2;
    if(a?.type==='dine'){
     const [x,y]=tables[a.table],f=clamp(a.time/1.65,0,1),ease=f*f*(3-2*f);
     k+=(Math.min(w/151,k*1.62)-k)*ease;
@@ -395,7 +401,7 @@ export function mount(root,data,api){
    g.save();g.translate(stageBox.x,stageBox.y);g.scale(k,k);
    if(a?.type==='ride')drawRide(g,api,a,a.time,ctxPhase());
    else if(a?.type==='rings'||a?.type==='magic')gameBoard(g,api,a,clock);
-   else if(a?.type==='workout')workout(g,clubApi,a,clock);
+   else if(a?.type==='workout')workout(g,clubApi,a,clock,w/k);
    else if(scene==='terrace')terrace(g,api,a?.type==='film'?a.time:clock,ctxPhase(),a,w<h);
    else room(g,scene==='club'?clubApi:api,scene,p,clock,a);
    g.restore();

@@ -6,6 +6,10 @@ export const kits={
  ocean:['Azul profundo','#142337','#235074','#5288a1','#aaecdc'],
  cherry:['Cereza','#401c32','#812841','#bf5264','#fdd4aa']
 };
+export const clubLook={itza:'hombros',leo:'adidas'};
+export function wearingKit(outfit,who){
+ return outfit?.look===clubLook[who]&&Object.hasOwn(kits,outfit?.kit)?outfit.kit:null;
+}
 const cache=new WeakMap();
 // Paint the garment on each walk frame. Preserve the original outline,
 // moving hands, hair mask and glasses, even when the hair was recoloured.

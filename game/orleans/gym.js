@@ -1,5 +1,6 @@
 import {rect,ellipse,line,atlas,dir,TAU} from './paint.js';
-import {kits} from './sportswear.js';
+import {trainingSprite} from './training-sprites.js';
+import {stroke,stamp} from '../costume-pixels.js';
 import {getSelectedLook} from '../wardrobe.js';
 // Each movement has its own joint/equipment path. Coordinates are relative to the hip.
 const catalog=[
@@ -25,9 +26,9 @@ export function gymPose(id,t){
  case 'pec':seat();elbow=[-6+18*p,-9];hand=[-6+22*p,-10];gear='lever';break;
  case 'cruce':shoulder=[3,-11];elbow=[-8+19*p,-14+8*p];hand=[-13+31*p,-14+12*p];gear='cableHigh';break;
  case 'jalon':seat();elbow=[11,-20+16*p];hand=[14,-30+20*p];gear='cableHigh';break;
- case 'remo':seat();shoulder=[4-6*p,-11];elbow=[13-20*p,-5];hand=[22-18*p,-5];gear='cable';break;
+ case 'remo':seat();shoulder=[4-6*p,-11];elbow=[12-17*p,-6+2*p];hand=[22-15*p,-7+p];gear='cable';break;
  case 'palanca':seat();shoulder=[5,-11];elbow=[10-17*p,-9+6*p];hand=[22-15*p,-11+5*p];gear='lever';break;
- case 'dominada':hip=[0,-8*p];elbow=[7,-17+9*p];hand=[12,-30+8*p];knee=[-3,8];foot=[-11,10];gear='fixed';break;
+ case 'dominada':hip=[0,-8*p];elbow=[14,-16+10*p];hand=[16,-32+8*p];knee=[-3,8];foot=[-11,10];gear='fixed';break;
  case 'pullover':shoulder=[6,-10];elbow=[13,-22+17*p];hand=[20-12*p,-28+29*p];gear='cableHigh';break;
  case 'rack':hip=[-5*p,8*p];shoulder=[2+3*p,-11];elbow=[2,-5];hand=[9,-9];knee=[4+6*p,9-6*p];foot=[4+5*p,19-8*p];gear='bar';break;
  case 'prensa':seat();shoulder=[-7,-9];knee=[9+8*p,-4-4*p];foot=[13+15*p,-6-10*p];hand=[7,1];gear='sled';break;
@@ -53,55 +54,57 @@ export function gymPose(id,t){
  }
  return {hip,shoulder,elbow,hand,knee,foot,farFoot,gear};
 }
-export function drawTraining(g,api,who,ex,x,y,t,sport){
+// Render moving equipment and the two characters on the same pixel grid.
+let tile;
+export function drawTraining(target,api,who,ex,x,y,t,sport){
+ if(!tile){tile=document.createElement('canvas');tile.width=112;tile.height=96;}
+ const g=tile.getContext('2d');g.imageSmoothingEnabled=false;g.clearRect(0,0,112,96);
  const q=gymPose(ex.id,t),{hip,shoulder,elbow,hand,knee,foot,gear}=q;
- const fits=api.getOutfits(),sheet=api.getCharacterImage(getSelectedLook(fits,who)?.sheet);
- const [,seam,shirt,highlight,trim]=sport?kits[fits[who].kit]||kits.black:['','#262232','#544c58','#706d83','#e8decd'];
- const pant=sport?'#1d1c26':'#3c3d4a',skin=who==='itza'?'#efb593':'#c89373';
- const shoe=([x,y])=>{
-  rect(g,x-2,y-1,7,4,'#141320');rect(g,x-2,y,6,2,'#dedce1');rect(g,x-1,y-1,3,2,'#fff9df');
- };
- const limb=(a,b,color,thick=4)=>{line(g,...a,...b,'#13131d',thick+1.5);line(g,...a,...b,color,thick);ellipse(g,...b,thick/2,thick/2,color);};
- g.save();g.translate(x,y);g.scale(2.4,2.4);g.lineCap='round';g.translate(...hip);
- const dx=hand[0],dy=hand[1],hx=shoulder[0],hy=shoulder[1];
+ const fits=api.getOutfits(),look=getSelectedLook(fits,who);
+ const sheet=api.getCharacterImage(look?.sheet);
+ const sprite=trainingSprite(g,who,{...fits[who],look:look?.id},sheet,ex.id,t,sport);
+ const {skin}=sprite;
+ g.save();g.translate(56+Math.round(hip[0]),60+Math.round(hip[1]));
+ const [dx,dy]=hand;
  const other=gymPose(ex.id,['cinta','eliptica','bici','curl','martillo'].includes(ex.id)?t+Math.PI/2.8:t);
  const offset=([x,y])=>[x+3,y-1];
- limb([2,0],offset(other.knee),'#14141d',4);limb(offset(other.knee),offset(q.farFoot||other.foot),'#171720',4);shoe(offset(q.farFoot||other.foot));
- limb(offset(shoulder),offset(other.elbow),shirt,3);limb(offset(other.elbow),offset(other.hand),sport?seam:'#aa7e6a',3);
-
+ if(gear==='fixed'){
+  for(const x of [-21,dx+5]){
+   stroke(g,[x,dy],[x,dy+12],'#201923',3);
+   stroke(g,[x,dy],[x,dy+12],'#995942');
+  }
+  stroke(g,[-22,dy],[dx+6,dy],'#241c29',3);stroke(g,[-22,dy],[dx+6,dy],'#a8a9a3');
+  for(const x of [-21,dx+5])stamp(g,x-1,dy-1,['ggg','gsg','ggg'],{g:'#b4805a',s:'#fdd889'});
+ }
+ sprite.leg([2,0],offset(other.knee),offset(q.farFoot||other.foot),true);
+ sprite.arm(offset(shoulder),offset(other.elbow),offset(other.hand),true);
  if(gear.startsWith('cable')){
   const tx=ex.id==='jalon'?15:ex.id==='remo'?22:27;
   const fixed=[tx,gear==='cableHigh'?-32:gear==='cableLow'?14:-5];
   line(g,...fixed,...hand,'#1c1c29',1.5);ellipse(g,...fixed,2,2,'#b29373');ellipse(g,...fixed,1,1,'#3d4353');
-  for(let i=0;i<4;i++)rect(g,tx-3,9+i*2-Math.hypot(dx-tx,dy-fixed[1])*.2,7,1.6,i===0?'#b79962':'#383642');
+  const lift=Math.round(Math.hypot(dx-tx,dy-fixed[1])*.2);
+  for(let i=0;i<4;i++){
+   const y=9+i*2-lift;
+   rect(g,tx-3,y,7,2,'#1b1b26');rect(g,tx-3,y,6,1,i?'#534858':'#b79962');rect(g,tx,y,1,1,'#faca8c');
+  }
  }
- limb([0,0],knee,pant,5);limb(knee,foot,pant,4.7);shoe(foot);
- line(g,0,-1,knee[0],knee[1]-1,'#393845',1);line(g,knee[0],knee[1]-1,foot[0],foot[1]-1,'#363643',1);
- limb([0,0],shoulder,shirt,9);
- g.save();g.rotate(Math.atan2(hx,-hy));
- const length=Math.hypot(hx,hy);
- if(!sport&&sheet)g.drawImage(sheet,10,76,13,9,-5,-length,10,length);
- else{
-  rect(g,-4,-length,1,length,highlight);rect(g,2,-length,2,length,seam);
-  rect(g,-4,-2,9,1,seam);rect(g,1,-2,2,1,trim);
-  if(who==='leo'){ellipse(g,2,-8,1.6,1.6,trim);ellipse(g,2,-8,.85,.85,shirt);}
+ sprite.leg([0,0],knee,foot);
+ sprite.torso(shoulder);
+ sprite.head(shoulder);
+ sprite.arm([shoulder[0],shoulder[1]+2],elbow,hand);
+ if(gear.startsWith('cable')){
+  stroke(g,[dx,dy-4],[dx,dy+4],'#241e29',2);
+  stroke(g,[dx,dy-3],[dx,dy+3],'#dca45b');
+  stamp(g,dx-1,dy-1,['sff','fff','ssf'],{s:'#a96951',f:skin});
  }
- g.restore();
- const head=()=>{
-  if(!sheet)return;
-  g.save();g.translate(hx,hy);
-  g.rotate(({banca:-1.27,inclinado:-.48,femoral:1.06,prensa:-.32,hip:-.39})[ex.id]||0);
-  g.drawImage(sheet,(t%3.8>3.64?32:0),48,32,26,-14,-21,28,23);
-  g.restore();
- };
- limb(shoulder,elbow,shirt,4);limb(elbow,hand,sport?shirt:skin,3);
- line(g,hx,hy-1,elbow[0],elbow[1]-1,highlight,.9);ellipse(g,dx,dy,1.95,1.95,skin);
  if(['bar','weight','vertical'].includes(gear)){
   g.save();g.translate(dx,dy);if(gear==='vertical')g.rotate(Math.PI/2);
   const l=gear==='bar'?8:4;
   line(g,-l,0,l,0,'#292834',3);line(g,-l,0,l,0,'#bdc7bc',1);ellipse(g,0,0,1.7,1.6,skin);
   for(const k of [-l,l]){rect(g,k-2,-3,4,7,'#1d1a26');rect(g,k-1,-4,2,9,'#363342');rect(g,k-1,-3,1,6,'#908481');rect(g,k,-1,1,2,'#e7b769');}g.restore();
- }else if(gear==='fixed'){line(g,dx-9,dy,dx+10,dy,'#3c484a',3);line(g,dx-9,dy-1,dx+10,dy-1,'#c9cebc');}
+ }else if(gear==='fixed'){
+  for(const u of [dx,dx+3])stamp(g,u-1,dy-2,['ooo','fsf','fff','sso'],{o:'#231622',s:'#a96951',f:skin});
+ }
  else if(gear==='belt'){for(let i=0;i<7;i++){const strip=(i*6+t*16)%39;rect(g,strip-18,20-hip[1],3,1,'#899790');}}
  else if(gear==='lever'){
   const anchor=ex.id==='pec'||ex.id==='posterior'?[19,-27]:[21,11];
@@ -131,8 +134,10 @@ export function drawTraining(g,api,who,ex,x,y,t,sport){
   }
   ellipse(g,dx,dy,1.8,1.8,skin);
  }
- head();
  g.restore();
+ target.save();target.imageSmoothingEnabled=false;
+ target.drawImage(tile,Math.round(x-56*2.4),Math.round(y-60*2.4),269,230);
+ target.restore();
 }
 export function machine(g,api,index,x,y,w,h){if(index>=0)atlas(g,api.assetImage(dir+'machines.png'),index,4,2,x,y,w,h);
  else{

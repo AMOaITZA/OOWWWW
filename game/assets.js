@@ -81,7 +81,7 @@ export function prepareVillageAssets(){
 const scenes=new Map();
 export function prepareSceneAssets(id){
   if(!scenes.has(id)){
-    const task=id==='boda'?Promise.all([loadWeddingImages(),load(manifest.appearance.itzaWeddingPortrait),...values(manifest.dance).map(url=>load(url)),load('wedding:leo-walk'),load('wedding:itza-walk')]):id==='armario'?prepareLooks():
+    const task=id==='boda'?loadWeddingImages():id==='armario'?prepareLooks():
       sceneFiles[id]?Promise.all(sceneFiles[id].map(url=>load(url))):null;
     if(task)scenes.set(id,task);
   }

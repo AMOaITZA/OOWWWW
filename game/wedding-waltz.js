@@ -1,4 +1,4 @@
-import {drawDancingPair} from './dance.js';
+import {bridalStep} from './bridal-poses.js';
 import {glow,ellipse,rect,line,clamp,TAU} from './orleans/paint.js';
 
 const beat=.6,bar=3*beat;
@@ -116,13 +116,11 @@ export function dance(g,api,t,still,aspect){
  const measure=t/bar;
  const width=narrow?5:33,step=Math.cos(t/beat*TAU);
  const x=240+width*Math.sin(measure*Math.PI/2),y=227+4*Math.sin(measure*Math.PI)-1.5*step;
- const outfits=api.getOutfits();
- const formal={leo:{...outfits.leo,look:'boda'},itza:{...outfits.itza,look:'boda'}};
- g.save();g.translate(still?240:x,still?225:y);const size=Math.min(1.8,aspect*270/94);
+ g.save();g.translate(still?240:Math.round(x),still?225:Math.round(y));
+ const size=Math.min(2,aspect*270/84);
  g.scale(size,size);
- if(!still)g.rotate(.032*Math.sin(measure*Math.PI));
- const pose=drawDancingPair(g,{x:0,y:0,time:measure*2.4,reducedMotion:still,outfits:formal,
-  getCharacterImage:api.getCharacterImage,getDanceImage:api.assetImage,getRawImage:api.assetImage});
+ for(const side of [-1,1])ellipse(g,side*17,0,11,1.6,'#5130414a');
+ const pose=bridalStep(g,api,measure,still);
  g.restore();
  if(!still)for(const s of [-1,1])for(let i=0;i<10;i++){
   const a=measure*Math.PI-i*.07+Math.PI*(s+1)/2;

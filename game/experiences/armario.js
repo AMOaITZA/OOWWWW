@@ -1,5 +1,6 @@
 import {node,paragraph,labeledButton} from './dom.js';
 import {getLookOptions,getChoice,chooseOutfit} from '../wardrobe.js';
+import {kits,clubLook,wearingKit} from '../orleans/sportswear.js';
 import {drawCharacter} from '../pair.js';
 import {prepareLooks,outfitImage} from '../assets.js';
 import {drawItzaCloseup,itzaPortraitUrl} from '../itza-portrait.js';
@@ -34,7 +35,9 @@ export function mount(root,_data,api){
   mirrorLabel.setAttribute('aria-hidden','true');mirror.append(mirrorLabel,preview);
   const collection=node('section','wardrobe-collection');collection.append(info,items);
   left.append(tabs,mirror,directions,walkButton);
-  right.append(collection,hair);layout.append(left,right);root.append(layout);
+  const sports=node('fieldset','club-collection'),kitList=node('div','kit-list');
+  sports.append(node('legend','','Ropa deportiva'),kitList);
+  right.append(collection,sports,hair);layout.append(left,right);root.append(layout);
   let alive=true;
   const available=sheet=>Boolean(api.assetImage(sheet));
   function draw(){
@@ -47,14 +50,20 @@ export function mount(root,_data,api){
     const frame=walking?2+clock%4:0;
     ctx.save();ctx.scale(2,2);
     drawCharacter(ctx,24,7,who,facing,frame,url=>outfitImage(url,api.save.outfits),api.save.outfits);
-    if(who==='itza'){
+    if(who==='itza'&&!wearingKit(api.save.outfits[who],who)){
       const look=getChoice(api.save.outfits,who,available);
-      if(look)drawItzaCloseup(ctx,api.assetImage(itzaPortraitUrl),look,{down:0,right:1,up:2}[facing],frame,24,7,32,48);
+      if(look&&look!=='boda')drawItzaCloseup(ctx,api.assetImage(itzaPortraitUrl),look,{down:0,right:1,up:2}[facing],frame,24,7,32,48);
     }
     ctx.restore();
   }
-  function select(id){
+  function select(id,kit){
     if(loading||!chooseOutfit(api.save.outfits,who,id,available))return;
+    if(kit){
+      api.save.outfits[who].kit=kit;
+      const city=api.save.orleans??={};
+      city.kits={...city.kits,[who]:kit};
+      city.sport=true;
+    }
     const promise=api.onOutfitChange();
     render();
     Promise.resolve(promise).then(()=>{if(alive)draw();});
@@ -83,12 +92,27 @@ export function mount(root,_data,api){
       button.setAttribute('aria-pressed',String(facing===direction));directions.append(button);
     }
     const options=getLookOptions(who),selected=getChoice(api.save.outfits,who,available);
+    const activeKit=wearingKit(api.save.outfits[who],who);
+    kitList.replaceChildren();
+    const base=options.find(look=>look.id===clubLook[who]);
+    for(const [kit,[color]] of Object.entries(kits)){
+      const choice=labeledButton(color,()=>select(base.id,kit),'club-kit');
+      choice.dataset.wardrobeFocus='kit-'+kit;
+      choice.setAttribute('aria-label','Deportivo · '+color);
+      choice.setAttribute('aria-pressed',String(activeKit===kit));
+      choice.disabled=loading||!available(base.sheet);
+      const icon=node('canvas');icon.width=32;icon.height=48;icon.setAttribute('aria-hidden','true');
+      const fits={...api.save.outfits,[who]:{...api.save.outfits[who],look:base.id,kit}};
+      const sprite=outfitImage(base.sheet,fits);
+      if(sprite)icon.getContext('2d').drawImage(sprite,0,0,32,48,0,0,32,48);
+      choice.prepend(icon);kitList.append(choice);
+    }
     for(const look of options){
       const installed=available(look.sheet);
       const button=labeledButton(look.name+(loading?'':installed?'':' · No disponible'),()=>select(look.id),'wardrobe-item');
       button.dataset.wardrobeFocus='look-'+look.id;
-      button.classList.toggle('selected',selected===look.id);
-      button.setAttribute('aria-pressed',String(selected===look.id));
+      button.classList.toggle('selected',!activeKit&&selected===look.id);
+      button.setAttribute('aria-pressed',String(!activeKit&&selected===look.id));
       button.disabled=loading||!installed;
       if(!installed)button.title=loading?'Cargando vista previa':'Este conjunto todavía no está instalado.';
       items.append(button);
@@ -103,7 +127,9 @@ export function mount(root,_data,api){
     }
     const person=who==='itza'?'Itza':'Leo',count=options.filter(look=>available(look.sheet)).length;
     info.textContent=loading?'Cargando conjuntos…':person+' · '+count+' '+(count===1?'conjunto disponible':'conjuntos disponibles');
-    preview.setAttribute('aria-label','Vista previa de '+person+', '+(options.find(look=>look.id===selected)?.name??'cargando conjunto')+(who==='itza'?', cabello '+HAIR_OPTIONS.find(color=>color.id===getHairColor(api.save.outfits)).name.toLowerCase():'')+', con lentes, '+({down:'de frente',right:'de lado',up:'de espalda'}[facing]));
+    const currentName=activeKit?'Deportivo · '+kits[activeKit][0]:options.find(look=>look.id===selected)?.name??'cargando conjunto';
+    if(!loading&&activeKit)info.textContent=person+' · '+currentName;
+    preview.setAttribute('aria-label','Vista previa de '+person+', '+currentName+(who==='itza'?', cabello '+HAIR_OPTIONS.find(color=>color.id===getHairColor(api.save.outfits)).name.toLowerCase():'')+', con lentes, '+({down:'de frente',right:'de lado',up:'de espalda'}[facing]));
     walkButton.disabled=loading||count===0;
     if(focus)root.querySelector('[data-wardrobe-focus="'+focus+'"]')?.focus({preventScroll:true});
     draw();

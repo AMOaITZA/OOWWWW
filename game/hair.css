@@ -41,3 +41,10 @@
 #experience-content .wardrobe-info{font-size:11px;text-align:center}
 #experience-content .wardrobe-intro{font-size:21px}}
 @media(max-width:360px){#experience-content .hair-picker{padding:12px 10px}#experience-content .hair-color-options button{font-size:10px;gap:6px}}
+#experience-content .club-collection{margin:0;min-width:0;border:2px solid #d2b695;padding:10px 14px 16px;background:#fff6e6;box-shadow:4px 4px 0 #ead7c0}
+#experience-content .club-collection legend{color:#785449;padding:0 8px;font:21px 'VT323',monospace}
+#experience-content .kit-list{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#experience-content .club-kit{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;background:#f6e5cd;color:#614335;border:2px solid #c2a382;box-shadow:0 3px #debea0;padding:6px 2px 9px;font:10px/1.4 'Silkscreen',monospace;overflow-wrap:anywhere}
+#experience-content .club-kit canvas{width:44px;max-width:100%;height:auto;image-rendering:pixelated}
+#experience-content .club-kit[aria-pressed=true]{background:#eaccc9;box-shadow:0 3px #b97f88;border-color:#935967}
+@media(max-width:500px){#experience-content .kit-list{grid-template-columns:repeat(2,minmax(0,1fr))}}

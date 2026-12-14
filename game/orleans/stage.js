@@ -244,14 +244,17 @@ export function gameBoard(g,api,a,t){
 // Hip positions relative to each illustrated seat, bench, belt or pedal crank.
 const anchors={
  banca:[13,154],inclinado:[15,156],press:[-17,171],pec:[14,169],jalon:[-15,171],
- remo:[-15,171],palanca:[14,169],dominada:[-6,158],prensa:[-9,177],
+ remo:[-15,171],palanca:[14,169],dominada:[-6,166],prensa:[-9,177],
  extension:[21,156],femoral:[-7,154],hip:[32,163],bulgara:[58,157],
  predicador:[16,156],trimaq:[11,169],hombro:[18,154],posterior:[12,169],
  cinta:[0,155],bici:[-33,125],eliptica:[-17,157],
  cruce:[-16,169],pullover:[-15,169],triceps:[-12,169],curlpolea:[-14,169]
 };
-export function workout(g,api,a,t){
- roomBase(g,api,'club');const ex=exercises[a.id];
+export function workout(g,api,a,t,viewWidth=480){
+ const stretch=Math.max(1,viewWidth/480);
+ g.save();g.translate(240,0);g.scale(stretch,1);g.translate(-240,0);
+ roomBase(g,api,'club');g.restore();
+ const ex=exercises[a.id];
  for(const [i,who] of ['leo','itza'].entries()){
   const x=142+i*196,active=a.who==='ambos'||a.who===who;
   if(active){

@@ -1,5 +1,41 @@
 import {test,expect} from '@playwright/test';
 
+test('the collar, neck and jaw stay together across all four sports kits',async({page})=>{
+ await page.goto('/game.html');
+ const issues=await page.evaluate(async()=>{
+  const {drawTraining,gymPose}=await import('/game/orleans/gym.js');
+  const art=await import('/game/assets.js');
+  await art.prepareSceneAssets('orleans');
+  const fits={leo:{look:'adidas'},itza:{look:'hombros'}};
+  const api={getOutfits:()=>fits,getCharacterImage:url=>art.outfitImage(url,fits)};
+  const tile=document.createElement('canvas');tile.width=84;tile.height=72;
+  const g=tile.getContext('2d',{willReadFrequently:true}),errors=[];
+  for(const [kit,hair] of [['black','negro'],['cherry','cafe'],['lilac','rubio'],['ocean','rosa']]){
+   fits.leo.kit=fits.itza.kit=kit;fits.itza.hair=hair;
+   for(const [id,speed] of [['dominada',2.55],['eliptica',3.6],['remo',2.55]]){
+    const step=2*Math.PI/speed/64;
+    for(const who of ['leo','itza'])for(let i=0;i<64;i++){
+     g.clearRect(0,0,84,72);
+     drawTraining(g,api,who,id,42,63,(i+.5)*step,true,1);
+     const q=gymPose(id,i*step);
+     const x=42+Math.round(q.shoulder[0])+(q.front?0:who==='itza'?2:1);
+     const y=63+Math.round(q.shoulder[1]);
+     // Follow the centre pixel from jaw to collar. The two skin rows
+     // must remain visible even at maximum reach and while blinking.
+     const column=g.getImageData(x,y-3,1,5).data;
+     const tone=who==='itza'?[237,176,139]:[198,133,99];
+     if([3,7,11,15,19].some(j=>column[j]!==255)||
+        [8,12].some(j=>tone.some((v,k)=>column[j+k]!==v))){
+      errors.push({id,who,kit,i});break;
+     }
+    }
+   }
+  }
+  return errors;
+ });
+ expect(issues).toEqual([]);
+});
+
 test('all 31 stations animate both outfits inside the native sprite bounds',async({page})=>{
  await page.goto('/game.html');
  const result=await page.evaluate(async()=>{

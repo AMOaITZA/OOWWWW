@@ -2,6 +2,7 @@ import {stamp,stroke,strip} from '../costume-pixels.js';
 
 // Brass ferrules, enamel frames, stitched pads and chrome hardware.
 // Everything here is painted at the same resolution as a walking character.
+export const pullGrip=Object.freeze([12,-34]);
 const ink='#171621',gold='#ffc879',steel='#aaa39f',foam='#287872';
 const frame=[ink,'#534552','#b48265'],chrome=[ink,steel,'#e3d6bb'],pad=[ink,foam,'#65b2a2'];
 const pigments={o:ink,a:'#373042',m:'#59576a',h:'#98939d',w:'#fce8bc',b:'#ac6544',g:gold,
@@ -81,7 +82,7 @@ export function apparatus(g,q,empty=false){
  }
  function back(){
   if(gear==='hang'||gear==='squat'){
-   const y=gear==='hang'?-38:-32;
+   const y=gear==='hang'?-40:-32;
    for(const sign of [-1,1]){
     const x=sign*25;
     base(x-5,x+5);rack(x,y-5);
@@ -90,8 +91,14 @@ export function apparatus(g,q,empty=false){
    }
    beam([-24,y-5],[24,y-5],3);pixel(g,-7,y-6,14,2,gold);
    if(gear==='hang'){
-    beam([-25,y],[25,y],2,chrome);
-    for(const side of [-1,1])beam([12*side,y],[19*side,y],2,pad);
+    // Independent grips drop from the crosspiece, clear of both faces.
+    for(const side of [-1,1]){
+     const [x,h]=pullGrip;
+     beam([side*24,y],[side*16,h],2,chrome);
+     beam([side*17,h],[side*(x-2),h],2,pad);
+     bolt([side*20,y-4]);
+     pixel(g,side*16,h-1,1,3,gold);
+    }
    }
    if(id==='gemelo')cushion(-10,-1,10,-1,2);
   }
@@ -163,10 +170,18 @@ export function apparatus(g,q,empty=false){
   }
   if(id==='movil'){art(g,21,-9,towel);art(g,15,-12,['.ooo.','.ogo.','ohsho','olsto','olsto','olsto','owwwo','ossto','olsto','otvvo','.ooo.']);}
  }
- function pedal(end,grip){
+ function pedal(end,grip,near=false){
   const [x,y]=end;
-  beam([5,-8],[x,y+2],1,chrome);beam([x-4,y+2],[x+5,y+2],1,pad);
-  if(gear==='stride'){beam([x+5,y+2],grip,2,chrome);handle(grip);}
+  if(gear==='cycle')beam([5,-8],[x,y+2],1,chrome);
+  beam([x-4,y+2],[x+5,y+2],1,pad);
+  if(gear==='stride'){
+   // Keep the linkage outside the knees. The handle and pedal pivot
+   // around the same axle with the near and far cranks out of phase.
+   const pivot=[13,-14];
+   const lever=near?chrome:frame;
+   beam([x+5,y+2],pivot,1,lever);beam(pivot,grip,1,lever);
+   bolt(pivot);handle(grip);
+  }
  }
  function front(){
   if(gear==='squat'){
@@ -187,7 +202,7 @@ export function apparatus(g,q,empty=false){
   if(gear==='sled'){
    beam([foot[0]+4,foot[1]+4],[foot[0]-1,foot[1]-4],4,pad);bolt([foot[0]+3,foot[1]+1]);
   }
-  if(gear==='cycle'||gear==='stride'){pedal(foot,hand);bolt([5,-8]);}
+  if(gear==='cycle'||gear==='stride'){pedal(foot,hand,true);if(gear==='cycle')bolt([5,-8]);}
  }
  function grip(pt){
   if(gear==='dumbbell'||gear==='hammer')bell(g,...pt,gear==='hammer'?Math.PI/2:0);

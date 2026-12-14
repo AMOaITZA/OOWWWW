@@ -1,5 +1,5 @@
-import {art,sparkle,smooth,mix,sprite,rocket,light,stars,camera,duo,bridge} from './art.js';
-import {rect,ellipse} from '../orleans/paint.js';
+import {art,starfield,sparkle,smooth,mix,sprite,rocket,light,stars,camera,duo,bridge} from './art.js';
+import {rect,ellipse,line} from '../orleans/paint.js';
 import {traveler,locker} from './suits.js';
 
 export function port(g,api,t,launch=0,door=0){
@@ -10,42 +10,69 @@ export function port(g,api,t,launch=0,door=0){
  ellipse(g,447,174,54,7,'#1f1a4270');
  rocket(g,api,447,99-launch*230,168,t,launch>0?1:0,door);
 }
-function cockpit(g,api,t,id=3){
- g.drawImage(art(api,'cockpit'),0,0);
- if(id!==3){
-  g.save();g.beginPath();g.moveTo(161,41);g.bezierCurveTo(174,21,411,14,446,41);
-  g.quadraticCurveTo(420,92,408,168);g.lineTo(198,168);g.quadraticCurveTo(189,94,161,41);
-  for(const s of [-1,1]){
-   const x=u=>300+u*s;
-   g.moveTo(x(121),168);g.lineTo(x(221),173);g.bezierCurveTo(x(292),165,x(214),67,x(165),49);
-   g.quadraticCurveTo(x(140),82,x(121),168);
-  }
-  g.clip('evenodd');
-  g.drawImage(art(api,'night'),0,0);stars(g,t,8,76,180);sprite(g,api,'orbits',id,300,125,135);g.restore();
+const digits=[
+ ['01110','11011','11011','11011','11011','11011','01110'],
+ ['00100','01100','11100','01100','01100','01100','11111'],
+ ['11110','00011','00011','01110','11000','11000','11111'],
+ ['11110','00011','00011','01110','00011','00011','11110']
+];
+function cockpit(g,api,t){
+ const ignition=smooth((t-6)/.75);
+ camera(g,300,166,1+.1*smooth(t/6));
+ g.drawImage(art(api,'pilots'),0,0);
+ for(let i=0;i<11;i++){
+  const x=153+i*28;
+  light(g,x,219+Math.sin(i*4)*5,16,i%2?'#6cefff':'#ffbc60',.2+.2*Math.cos(t*6+i));
  }
- for(const s of [-1,1]){
-  light(g,300+s*160,205,32,'#86fff7',smooth(t/2));
-  // Pilot, then upholstered back and headrest in the foreground.
-  const settle=smooth((t-.65)/.85),x=s<0?197:414;
-  traveler(g,api,s<0?'leo':'itza',x-s*9*(1-settle),253+17*settle+Math.sin(t*2+s)*.8,t,
-    {scale:3.67,direction:'up',seated:true});
-  // Gloved hands rest ahead of the armrests, on the centre console.
-  g.save();g.translate(x,0);g.scale(-s,1);
-  const lift=settle*(3+2*Math.sin(t*2+s));
-  for(const [color,width] of [['#292844',15],['#9aa7c7',11],['#fff6df',7]]){
-   g.strokeStyle=color;g.lineWidth=width;g.lineCap='round';
-   g.beginPath();g.moveTo(28,221);g.lineTo(51,231);g.lineTo(68,225-lift);g.stroke();
-  }
-  rect(g,60,220-lift,5,12,s<0?'#589ecc':'#e695b5');
-  for(let j=0;j<3;j++)rect(g,67+j*3,218-lift+j,2,7,'#fff6df');
-  g.restore();
-  g.save();g.beginPath();
-  g.moveTo(x-36,192);g.quadraticCurveTo(x-36,168,x-23,168);g.lineTo(x+22,168);
-  g.quadraticCurveTo(x+37,168,x+37,191);g.lineTo(x+33,199);g.lineTo(x+49,211);
-  g.lineTo(x+64,242);g.lineTo(x+79,247);g.lineTo(x+79,302);g.lineTo(x-78,302);
-  g.lineTo(x-78,246);g.lineTo(x-52,228);g.lineTo(x-42,206);g.lineTo(x-32,199);
-  g.closePath();g.clip();g.drawImage(art(api,'cockpit'),0,0);g.restore();
+ for(let i=0;i<16;i++)if(Math.sin(i*7+t*2)>.76)sparkle(g,189+i*14,35+i*i%27,1);
+ const scan=t*3;
+ line(g,302,220,302+24*Math.cos(scan),220+10*Math.sin(scan),'#baffff');
+ if(t<2.65)return;
+ const n=Math.max(0,6-Math.floor(t)),color=n?'#88f7ff':'#fff3a5';
+ const open=smooth((t-2.65)/.35);
+ g.save();g.translate(301,152);g.scale(open,open);
+ for(const side of [-1,1])line(g,side*17,55,side*31,29,'#71edff8a',1);
+ rect(g,-31,-29,62,58,'#081836de');
+ for(const dx of [-1,1])for(const dy of [-1,1]){
+  rect(g,dx*31,dy*30,-dx*11,dy*2,color);
+  rect(g,dx*31,dy*30,dx*2,-dy*10,color);
  }
+ if(t>=3){
+  const pulse=1-smooth(t%1*2.3);
+  light(g,0,0,58,color,.18+.2*pulse);
+  for(let y=0;y<7;y++)for(let x=0;x<5;x++)if(digits[n][y][x]==='1'){
+   rect(g,-13+x*5,-20+y*5,5,5,color);
+   rect(g,-13+x*5,-20+y*5,5,1,'#fffce2');
+  }
+  for(let i=0;i<3;i++)rect(g,-18+i*13,21,10,2,i<n?color:'#41688b');
+ }
+ g.restore();
+ if(ignition)light(g,300,104,306,'#ffdea2',ignition*.65);
+}
+
+export function bunks(g,api,t){
+ camera(g,300,160,1+.025*smooth(t/4));
+ g.drawImage(art(api,'rest'),0,0);
+ rect(g,0,0,600,360,'#130e3826');
+ for(let i=0;i<2;i++){
+  const glow=.36+.1*Math.sin(t*1.6+i);
+  light(g,227,54+138*i,67,'#ffb55d',glow);
+  for(let j=0;j<4;j++){
+   const x=[196,221,261,333][j],y=[132,110,119,132][j]+138*i;
+   light(g,x,y,10,'#ffd994',.3+.25*Math.cos(t*2+j+i));
+  }
+ }
+ for(let j=0;j<18;j++){
+  const x=466+(j*79)%100,y=66+(j*j*83)%172;
+  const k=Math.sin(t*2+j*31);
+  if(k>.35)sparkle(g,x,y,1.5*k,'#bce7ff');
+ }
+ const u=t%9;
+ if(u<1.6){
+  const x=564-u*60,y=84+u*42;
+  line(g,x,y,x+13,y-9,'#bfe4ff9c');sparkle(g,x,y,1);
+ }
+ if(t<.55)rect(g,0,0,600,360,'rgba(10,13,38,'+(1-smooth(t/.55))+')');
 }
 export function launch(g,api,t,suited=false){
  if(t<13){
@@ -58,10 +85,6 @@ export function launch(g,api,t,suited=false){
   light(g,155,211,90,'#adf8ff',Math.max(0,1-Math.abs(t-1.2)*2));
  }else if(t<20){
   cockpit(g,api,t-13);
-  if(t>=16){
-   light(g,300,129,65,'#ffb076');g.fillStyle='#fff4cf';g.font='bold 54px Georgia';g.textAlign='center';
-   g.fillText(t<19?Math.ceil(19-t):'¡Ya!',300,143);
-  }
  }else if(t<23.6){
   camera(g,428,155,1.27);port(g,api,t,.001+smooth((t-20.8)/3));
   for(let n=0;n<28;n++)ellipse(g,447+Math.cos(n*6.8)*(t-20)*34,176+Math.sin(n*2)*7,4+(t-20)*7,2+n%7,'#ffe4cc88');
@@ -76,18 +99,28 @@ export function launch(g,api,t,suited=false){
  }
 }
 export function voyage(g,api,t,planet,destination){
- if(t<2.8){cockpit(g,api,t,planet);return;}
+ if(t<2.8){
+  camera(g,300,117,1.5+.48*smooth(t/2.8));
+  bridge(g,api,t,planet);
+  duo(g,api,300,205,t,{direction:'up',scale:1.5});
+  return;
+ }
  if(t<8.4){
   const u=(t-2.8)/5.6;
-  g.drawImage(art(api,'spiral'),-120*u,-40,720,432);stars(g,t,75,105);
-  sprite(g,api,'treasures',12,580-u*703,55+Math.sin(t)*10,35,35,t*.5);
-  sprite(g,api,'orbits',planet===7?6:7,92-163*u,56,98,98,t*.08);
-  const size=mix(40,450,u);
-  sprite(g,api,'orbits',planet,470,148,size,size,.08*Math.sin(u*3));
-  const x=mix(20,445,u),y=mix(284,154,u);
-  light(g,x-27,y+29,68,'#ffe8ab');
-  for(let i=0;i<25;i++)rect(g,x-31-i*5,y+33+i*3+Math.sin(t*8+i)*2,3,2,'#fff7b6');
-  sprite(g,api,'orbits',13,x,y,118-82*smooth(u),118-82*smooth(u),.42);
+  starfield(g,t,8);
+  const size=mix(66,430,u);
+  sprite(g,api,'orbits',planet,489,137,size,size,.08*Math.sin(u*3));
+  const x=mix(-46,452,u),y=mix(279,150,u)-29*Math.sin(Math.PI*u);
+  const k=1-.73*smooth(u);
+  const angle=.41+.17*Math.sin(u*5);
+  g.save();g.translate(x,y);g.rotate(angle);g.scale(k,k);
+  light(g,-39,38,53,'#ffa457',.68);
+  for(let i=0;i<26;i++){
+   const a=(i/26+t*1.6)%1;
+   ellipse(g,-31-a*54,31+a*54+Math.sin(39*i)*a*9,6*(1-a),4*(1-a),a<.46?'#fff3a5':'#ff9768');
+  }
+  sprite(g,api,'orbits',13,0,0,118);
+  g.restore();
  }else{
   const u=smooth((t-8.4)/2.3);
   if(planet===3){
@@ -158,7 +191,7 @@ export function finale(g,api,t,drawShelf,cosmi){
   duo(g,api,437,258,t,{scale:1.65,air:stage===1?44*smooth(local):0,wave:true});
   light(g,303,148,370,'#efc1ff',Math.max(0,1-local*2));
  }else{
-  g.drawImage(art(api,'spiral'),0,0);stars(g,t,26);
+  starfield(g,t,2);
   for(let i=0;i<=10;i++){
    const s=i===0?96:i===7?77:44;
    sprite(g,api,'orbits',i,30+i*54,95+31*Math.sin(i*.58+t*.27),s,s,.08*Math.sin(t/2));

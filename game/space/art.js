@@ -25,6 +25,22 @@ export function stars(g,t,speed=0,count=72,h=360){
   else rect(g,x,y,1+speed*.072*(1+i%4),1,k>0?'#fffde8c2':'#ffe8ffa2');
  }
 }
+// Three star layers move at different speeds. No baked-in galaxy or streaks.
+export function starfield(g,t,speed=1){
+ const sky=g.createLinearGradient(0,0,0,360);
+ sky.addColorStop(0,'#050d23');sky.addColorStop(.58,'#101c41');sky.addColorStop(1,'#1f2450');
+ g.fillStyle=sky;g.fillRect(0,0,600,360);
+ for(let i=0;i<256;i++){
+  const layer=1+i%3;
+  const x=((i*197.33-t*speed*layer*layer)%620+620)%620-10,y=(i*i*31.079+i*137)%360;
+  const twinkle=.56+.42*Math.sin(t*(1+i%4*.45)+i*61);
+  const tone=['#94aee3','#ffeabc','#ddedff'][i%3];
+  g.globalAlpha=twinkle*(.42+.18*layer);
+  if(i%17===0){sparkle(g,x,y,1+twinkle,tone);light(g,x,y,9,tone,.12*twinkle);}
+  else rect(g,x,y,i%11===0?2:1,1,tone);
+ }
+ g.globalAlpha=1;
+}
 export function rocket(g,api,x,y,size,t,thrust=0,door=0){
  g.save();g.translate(x,y);g.scale(size/120,size/120);
  if(thrust){
@@ -54,9 +70,9 @@ export function camera(g,x,y,k){
 export function bridge(g,api,t,planet=3){
  g.drawImage(art(api,'ship'),0,0);
  g.save();g.beginPath();g.moveTo(145,37);g.lineTo(448,37);g.lineTo(475,65);g.lineTo(462,123);g.lineTo(137,123);g.lineTo(124,67);g.closePath();g.clip();
- g.drawImage(art(api,'night'),-30+12*Math.sin(t*.1),-50,640,320);stars(g,t,1,80,135);
+ starfield(g,t,.6);
  sprite(g,api,'orbits',planet,335+Math.sin(t*.18)*45,115,136,136,Math.sin(t*.1)*.08);
- sprite(g,api,'treasures',12,145+(t*6)%370,68,33,33,t*.1);
+
  g.restore();
  for(let j=0;j<6;j++)light(g,215+j*34,155,19,'#6bffef',.3+.18*Math.sin(t*3+j));
 }

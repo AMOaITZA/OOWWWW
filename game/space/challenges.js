@@ -1,89 +1,68 @@
-import {circuit,toggle,crops} from './expeditions.js';
-import {node} from '../experiences/dom.js';
+import {ellipse,rect,line} from '../orleans/paint.js';
+import {light,sparkle} from './art.js';
+import {target,tile,plate,caption,dots,workbench,flower} from './workbench.js';
+import {catchLight,reef} from './drift.js';
+import {pollinate,rescue,water} from './garden.js';
+import {conduits,syncDial,wiring} from './repairs.js';
 
-// Time is advanced by the scene clock, so opening the camera or hiding the
-// tab cannot consume a listening round or an alignment window.
-export function challenge(zone,n,{show,choice,close,cue,win,deck}){
- const title=zone.steps[n];
- let tick=null;
- function panel(text){
-  show('challenge',title,text);
-  return deck.querySelector('p');
- }
- if(zone.kind==='cultivate'){
-  const [question,...answers]=crops[n];
-  const status=panel(question);
-  for(const i of [[1,0,2],[2,1,0],[0,2,1]][n])choice(answers[i],()=>{
-   if(!i)win();
-   else{cue([52,47]);status.textContent='El sensor sigue en rojo. '+question;}
-  });
- }else if(zone.kind==='circuit'){
-  let bits=circuit(n);
-  panel('Enciende todas las luces. Cada botón invierte su estado y el de sus vecinos inmediatos.');
-  const buttons=bits.map((_,i)=>choice('',()=>{
-   bits=toggle(bits,i);cue([60+i*3]);refresh();
-   if(bits.every(Boolean))win();
-  }));
-  function refresh(){
-   buttons.forEach((b,i)=>{
-    b.textContent=(i+1)+(bits[i]?' · Luz':' · Apagado');
-    b.setAttribute('aria-pressed',bits[i]);
-   });
-  }
-  refresh();
-  choice('Reiniciar panel',()=>{bits=circuit(n);refresh();});
- }else if(zone.kind==='echo'){
-  const status=panel('Escucha y observa las notas. Luego repite la secuencia.');
-  const notes=[60,64,67,72],names=['Do','Mi','Sol','Do alto'];
-  const song={venus:[0,2,1,3,2],neptune:[3,2,0,1,3],scope:[1,0,3,2,1]}[zone.id].slice(0,3+n);
-  let elapsed=0,played=-1,step=0;
-  const pads=notes.map((pitch,i)=>choice(names[i],()=>{
-   if(played<song.length)return;
-   cue([pitch]);
-   if(song[step]!==i){replay();status.textContent='Inténtalo otra vez. Escucha…';return;}
-   step++;
-   if(step===song.length)win();
-   else status.textContent='¡Bien! '+step+' de '+song.length;
-  }));
-  function replay(){
-   elapsed=0;played=-1;step=0;
-   for(const b of pads){b.disabled=true;b.className='';}
-  }
-  replay();
-  tick=dt=>{
-   elapsed+=dt;
-   const i=Math.floor((elapsed-.5)/.76);
-   if(i===played||i<0||played===song.length)return;
+function echo(id,n,cue){
+ const pitches=[60,64,67,72],names=['Do','Mi','Sol','Do +'];
+ const colors=['#81dfee','#ff9abb','#ffd27c','#a3e696'];
+ const sequence={venus:[0,2,1,3,2],scope:[1,0,3,2,1]}[id].slice(0,3+n);
+ const pads=pitches.map((_,i)=>tile(51+66*i,131,64,90));
+ let elapsed=0,played=-1,step=0,active=-1,flash=0;
+ function replay(){elapsed=step=flash=0;played=active=-1;}
+ function note(i){cue([pitches[i]]);active=i;flash=.47;}
+ return {
+  targets:[...pads,target(259,49,18)],replay,color:'#bea0ff',
+  hint:()=>played===sequence.length?'Repite la melodía':'Escucha las notas…',
+  tick(dt){
+   elapsed+=dt;flash=Math.max(0,flash-dt);
+   const i=Math.floor((elapsed-.65)/.75);
+   if(i<0||played===sequence.length||played===i)return;
    played=i;
-   for(const b of pads)b.className='';
-   if(i===song.length){
-    for(const b of pads)b.disabled=false;
-    status.textContent='Tu turno · '+song.length+' notas';return;
+   if(i<sequence.length)note(sequence[i]);
+  },
+  choose(i){
+   if(i===4){replay();return;}
+   if(played!==sequence.length)return;
+   if(sequence[step]!==i){replay();return false;}
+   note(i);step++;
+  },
+  done:()=>step===sequence.length,
+  draw(g,api,t){
+   dots(g,150,47,sequence.length,step);
+   caption(g,'↻',259,55,20);
+   for(const [i,{x}] of pads.entries()){
+    const on=active===i&&flash>0,y=126+Math.sin(t*2+i)*3+(on?4:0);
+    const color=colors[i];
+    plate(g,x-28,89+(on?4:0),56,81,on?color:'#293453',color);
+    rect(g,x-23,161+(on?4:0),46,4,color);
+    if(on)light(g,x,y,53,color,.7);
+    if(id==='venus')flower(g,x,y+13,t,color,.8);
+    else{
+     const tx=113+i*25,ty=76+Math.sin(i*4)*7;
+     if(i)line(g,tx-25,76+Math.sin((i-1)*4)*7,tx,ty,'#acc9ff99');
+     sparkle(g,tx,ty,on?5:2,color);
+     ellipse(g,x,y-11,16,16,'#141d36');
+     sparkle(g,x,y-11,on?12:7,color);
+    }
+    caption(g,names[i],x,y+25,17);
    }
-   status.textContent='Escucha · '+names[song[i]];
-   pads[song[i]].className='primary';cue([notes[song[i]]]);
-  };
-  choice('Volver a escuchar',replay);
- }else if(zone.kind==='tune'){
-  const status=panel('Pulsa cuando la aguja pase por la banda dorada. Acierta dos veces.');
-  const track=node('div','signal-track'),cursor=node('span');
-  track.append(cursor);deck.insertBefore(track,deck.querySelector('.options'));
-  let elapsed=0,value=1,hits=0,wait=0;
-  tick=dt=>{
-   elapsed+=dt;wait-=dt;value=Math.cos(elapsed*(2+n*.43));
-   cursor.style.left=(49+48*value)+'%';
-  };
-  choice('Sincronizar',()=>{
-   if(wait>0)return;
-   wait=.55;
-   if(Math.abs(value)>.32){status.textContent='Fuera de la banda. Espera al centro.';cue([49]);return;}
-   if(++hits===2)win();
-   else{cue([72,79]);status.textContent='Primera señal fijada. ¡Una más!';}
-  }).className='primary';
- }else{
-  panel(['Copito tiembla detrás del buzón. Se acerca al oír tu voz.','Copito asoma la nariz por la manta. Ya puede cruzar la plaza.','La sopa le devuelve el color. Desde el refugio llega un silbido familiar.'][n]);
-  choice(['Invitarlo a seguirnos','Arropar a Copito','Darle un poco de sopa'][n],win).className='primary';
- }
- choice('Volver al recorrido',close);
- return tick;
+  }
+ };
+}
+
+export function challenge(zone,n,cue,win){
+ const {id,kind}=zone;
+ let game;
+ if(kind==='echo')game=echo(id,n,cue);
+ else if(kind==='rescue')game=rescue(n,cue);
+ else if(kind==='reef')game=reef(n,cue);
+ else if(kind==='catch'||id==='garden'&&n===1)game=catchLight(id,n,cue);
+ else if(id==='garden')game=n===0?water(cue):pollinate(cue);
+ else if(id==='engine'&&n===0)game=wiring(cue);
+ else if(kind==='circuit'||id==='engine'&&n===1)game=conduits(id,n,cue);
+ else game=syncDial(id,n,cue);
+ return workbench(game,win,cue);
 }

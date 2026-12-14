@@ -1,5 +1,6 @@
 import {ellipse,rect,line,clamp} from '../orleans/paint.js';
 import {light,sparkle,sprite,smooth} from './art.js';
+import {flower,gear,plate} from './workbench.js';
 import {being} from './terrain.js';
 import {panoramaWidth} from './motion.js';
 import {solved,nextStep} from './expeditions.js';
@@ -46,7 +47,30 @@ export function marker(g,api,x,y,t,arrow=false){
   line(g,a,y-31,a+4,y-26,'#fff6b7',2);line(g,a+4,y-26,a,y-21,'#fff6b7',2);
  }
 }
-export function landscape(g,api,img,zone,state,points,p,t,left,celebration){
+function station(g,api,id,pt,t,lit){
+ const {x,y,n}=pt;
+ if(id==='garden'){
+  sprite(g,api,'orbitals',lit?[2,4,3][n]:[0,1,1][n],x,y-27,62);
+  if(lit)light(g,x,y-41,24,'#ffda8c',.28+.15*Math.sin(t*2));
+ }else if(id==='engine'){
+  plate(g,x-21,y-36,42,34,'#474567');
+  gear(g,x,y-22,16,lit?t:0,lit?'#82ffe7':'#ffba64');
+  rect(g,x-12,y-4,24,2,lit?'#6afdc7':'#ff8869');
+ }else if(id==='scope'){
+  plate(g,x-17,y-12,34,10,'#72618d');
+  sprite(g,api,'orbits',[7,12,3][n],x,y-32+Math.sin(t*2)*3,38,38,t*.18);
+ }else if(id==='pluto'){
+  if(n===0&&!lit)being(g,api,12,x,y-5,t,28);
+  else if(n>0)sprite(g,api,'orbitals',n===1?6:7,x,y-20,51);
+ }else{
+  const bob=y-33+Math.cos(2*t+x)*4;
+  light(g,x,bob,lit?46:27,lit?'#66fff3':'#ffd58a',.52);
+  if(id==='neptune')being(g,api,11,x,y-5,t,37,lit);
+  else if(id==='venus')flower(g,x,y-6,t,['#ff8c9b','#d3afff','#ffe48a'][n],1);
+  else sprite(g,api,'treasures',pt.index,x,bob,36,36,.12*Math.sin(t+x));
+ }
+}
+export function landscape(g,api,img,zone,state,points,p,t,left,celebration,fighting=false,finalReward=false){
  const {id,row}=zone,done=state.missions.includes(id),next=nextStep(state,zone);
  const h=img.height/3;
  // Align each painted horizon with the walkable floor without cropping the skyline.
@@ -56,7 +80,9 @@ export function landscape(g,api,img,zone,state,points,p,t,left,celebration){
  g.drawImage(img,0,top,img.width,floor,-left,0,panoramaWidth,220);
  g.drawImage(img,0,top+floor,img.width,Math.floor(h)-9-floor,-left,220,panoramaWidth,140);
  weather(g,api,id,t,left,done);
+ if(fighting)rect(g,0,0,600,360,'#0b0d2c53');
  g.translate(-left,0);
+ if(fighting)return;
  for(const pt of points){
   const {x,y,n}=pt;
   if(x-left < -80||x-left>680)continue;
@@ -69,13 +95,10 @@ export function landscape(g,api,img,zone,state,points,p,t,left,celebration){
   else{
    const active=pt.id==='finish'?next===-1:next===n;
    ellipse(g,x,y,21,5,'#24153580');
-   ellipse(g,x,y-3,21,5,lit?'#6efdec':active?'#ffe19c':'#8885ac');
-   ellipse(g,x,y-4,17,3,'#382e61');
    const bob=y-34+Math.cos(2*t+x)*4;
-   light(g,x,bob,lit?50:32,lit?'#66fff3':'#ffd58a',active||lit?.73:.25);
-   if(!active&&!lit)g.globalAlpha*=.64;
-   if(id==='pluto'&&n===0&&!lit)being(g,api,12,x,y-5,t,28);
-   else sprite(g,api,'treasures',pt.index,x,bob,pt.id==='finish'?47:36,pt.id==='finish'?47:36,.12*Math.sin(t+x));
+   if(!active&&!lit)g.globalAlpha*=.68;
+   if(pt.id==='finish')sprite(g,api,'treasures',9,x,bob,46);
+   else station(g,api,id,pt,t,lit);
    if(active&&!lit){
     const top=y-69+Math.sin(t*4)*3;
     line(g,x-6,top,x,top+6,'#fffac9',3);line(g,x,top+6,x+6,top,'#fffac9',3);
@@ -86,20 +109,22 @@ export function landscape(g,api,img,zone,state,points,p,t,left,celebration){
  }
  if(id==='pluto'&&solved(state,zone,0)){
   const side=p.dir==='left'?1:-1;
-  const u=done?smooth(celebration*1.3):0;
+  const u=done?finalReward?smooth(celebration*1.3):1:0;
   const x=clamp(p.x+side*55,16,1515);
   being(g,api,12,x+(1368-x)*u,p.y+(250-p.y)*u,t*1.5,28,true);
   if(done)being(g,api,12,1334,254,t,49,true);
  }
- if(done)reward(g,api,id,celebration);
+ if(finalReward)reward(g,api,id,celebration);
  if(celebration<5){
   for(let i=0;i<54;i++){
    const u=(celebration*.57+i/54)%1;
    const x=p.x+Math.sin(i*18)*u*184,y=p.y-26-(90+i%7*17)*Math.sin(u*2.5);
    sparkle(g,x,y,3*(1-u),['#ffaddb','#86fff2','#fff6a5'][i%3]);
   }
-  if(id==='garden'||id==='venus')for(let i=0;i<6;i++)sprite(g,api,'treasures',13,p.x-193+i*60,224,51*smooth(celebration-i*.21));
-  if(id==='moon'||id==='scope')for(let i=0;i<5;i++)light(g,1180+i*85,100,81,'#8bfbff',.4+.22*Math.sin(t*5+i));
+  if(finalReward&&id==='venus'){
+   for(let i=0;i<5;i++)flower(g,1225+i*58,231+(i%2)*12,t,['#ffa5be','#ffe381','#bc9fff'][i%3],smooth(celebration-i*.3));
+  }
+  if(finalReward&&(id==='moon'||id==='scope'))for(let i=0;i<5;i++)light(g,1180+i*85,100,81,'#8bfbff',.4+.22*Math.sin(t*5+i));
  }
 }
 
@@ -108,7 +133,13 @@ function reward(g,api,id,t){
  if(t>=7)return;
  const rise=smooth(t/2.4),fade=1-smooth((t-5)/2);
  g.save();g.globalAlpha=fade;
- if(id==='jupiter'){
+ if(id==='garden'){
+  for(let i=0;i<6;i++){
+   const x=1140+i*65,k=smooth(t*1.7-i*.42);
+   sprite(g,api,'orbitals',[2,4,3][i%3],x,223+i%2*7-28*k,65*k);
+  }
+  sprite(g,api,'orbitals',5,1140+Math.min(t*68,340),140+Math.sin(t*6)*14,42,42+Math.sin(t*24)*3);
+ }else if(id==='jupiter'){
   const x=1470-t*58,y=197-rise*113+Math.sin(t*3)*4;
   for(const dx of [-25,22])line(g,x+dx,y,x+dx*.45,y+32,'#41244b',2);
   rect(g,x-18,y+29,36,11,'#472647');rect(g,x-16,y+30,32,4,'#e49a66');

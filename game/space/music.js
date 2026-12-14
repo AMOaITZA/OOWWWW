@@ -26,13 +26,22 @@ export function orchestra(api){
   osc.connect(amp);amp.connect(bus);osc.start(t);osc.stop(t+len+.03);osc.onended=()=>{osc.disconnect();amp.disconnect();};
  }
  function cue(notes=[72,79,84]){notes.forEach((n,j)=>tone(n,.62,.13,j*.098));}
- function tick(dt,place,enabled){
+ function zap(){
+  if(!bus)return;
+  const osc=ctx.createOscillator(),amp=ctx.createGain(),now=ctx.currentTime;
+  osc.type='triangle';osc.frequency.setValueAtTime(1280,now);
+  osc.frequency.exponentialRampToValueAtTime(145,now+.14);
+  amp.gain.setValueAtTime(.16,now);amp.gain.exponentialRampToValueAtTime(.0001,now+.16);
+  osc.connect(amp);amp.connect(bus);osc.start(now);osc.stop(now+.18);
+  osc.onended=()=>{osc.disconnect();amp.disconnect();};
+ }
+ function tick(dt,place,enabled,listen=false){
   if(!bus)return;
   const sound=api.save.soundEffects,music=api.music?.getState?.();
   const gain=enabled&&!music?.playing&&!document.hidden&&sound?.enabled!==false?(music?.volume??.62)*(sound?.volume??.55):0;
   bus.gain.setTargetAtTime(gain,ctx.currentTime,.11);
   if(place!==last){i=next=0;last=place;}
-  next-=dt;if(!gain||next>0)return;
+  next-=dt;if(!gain||next>0||listen)return;
   const [base,beat,...notes]=themes[place]||themes.ship;
   const key=base+[0,5,-2,0][Math.floor(i/notes.length)%4];next=beat;
   if(i%4===0){tone(key-12,beat*5,.109);tone(key+7,beat*4,.045);}
@@ -40,5 +49,5 @@ export function orchestra(api){
   tone(n,beat*2,.086,0,['neptune','pluto'].includes(place)?'triangle':'sine');
   tone(n+12,beat*1.7,.036,beat*.48);i++;
  }
- return {unlock,cue,tick,dispose(){ctx?.close().catch(()=>{});}};
+ return {unlock,cue,zap,tick,dispose(){ctx?.close().catch(()=>{});}};
 }

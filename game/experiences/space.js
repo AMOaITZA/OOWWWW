@@ -5,17 +5,18 @@ import {node,labeledButton} from './dom.js';
 import {clamp,ellipse,rect} from '../orleans/paint.js';
 import {challenge} from '../space/challenges.js';
 import {expeditions,destinations,trail,taskKey,nextStep,solved} from '../space/expeditions.js';
-import {encounter,advance,pulse,paintFight} from '../space/encounters.js';
+import {encounter,advance,fire,aim,lockNext,paintFight} from '../space/encounters.js';
 import {landscape,marker} from '../space/panorama.js';
 import {panoramaWidth,flight,pair,distance,route,move} from '../space/motion.js';
 import {worlds,restore,remember,lookup,earth,lights,trailNames,itinerary} from '../space/worlds.js';
-import {art,path,stars,duo,bridge,sprite,light,sparkle,camera} from '../space/art.js';
-import {finale,awakening,launch,port,windows,voyage} from '../space/films.js';
+import {art,path,stars,duo,bridge,sprite,light,sparkle,starfield} from '../space/art.js';
+import {finale,awakening,launch,port,windows,voyage,bunks} from '../space/films.js';
 import {being,environment,explorers,props} from '../space/terrain.js';
 import './space.css';
 
 function add(parent,label,fn,sheet,index=0){
  const b=labeledButton(label,fn,'');
+ b.setAttribute('aria-label',label);
  if(sheet){
   const icon=node('span','star-icon');
   icon.style.backgroundImage='url('+path+sheet+'.webp)';
@@ -40,13 +41,14 @@ export function mount(root,data,api){
  const suited=()=>scene!=='station'||!!state.suited;
  const say=(s,secs=3.6)=>{message=s;until=time+secs;};
  const stop=()=>{p.path=[];p.walk=false;pending=null;keys.clear();};
- let zone=null,fight=null,challengeTick=null,celebrated=-Infinity,arrived=-Infinity;
+ let zone=null,fight=null,puzzle=null,restStart=0,celebrated=-Infinity,arrived=-Infinity,finalReward=false;
  function setPoints(){
   if(zone){points=trail(zone,state);blocks=[];return;}
   points=itinerary(scene,state);blocks=lookup(scene)?.blocks||[];
-  for(const [i,place] of destinations(scene).entries()){
-   const x=place.ship?[130,370,486][i]:546;
-   points.push({id:'zone',zone:place,x,y:place.ship?288:296,name:place.name,icon:'treasures',index:place.icon});
+  if(scene==='ship')points.push({id:'lift',name:'Cubiertas',x:457,y:284,icon:'orbits',index:15});
+  else if(lookup(scene)){
+   const place=destinations(scene)[0];
+   points.push({id:'zone',zone:place,x:546,y:296,name:place.name,icon:'treasures',index:place.icon});
   }
  }
  function visit(place,resuming=false){
@@ -55,19 +57,13 @@ export function mount(root,data,api){
    const next=nextStep(state,zone);
    setPoints();
    const goal=points.find(pt=>pt.n===next)||points.at(-1);
-   p=pair(resuming?goal.x-90:126,269);p.panorama=true;
-   arrived=time;celebrated=-Infinity;stamp='';save();
-   if(resuming)say(goal.name+' →',3);
-   else briefing();
+   p=pair(resuming&&next!==-1?goal.x-90:126,269);p.panorama=true;
+   arrived=time;celebrated=-Infinity;finalReward=false;stamp='';save();
+   until=0;
   });
  }
  function briefing(){
-  show('brief',zone.name,zone.intro);
-  const next=nextStep(state,zone);
-  const goal=next===-1?zone.finish:zone.steps[next];
-  deck.insertBefore(node('p','',state.missions.includes(zone.id)?zone.ending:'Siguiente parada · '+goal),options);
-  choice('Recorrer la zona',close).className='primary';
-  choice('Ver paradas',explore);
+  say(state.missions.includes(zone.id)?zone.ending:zone.intro,5);
  }
  function logbook(){
   show('log','Diario de expediciones',state.missions.length+' de 12 misiones · '+state.logs.length+' cápsulas de datos');
@@ -83,25 +79,26 @@ export function mount(root,data,api){
   }
   back();
  }
- function complete(n){
-  close();stop();fight=null;
-  remember(state.tasks,taskKey(zone,n));save();setPoints();stamp='';
+ function recordStep(n){
+  remember(state.tasks,taskKey(zone,n));save();setPoints();stamp='';until=0;
+ }
+ function complete(){
+  close();stop();fight=null;finalReward=false;
   music.cue([72,76,79,84]);celebrated=time;
-  say('✓ '+zone.steps[n]+' · Sigue hacia '+(zone.steps[n+1]||zone.finish),3.5);
+  p.dir='down';
  }
  function activity(n){
-  if(solved(state,zone,n)){say('✓ '+zone.steps[n]);return;}
   const next=nextStep(state,zone);
-  if(n!==next){say('Primero · '+zone.steps[next]);return;}
+  if(n!==next&&!solved(state,zone,n)){say('Primero · '+zone.steps[next]);return;}
+  close();stop();until=0;
   if(zone.kind==='battle'){
-   show('battle',zone.steps[n],'Las sombras se acercan. Muévete para esquivarlas y lanza un pulso cuando entren en el círculo. Usa Espacio o el botón Pulso. Tienes cuatro cargas de escudo.');
-   choice('Iniciar combate',()=>{
-    close();stop();p.altitude=p.z=p.jump=0;p.y=clamp(p.y,230,305);
-    fight=encounter(zone,n,p,state.missions.includes('engine'));until=0;
-   }).className='primary';
-   choice('Volver al recorrido',close);return;
+   p.altitude=p.z=p.jump=0;p.y=clamp(p.y,230,305);
+   fight=encounter(zone,n,p,state.missions.includes('engine'));
+   say(['Mantén Láser o pulsa Espacio','Toca al enemigo o pulsa E · Daño doble','¡Esquiva los destellos rojos!'][n],2.4);
+   return;
   }
-  challengeTick=challenge(zone,n,{show,choice,close,cue:music.cue,deck,win:()=>complete(n)});
+  puzzle=challenge(zone,n,music.cue,()=>recordStep(n));
+  canvas.setAttribute('aria-label',puzzle.hint()+'. Flechas para elegir y Espacio para jugar.');
  }
  function abortFight(){
   stop();fight=null;stamp='';until=0;
@@ -109,17 +106,25 @@ export function mount(root,data,api){
  function finishRoute(){
   const next=nextStep(state,zone);
   if(next!==-1){say('Falta · '+zone.steps[next]);return;}
-  remember(state.missions,zone.id);save();celebrated=time;stamp='';
+  remember(state.missions,zone.id);setPoints();save();celebrated=time;finalReward=true;stamp='';
   music.cue([60,67,72,76,79,84]);p.dir='down';say(zone.ending,7);
  }
  function routeMenu(){
-  const ship=scene==='ship';
-  show('routes',ship?'Ascensor de la nave':'Expedición · '+lookup(scene).name,ship?'Elige una cubierta para explorar.':destinations(scene)[0].intro);
-  for(const place of destinations(scene))choice(place.name,()=>visit(place),'treasures',place.icon).className='primary';
-  choice('Diario de expediciones',logbook);back();
+  const places=destinations(scene);
+  if(scene!=='ship'){visit(places[0]);return;}
+  show('routes','Cubiertas');
+  for(const place of places){
+   const b=choice(place.name,()=>visit(place));
+   b.className='deck-stop';b.dataset.done=state.missions.includes(place.id);
+   const thumb=node('span','deck-view');
+   thumb.style.backgroundPosition='center '+place.row*50+'%';
+   b.prepend(thumb);
+  }
+  back();
  }
  function close(){
-  challengeTick=null;
+  puzzle=null;
+  canvas.setAttribute('aria-label','Toca para caminar o usa las flechas. E para interactuar.');
   deck.hidden=true;page='';deck.replaceChildren();stamp='';canvas.focus({preventScroll:true});
  }
  function show(id,name,description){
@@ -239,6 +244,7 @@ export function mount(root,data,api){
  }
  function act(pt){
   if(pt.id==='zone'){visit(pt.zone);return;}
+  if(pt.id==='lift'){routeMenu();return;}
   if(zone){
    stop();
    if(pt.id==='return')enter('ship');
@@ -262,7 +268,7 @@ export function mount(root,data,api){
    case 'suit':state.suited=!state.suited;points=itinerary(scene,state);save();break;
    case 'guide':say('Píxel · ¡Todo listo! Elige Despegar y les preparo los cascos.');break;
    case 'launch':play('launch',30,seconds=>launch(g,api,seconds,state.suited),()=>enter('ship'));break;
-   case 'window':case 'rest':view=pt.id;break;
+   case 'window':case 'rest':view=pt.id;restStart=time;until=0;break;
    case 'light':state.light=(state.light+1)%lights.length;save();say(lights[state.light]);break;
    case 'map':system();break;
    case 'exit':enter(state.orbit);break;
@@ -278,7 +284,7 @@ export function mount(root,data,api){
       g.drawImage(texture(scene),0,0);
       environment(g,api,w,p,state,s,{kind:'flag',at:0});
       duo(g,api,p.x+13,p.y,s,{wave:true});
-     },()=>{state.flag=true;points=itinerary(scene,state);save();say('I + L · Nuestra primera bandera');});
+     },()=>{state.flag=true;setPoints();save();say('I + L · Nuestra primera bandera');});
      break;
     }
     if(scene==='mercury')music.cue([72,76,79,83,91]);
@@ -298,14 +304,27 @@ export function mount(root,data,api){
   show('power','¡Itza ha desbloqueado los poderes cósmicos!','Ahora puede volar libremente por los mundos del sistema solar y descubrir lugares que antes eran inaccesibles.');
   const card=node('canvas');card.width=330;card.height=127;
   const c=card.getContext('2d');c.imageSmoothingEnabled=false;
-  c.drawImage(art(api,'spiral'),0,0,330,165);stars(c,7);
+  starfield(c,7);
   light(c,165,62,74,'#ff9df3');duo(c,api,165,121,7,{scale:1.76,air:16,wave:true});
   deck.prepend(card);choice('Volver a Marte',()=>enter('mars'));choice('Quedarse aquí',close);
  }
  function explore(){
-  show('walk',zone?.name||title.textContent,'Elige dónde ir o toca el paisaje para caminar.');
+  show('walk',zone?.name||title.textContent);
+  if(zone){
+   for(const pt of points.filter(pt=>pt.n!==undefined||pt.id==='finish')){
+    const done=pt.id==='finish'?state.missions.includes(zone.id):solved(state,zone,pt.n);
+    const b=choice(pt.name,()=>go(pt));
+    b.className='route-step';b.dataset.done=done;
+   }
+   const data=points.find(pt=>pt.id==='archive');
+   choice(data.name,()=>go(data));
+   choice('Diario de expediciones',logbook);
+   if(!zone.ship&&!p.altitude)choice('Saltar',()=>{close();jump();});
+   if(!zone.ship&&state.items.includes('mars'))choice(p.altitude?'Aterrizar':'Volar',()=>{close();soar();});
+   back();return;
+  }
   for(const pt of points)choice(pt.name,()=>go(pt),pt.icon,pt.index);
-  if(zone){choice('Diario de expediciones',logbook);back();return;}
+  if(scene==='ship')choice('Diario de expediciones',logbook);
   if(scene==='ship'&&state.films.includes('finale'))choice('Nuestro pequeño universo',celebrate);
   if(lookup(scene)){
    if(state.secrets.includes(scene))choice('Unir estrellas',()=>{close();step=0;view='sky';},'treasures',9);
@@ -367,17 +386,30 @@ export function mount(root,data,api){
  }
  function update(){
   near=points.filter(pt=>distance(p,pt)<42).sort((a,b)=>distance(a,p)-distance(b,p))[0];
-  const tag=JSON.stringify([scene,zone?.id,fight?.hp,fight?.enemies.length,page,view,film?.id,near?.name,state.light,state.suited,loading,!!p.altitude]);
+  const tag=JSON.stringify([scene,zone?.id,!!fight,!!puzzle,page,view,film?.id,fight?null:near?.name,state.light,state.suited,loading,!!p.altitude]);
   if(tag===stamp)return;stamp=tag;
-  host.dataset.scene=scene;host.dataset.zone=zone?.id||'';host.dataset.suited=String(suited());host.dataset.busy=String(!!(film||page||loading));
-  host.dataset.film=film?.id||'';hud.replaceChildren();hud.hidden=!!page||loading;title.hidden=!!page||!!film;
-  title.textContent=zone?zone.name+(fight?' · '+fight.enemies.length+' sombras':state.missions.includes(zone.id)?' ✓':' · '+zone.steps.filter((_,i)=>solved(state,zone,i)).length+'/3'):({station:'Estación terrestre',ship:'A bordo · '+planet().name})[scene]||lookup(scene)?.name||'Templo de las estrellas';
+  host.dataset.scene=scene;host.dataset.zone=zone?.id||'';host.dataset.suited=String(suited());host.dataset.busy=String(!!(film||page||loading||puzzle||fight));
+  host.dataset.film=film?.id||'';host.dataset.mode=puzzle?'puzzle':fight?'battle':view;hud.classList.remove('surface');hud.replaceChildren();hud.hidden=!!page||loading;title.hidden=!!page||!!film||!!puzzle||!!view;
+  title.textContent=zone?zone.name+(fight?' · '+(fight.n+1)+'/3':state.missions.includes(zone.id)?' ✓':' · '+zone.steps.filter((_,i)=>solved(state,zone,i)).length+'/3'):({station:'Estación terrestre',ship:'A bordo · '+planet().name})[scene]||lookup(scene)?.name||'Templo de las estrellas';
   if(page||loading)return;
   const button=(...args)=>add(hud,...args);
   if(film){if(film.skip)button('Omitir',end);return;}
+  function icon(label,fn,glyph){
+   const b=button(label,fn);
+   b.className='shortcut';b.title=label;b.setAttribute('aria-label',label);
+   b.textContent=glyph;return b;
+  }
+  if(puzzle){icon('Volver al recorrido',close,'×');return;}
   if(fight){
-   button('Pulso',()=>pulse(fight,p,music.cue)).className='primary';
-   button('Saltar',jump);button('Retirarse',abortFight);
+   icon('Retirarse',abortFight,'↩');
+   const beam=button('Láser',()=>{if(fight)fire(fight,p,music.zap);});
+   beam.className='primary laser';
+   beam.onpointerdown=e=>{
+    if(!fight)return;
+    beam.setPointerCapture(e.pointerId);fight.held=true;fire(fight,p,music.zap);
+   };
+   beam.onlostpointercapture=()=>{if(fight)fight.held=false;};
+   icon('Saltar',jump,'↑');
    host.style.setProperty('--bar',hud.offsetHeight+'px');return;
   }
   if(view==='sky'){
@@ -385,27 +417,41 @@ export function mount(root,data,api){
    button('Volver al paisaje',()=>{view='';until=0;});return;
   }
   if(view){button('Levantarse',()=>{view='';});return;}
+  if(zone){
+   icon(zone.ship?'Cabina':'Campamento',()=>enter(scene),'↩');
+   icon('Explorar',explore,'☰');
+   const n=nextStep(state,zone);
+   const next=points.find(pt=>n<0?pt.id==='finish':pt.n===n);
+   const goal=state.missions.includes(zone.id)?near:next;
+   if(goal){
+    const action=button(goal.name,()=>go(goal));
+    action.className='primary waypoint';
+    if(distance(p,goal)>42)action.dataset.dir=p.x<goal.x?'→':'←';
+   }else button('Jugar de nuevo',explore);
+   host.style.setProperty('--bar',hud.offsetHeight+'px');
+   return;
+  }
   if(near?.id==='secret'&&state.secrets.includes(scene)){
    button('Unir estrellas',()=>{stop();view='sky';step=0;until=0;},'treasures',9);
-  }else if(near)button(near.name,()=>{stop();act(near);}).className='primary';
-  button('Explorar',explore);
-  if(!zone&&destinations(scene).length)button(scene==='ship'?'Cubiertas':'Expedición',routeMenu,'treasures',9);
+  }else if(near&&near.id!=='zone'&&near.id!=='lift')button(near.name,()=>{stop();act(near);}).className='primary';
+  icon('Explorar',explore,'☰');
+  if(destinations(scene).length)button(scene==='ship'?'Cubiertas':'Expedición',routeMenu,'treasures',9);
   const main=points.find(pt=>pt.id===({station:'launch',ship:'map'})[scene]);
   if(main&&near!==main)button(main.name,()=>go(main),main.icon,main.index);
   if(lookup(scene)){
-   if(!p.altitude)button('Saltar',jump);
+   hud.classList.add('surface');
+   if(!p.altitude)icon('Saltar',jump,'↑');
    if(state.items.includes('mars')){
     button(p.altitude?'Aterrizar':'Volar',soar,'treasures',3);
     if(p.altitude){
-     button('Subir',()=>{p.altitude=clamp(p.altitude+20,23,88);});
-     button('Bajar',()=>{p.altitude=clamp(p.altitude-20,23,88);});
+     icon('Subir',()=>{p.altitude=clamp(p.altitude+20,23,88);},'↑');
+     icon('Bajar',()=>{p.altitude=clamp(p.altitude-20,23,88);},'↓');
     }
    }
   }
-  if(zone)button(zone.ship?'Cabina':'Campamento',()=>enter(scene));
-  else if(lookup(scene)&&near?.id!=='board')button('Cohete',()=>go(points[0]),'orbits',12);
-  if(!zone&&scene==='ship'&&near?.id!=='bag')button('Tesoros',bag);
-  if(scene==='station')button('Nuestra casita',()=>api.openExperience('casita'));
+  if(lookup(scene)&&near?.id!=='board')button('Cohete',()=>go(points[0]),'orbits',12).className='home-rocket';
+  if(scene==='ship'&&near?.id!=='bag')icon('Tesoros',bag,'♢');
+  if(scene==='station')icon('Nuestra casita',()=>api.openExperience('casita'),'⌂');
   host.style.setProperty('--bar',hud.offsetHeight+'px');
  }
  function render(){
@@ -426,17 +472,18 @@ export function mount(root,data,api){
    sprite(g,api,'orbits',13,499,130+7*Math.sin(time),123);
   }else if(view==='sky')skyView(g,api,lookup(scene),time,step);
   else if(view==='window')windows(g,api,time,planet().orb);
+  else if(view==='rest')bunks(g,api,time-restStart);
   else if(zone){
-   const left=Math.round(clamp(p.x-300,0,panoramaWidth-600));
+   const left=Math.round(clamp((fight?.center??p.x)-300,0,panoramaWidth-600));
    scrollX=-left;
-   landscape(g,api,texture(zone.atlas),zone,state,points,p,time,left,time-celebrated);
-   if(fight)paintFight(g,fight,p);
-   if(time-celebrated<2&&!p.walk)duo(g,api,p.x,p.y,time,{scale:1.22,wave:true,both:true,air:p.z});
+   landscape(g,api,texture(zone.atlas),zone,state,points,p,time,left,time-celebrated,!!fight,finalReward);
+   if(!fight&&time-celebrated<2&&!p.walk)duo(g,api,p.x,p.y,time,{scale:1.22,wave:true,both:true,air:p.z});
    else explorers(g,api,p,time,state);
+   if(fight)paintFight(g,api,fight,p);
    if(time-arrived<.45)rect(g,left,0,600,360,'rgba(12,15,39,'+(1-(time-arrived)/.45)+')');
   }
   else{
-   if(view==='rest')camera(g,106,175,1.9);
+
    if(scene==='temple'){
     g.drawImage(texture(scene),0,0);stars(g,time,0,42,167);
     light(g,300,82,85,'#ca77ff',.7+.16*Math.cos(time*3));
@@ -468,13 +515,13 @@ export function mount(root,data,api){
     g.drawImage(texture(scene),0,0);sprite(g,api,'orbits',12,76,172,104);
     environment(g,api,w,p,state,time,effect);props(g,api,w,false,p,time);
    }
-   for(const pt of points)if(pt.zone)marker(g,api,pt.x,pt.y,time,true);
+   for(const pt of points)if(pt.zone||pt.id==='lift')marker(g,api,pt.x,pt.y,time,true);
    if(!w)for(const pt of points)if(pt!==near)sparkle(g,pt.x,pt.y-26,Math.sin(time*3+pt.x)>0?2:1);
-   const rest=view==='rest';
+
    if(w)explorers(g,api,p,time,state);
    else{
    ellipse(g,p.x,p.y,36,6,'#120f3055');
-   duo(g,api,p.x,rest?191:p.y,time,{suit:suited(),scale:1.22,walk:p.walk,direction:rest?'down':p.dir,seated:rest});
+   duo(g,api,p.x,p.y,time,{suit:suited(),scale:1.22,walk:p.walk,direction:p.dir});
    }
    if(w)props(g,api,w,true,p,time);
    if(effect)animation(g,api,effect,time,p,w);
@@ -483,20 +530,28 @@ export function mount(root,data,api){
   g.restore();
   if(capture){postcard(capture,lookup(capture)?.description||'Nuestra nave');capture='';}
   const w=canvas.width;
-  offset=clamp(p.x*scale+scrollX-w/2,0,600-w);
+  if(puzzle)puzzle.paint(g,api);
+  offset=puzzle?(600-w)/2:clamp((fight?.center??p.x)*scale+scrollX-w/2,0,600-w);
   screen.imageSmoothingEnabled=false;screen.drawImage(frame,Math.round(offset),0,w,360,0,0,w,360);
  }
  function resize(){
   const aspect=host.clientWidth/Math.max(1,host.clientHeight);
-  const signature=[host.clientWidth,host.clientHeight,!!film,!!page,!!view].join('/');
+  const signature=[host.clientWidth,host.clientHeight,!!film,!!page,!!view,!!puzzle].join('/');
   if(signature===dimensions)return;
   dimensions=signature;
-  const w=film||page||view?600:clamp(Math.round(360*aspect),270,600);
+  const w=film||page||view?600:clamp(Math.round(360*aspect),puzzle?364:270,600);
   if(canvas.width!==w||canvas.height!==360){canvas.width=w;canvas.height=360;}
   const k=Math.min(host.clientWidth/w,host.clientHeight/360);
   // Fill a wide display with a single continuous shot. Keep the active floor
   // and the navigation controls in frame on ultrawide phones.
   const wide=aspect>=600/360;
+  const margin=Math.max(0,(host.clientHeight-360*k)/2);
+  host.style.setProperty('--margin',margin+'px');
+  if(margin>10&&!host.style.backgroundImage){
+   const sky=document.createElement('canvas');sky.width=600;sky.height=360;
+   starfield(sky.getContext('2d'),1);
+   host.style.backgroundImage='url('+sky.toDataURL()+')';
+  }
   canvas.style.width=wide?'100%':w*k+'px';
   canvas.style.height=wide?Math.min(host.clientWidth*.6,host.clientHeight*1.16)+'px':360*k+'px';
  }
@@ -504,23 +559,24 @@ export function mount(root,data,api){
   const dt=Math.max(0,Math.min(.075,(now-last)/1000));last=now;raf=requestAnimationFrame(tick);
   if(document.hidden||api.camera.isOpen())return;
   time+=dt;
-  if(page==='challenge')challengeTick?.(dt);
-  music.tick(dt,film?.id||(fight?'battle':zone?.id)||scene,!state.muted);
+  if(puzzle&&puzzle.tick(dt))complete();
+  music.tick(dt,film?.id||(fight?'battle':zone?.id)||scene,!state.muted,!!puzzle);
   if(effect?.kind==='bubble'&&time-effect.at>2.3&&!state.lit.includes(scene)){
    remember(state.lit,scene);save();music.cue([79,84,88]);say('Se encendió el cristal de '+lookup(scene).name+'.');
   }
   if(effect&&time-effect.at>(effect.kind==='sight'?6:3.4))effect=null;
   if(film?.id==='launch'&&film.t>=16&&film.t<20&&cueKey!==Math.floor(film.t)){cueKey=Math.floor(film.t);music.cue([cueKey===19?84:72]);}
   if(film){film.t+=dt;if(film.t>=film.length)end();}
-  else if(!page&&!view&&!loading){
-   move(p,keys,dt,blocks,scene,state.boots,time);
+  else if(!page&&!view&&!loading&&!puzzle){
+   move(p,keys,dt,blocks,scene,state.boots||!!fight,time);
    if(fight){
-    advance(fight,p,dt,music.cue);
+    fight.half=Math.min(266,canvas.width/2-14);
+    advance(fight,p,dt,music.cue,music.zap);
     if(!fight.hp){
      const n=fight.n;abortFight();
-     show('lost','Escudo agotado','El traje se recargó. Las paradas anteriores siguen completas.');
+     show('lost','Escudo agotado','Esquiva con las flechas o toca el suelo. Fija un blanco para duplicar el daño.');
      choice('Reintentar',()=>activity(n));choice('Seguir explorando',close);
-    }else if(!fight.enemies.length&&!fight.bursts.length)complete(fight.n);
+   }else if(!fight.enemies.length&&!fight.bursts.length){recordStep(fight.n);complete();}
    }
    if(!p.path.length&&pending){const target=pending;pending=null;p.walk=false;if(distance(target,p)<12)act(target);else say('Acércate un poco más.');}
   }
@@ -535,23 +591,51 @@ export function mount(root,data,api){
   update();resize();render();notice.hidden=!!page||!message||time>=until;
   if(!notice.hidden&&notice.textContent!==message)notice.textContent=message;
  }
+ function interact(event,phase){
+  if(!puzzle)return;
+  const r=canvas.getBoundingClientRect();
+  const x=(event.clientX-r.left)*canvas.width/r.width-canvas.width/2;
+  const y=(event.clientY-r.top)*360/r.height-180;
+  puzzle.pointer(x/1.12+150,y/1.12+104,phase);
+ }
  function pointer(event){
   if(page||film||loading||(view&&view!=='sky'))return;
   const r=canvas.getBoundingClientRect(),x=(offset+(event.clientX-r.left)*canvas.width/r.width-scrollX)/scale,y=((event.clientY-r.top)*360/r.height-scrollY)/scale;
+  if(puzzle){
+   canvas.setPointerCapture(event.pointerId);
+   interact(event,'down');return;
+  }
+  if(fight){
+   if(aim(fight,x,y)){
+    canvas.setPointerCapture(event.pointerId);
+    fight.held=true;fire(fight,p,music.zap);
+   }else{
+    p.path=route(p,{x:clamp(x,fight.center-fight.half+18,fight.center+fight.half-18),y},blocks);
+   }
+   return;
+  }
   if(view==='sky'){
    const goal=constellations[lookup(scene).i][1][step];
    if(goal&&Math.hypot(goal[0]-x,goal[1]-y)<30)trace();
    return;
   }
-  const point=!fight&&points.find(pt=>Math.abs(x-pt.x)<32&&y<=pt.y+8&&y>pt.y-(pt.id==='launch'?200:pt.id==='board'?145:pt.id==='secret'?108:60));
+  const point=points.find(pt=>Math.abs(x-pt.x)<32&&y<=pt.y+8&&y>pt.y-(pt.id==='launch'?200:pt.id==='board'?145:pt.id==='secret'?108:zone?80:60));
   if(point)go(point);else{stop();p.path=route(p,{x,y},blocks);}
  }
  function keydown(e){
   if(api.camera.isOpen()||e.ctrlKey||e.metaKey||e.altKey)return;
   const key=e.key.toLowerCase();
+  if(puzzle){
+   e.preventDefault();e.stopImmediatePropagation();
+   if(key==='escape')close();
+   else if(!e.repeat)puzzle.key(key);
+   return;
+  }
   if(fight&&(key===' '||key==='e'||key==='escape')){
    e.preventDefault();e.stopImmediatePropagation();
-   if(key==='escape')abortFight();else if(!e.repeat)pulse(fight,p,music.cue);
+   if(key==='escape')abortFight();
+   else if(key==='e'&&!e.repeat)lockNext(fight);
+   else if(key===' '&&!e.repeat){fight.held=true;fire(fight,p,music.zap);}
    return;
   }
   if(key==='escape'&&(film||view||page&&page!=='start')){
@@ -568,11 +652,19 @@ export function mount(root,data,api){
   else if(key==='j'&&lookup(scene))jump();
   else if(key==='e'&&!e.repeat){if(near){stop();act(near);}else explore();}
  }
- const release=e=>keys.delete(e.key.toLowerCase()),blur=()=>keys.clear();
+ function release(e){
+  const key=e.key.toLowerCase();keys.delete(key);
+  if(fight&&key===' ')fight.held=false;
+ }
+ function blur(){keys.clear();if(fight)fight.held=false;}
  host.addEventListener('pointerdown',music.unlock);
  host.addEventListener('keydown',music.unlock);
  window.addEventListener('keydown',keydown,true);window.addEventListener('keyup',release);window.addEventListener('blur',blur);
  canvas.addEventListener('pointerdown',pointer);
+ canvas.addEventListener('pointermove',event=>interact(event,'move'));
+ canvas.addEventListener('pointerup',event=>interact(event,'up'));
+ canvas.addEventListener('pointercancel',event=>interact(event,'cancel'));
+ canvas.addEventListener('lostpointercapture',()=>{if(fight)fight.held=false;});
  if(api.arrival==='station')enter('station');else start();
  raf=requestAnimationFrame(tick);
  return ()=>{alive=false;music.dispose();cancelAnimationFrame(raf);buf.clear();window.removeEventListener('keydown',keydown,true);window.removeEventListener('keyup',release);window.removeEventListener('blur',blur);};

@@ -3,7 +3,11 @@ import {shelf,animation,projection} from '../space/treasures.js';
 import {orchestra} from '../space/music.js';
 import {node,labeledButton} from './dom.js';
 import {clamp,ellipse,rect} from '../orleans/paint.js';
-import {flight,pair,distance,route,move} from '../space/motion.js';
+import {challenge} from '../space/challenges.js';
+import {expeditions,destinations,trail,taskKey,nextStep,solved} from '../space/expeditions.js';
+import {encounter,advance,pulse,paintFight} from '../space/encounters.js';
+import {landscape,marker} from '../space/panorama.js';
+import {panoramaWidth,flight,pair,distance,route,move} from '../space/motion.js';
 import {worlds,restore,remember,lookup,earth,lights,trailNames,itinerary} from '../space/worlds.js';
 import {art,path,stars,duo,bridge,sprite,light,sparkle,camera} from '../space/art.js';
 import {finale,awakening,launch,port,windows,voyage} from '../space/films.js';
@@ -36,7 +40,86 @@ export function mount(root,data,api){
  const suited=()=>scene!=='station'||!!state.suited;
  const say=(s,secs=3.6)=>{message=s;until=time+secs;};
  const stop=()=>{p.path=[];p.walk=false;pending=null;keys.clear();};
+ let zone=null,fight=null,challengeTick=null,celebrated=-Infinity,arrived=-Infinity;
+ function setPoints(){
+  if(zone){points=trail(zone,state);blocks=[];return;}
+  points=itinerary(scene,state);blocks=lookup(scene)?.blocks||[];
+  for(const [i,place] of destinations(scene).entries()){
+   const x=place.ship?[130,370,486][i]:546;
+   points.push({id:'zone',zone:place,x,y:place.ship?288:296,name:place.name,icon:'treasures',index:place.icon});
+  }
+ }
+ function visit(place,resuming=false){
+  load(place.atlas,()=>{
+   close();stop();zone=place;state.zone=place.id;effect=null;fight=null;
+   const next=nextStep(state,zone);
+   setPoints();
+   const goal=points.find(pt=>pt.n===next)||points.at(-1);
+   p=pair(resuming?goal.x-90:126,269);p.panorama=true;
+   arrived=time;celebrated=-Infinity;stamp='';save();
+   if(resuming)say(goal.name+' →',3);
+   else briefing();
+  });
+ }
+ function briefing(){
+  show('brief',zone.name,zone.intro);
+  const next=nextStep(state,zone);
+  const goal=next===-1?zone.finish:zone.steps[next];
+  deck.insertBefore(node('p','',state.missions.includes(zone.id)?zone.ending:'Siguiente parada · '+goal),options);
+  choice('Recorrer la zona',close).className='primary';
+  choice('Ver paradas',explore);
+ }
+ function logbook(){
+  show('log','Diario de expediciones',state.missions.length+' de 12 misiones · '+state.logs.length+' cápsulas de datos');
+  for(const place of expeditions){
+   const done=state.missions.includes(place.id),read=state.logs.includes(place.id);
+   const details=[done?place.ending:place.intro,read?place.fact:'Busca la cápsula de datos en esta ruta.'];
+   choice(place.name+(done?' ✓':''),()=>{
+    show('record',place.name,details.join(' '));
+    choice('Diario de expediciones',logbook);
+    if(destinations(scene).includes(place)&&place!==zone)choice('Ir a la zona',()=>visit(place));
+    back();
+   },'treasures',place.icon);
+  }
+  back();
+ }
+ function complete(n){
+  close();stop();fight=null;
+  remember(state.tasks,taskKey(zone,n));save();setPoints();stamp='';
+  music.cue([72,76,79,84]);celebrated=time;
+  say('✓ '+zone.steps[n]+' · Sigue hacia '+(zone.steps[n+1]||zone.finish),3.5);
+ }
+ function activity(n){
+  if(solved(state,zone,n)){say('✓ '+zone.steps[n]);return;}
+  const next=nextStep(state,zone);
+  if(n!==next){say('Primero · '+zone.steps[next]);return;}
+  if(zone.kind==='battle'){
+   show('battle',zone.steps[n],'Las sombras se acercan. Muévete para esquivarlas y lanza un pulso cuando entren en el círculo. Usa Espacio o el botón Pulso. Tienes cuatro cargas de escudo.');
+   choice('Iniciar combate',()=>{
+    close();stop();p.altitude=p.z=p.jump=0;p.y=clamp(p.y,230,305);
+    fight=encounter(zone,n,p,state.missions.includes('engine'));until=0;
+   }).className='primary';
+   choice('Volver al recorrido',close);return;
+  }
+  challengeTick=challenge(zone,n,{show,choice,close,cue:music.cue,deck,win:()=>complete(n)});
+ }
+ function abortFight(){
+  stop();fight=null;stamp='';until=0;
+ }
+ function finishRoute(){
+  const next=nextStep(state,zone);
+  if(next!==-1){say('Falta · '+zone.steps[next]);return;}
+  remember(state.missions,zone.id);save();celebrated=time;stamp='';
+  music.cue([60,67,72,76,79,84]);p.dir='down';say(zone.ending,7);
+ }
+ function routeMenu(){
+  const ship=scene==='ship';
+  show('routes',ship?'Ascensor de la nave':'Expedición · '+lookup(scene).name,ship?'Elige una cubierta para explorar.':destinations(scene)[0].intro);
+  for(const place of destinations(scene))choice(place.name,()=>visit(place),'treasures',place.icon).className='primary';
+  choice('Diario de expediciones',logbook);back();
+ }
  function close(){
+  challengeTick=null;
   deck.hidden=true;page='';deck.replaceChildren();stamp='';canvas.focus({preventScroll:true});
  }
  function show(id,name,description){
@@ -50,7 +133,7 @@ export function mount(root,data,api){
  function start(){
   show('start','Beyond the Stars','Itza y Leo · Bitácora de viaje');
   choice('Iniciar aventura espacial',()=>enter('station'),'orbits',12).className='primary';
-  choice('Continuar exploración',()=>enter(state.scene)).disabled=!state.started;
+  choice('Continuar exploración',()=>enter(state.scene,true)).disabled=!state.started;
   choice('Álbum de descubrimientos espaciales',album);
   choice('Regresar',api.requestClose);
  }
@@ -63,7 +146,7 @@ export function mount(root,data,api){
   for(const [id,name] of [['ship','Nuestra nave'],['cosmi','El primer vuelo'],['finale','Nuestro pequeño universo']]){
    if(state.memories.includes(id))choice(name,()=>{show('memory',name);preview(id);choice('Más postales',album);});
   }
-  if(state.started)choice('Tesoros del universo',bag);
+  if(state.started){choice('Tesoros del universo',bag);choice('Diario de expediciones',logbook);}
   choice('Abrir nuestro álbum',()=>api.openExperience('album'));back();
  }
  async function preview(id){
@@ -99,15 +182,19 @@ export function mount(root,data,api){
   if(!alive)return;
   loading=false;until=0;buf.set(id,img);done();update();
  }
- function enter(id){
-  if(!texture(id)){load(id,()=>enter(id));return;}
+ function enter(id,resume=false){
+  if(!texture(id)){load(id,()=>enter(id,resume));return;}
+  const previous=resume&&destinations(id).find(place=>place.id===state.zone);
+  zone=null;fight=null;delete state.zone;
   effect=null;capture=lookup(id)||id==='ship'?id:'';
   close();stop();film=null;view='';scene=id;state.scene=id;state.started=true;
   if(scene==='station'){state.orbit='earth';state.suited=false;}
   if(lookup(id)){state.orbit=id;remember(state.visits,id);}
   for(const key of buf.keys())if(key!==id)buf.delete(key);
   p=scene==='station'?pair(287,260):lookup(id)?pair(159,251):pair();
-  points=itinerary(scene,state);blocks=lookup(id)?.blocks||[];save();stamp='';until=0;
+  setPoints();stamp='';until=0;
+  if(previous){visit(previous,true);return;}
+  save();
   if(scene==='ship'&&!state.films.includes('finale')&&worlds.every(w=>state.items.includes(w.id)&&state.visits.includes(w.id)))celebrate();
   if(scene==='station')say('Toca el suelo para caminar o el cohete para despegar.');
  }
@@ -130,7 +217,7 @@ export function mount(root,data,api){
   film=null;remember(state.films,current.id);save();stamp='';current.finish();
  }
  function soar(){
-  if(!lookup(scene)||!state.items.includes('mars'))return;
+  if(fight||!lookup(scene)||!state.items.includes('mars'))return;
   stop();
   if(!flight(p,blocks)){say('Busca suelo libre un poco más abajo para aterrizar.');return;}
   music.cue(p.altitude?[64,71,76,83]:[79,74,67]);
@@ -151,6 +238,18 @@ export function mount(root,data,api){
   }
  }
  function act(pt){
+  if(pt.id==='zone'){visit(pt.zone);return;}
+  if(zone){
+   stop();
+   if(pt.id==='return')enter('ship');
+   else if(pt.id==='brief')briefing();
+   else if(pt.id==='archive'){
+    remember(state.logs,zone.id);save();music.cue([69,76,81]);
+    show('fact','Cápsula de datos',zone.fact);choice('Guardar en el diario',close);
+   }else if(pt.id==='finish')finishRoute();
+   else activity(pt.n);
+   return;
+  }
   if(pt.id==='secret'){
    if(!p.altitude||p.z<40){say('Sube un poco más para tocar la estrella.');return;}
    if(!state.secrets.includes(scene)){stamp='';music.cue();remember(state.secrets,scene);save();say('Estrella de '+lookup(scene).name+' · '+state.secrets.length+' de 9');}
@@ -204,8 +303,9 @@ export function mount(root,data,api){
   deck.prepend(card);choice('Volver a Marte',()=>enter('mars'));choice('Quedarse aquí',close);
  }
  function explore(){
-  show('walk',title.textContent,'Elige dónde ir o toca el paisaje para caminar.');
+  show('walk',zone?.name||title.textContent,'Elige dónde ir o toca el paisaje para caminar.');
   for(const pt of points)choice(pt.name,()=>go(pt),pt.icon,pt.index);
+  if(zone){choice('Diario de expediciones',logbook);back();return;}
   if(scene==='ship'&&state.films.includes('finale'))choice('Nuestro pequeño universo',celebrate);
   if(lookup(scene)){
    if(state.secrets.includes(scene))choice('Unir estrellas',()=>{close();step=0;view='sky';},'treasures',9);
@@ -267,14 +367,19 @@ export function mount(root,data,api){
  }
  function update(){
   near=points.filter(pt=>distance(p,pt)<42).sort((a,b)=>distance(a,p)-distance(b,p))[0];
-  const tag=JSON.stringify([scene,page,view,film?.id,near?.name,state.light,state.suited,loading,!!p.altitude]);
+  const tag=JSON.stringify([scene,zone?.id,fight?.hp,fight?.enemies.length,page,view,film?.id,near?.name,state.light,state.suited,loading,!!p.altitude]);
   if(tag===stamp)return;stamp=tag;
-  host.dataset.scene=scene;host.dataset.suited=String(suited());host.dataset.busy=String(!!(film||page||loading));
+  host.dataset.scene=scene;host.dataset.zone=zone?.id||'';host.dataset.suited=String(suited());host.dataset.busy=String(!!(film||page||loading));
   host.dataset.film=film?.id||'';hud.replaceChildren();hud.hidden=!!page||loading;title.hidden=!!page||!!film;
-  title.textContent=({station:'Estación terrestre',ship:'A bordo · '+planet().name})[scene]||lookup(scene)?.name||'Templo de las estrellas';
+  title.textContent=zone?zone.name+(fight?' · '+fight.enemies.length+' sombras':state.missions.includes(zone.id)?' ✓':' · '+zone.steps.filter((_,i)=>solved(state,zone,i)).length+'/3'):({station:'Estación terrestre',ship:'A bordo · '+planet().name})[scene]||lookup(scene)?.name||'Templo de las estrellas';
   if(page||loading)return;
   const button=(...args)=>add(hud,...args);
   if(film){if(film.skip)button('Omitir',end);return;}
+  if(fight){
+   button('Pulso',()=>pulse(fight,p,music.cue)).className='primary';
+   button('Saltar',jump);button('Retirarse',abortFight);
+   host.style.setProperty('--bar',hud.offsetHeight+'px');return;
+  }
   if(view==='sky'){
    if(step<constellations[lookup(scene).i][1].length)button('Unir siguiente estrella',trace);
    button('Volver al paisaje',()=>{view='';until=0;});return;
@@ -284,6 +389,7 @@ export function mount(root,data,api){
    button('Unir estrellas',()=>{stop();view='sky';step=0;until=0;},'treasures',9);
   }else if(near)button(near.name,()=>{stop();act(near);}).className='primary';
   button('Explorar',explore);
+  if(!zone&&destinations(scene).length)button(scene==='ship'?'Cubiertas':'Expedición',routeMenu,'treasures',9);
   const main=points.find(pt=>pt.id===({station:'launch',ship:'map'})[scene]);
   if(main&&near!==main)button(main.name,()=>go(main),main.icon,main.index);
   if(lookup(scene)){
@@ -296,8 +402,9 @@ export function mount(root,data,api){
     }
    }
   }
-  if(lookup(scene)&&near?.id!=='board')button('Cohete',()=>go(points[0]),'orbits',12);
-  if(scene==='ship'&&near?.id!=='bag')button('Tesoros',bag);
+  if(zone)button(zone.ship?'Cabina':'Campamento',()=>enter(scene));
+  else if(lookup(scene)&&near?.id!=='board')button('Cohete',()=>go(points[0]),'orbits',12);
+  if(!zone&&scene==='ship'&&near?.id!=='bag')button('Tesoros',bag);
   if(scene==='station')button('Nuestra casita',()=>api.openExperience('casita'));
   host.style.setProperty('--bar',hud.offsetHeight+'px');
  }
@@ -319,6 +426,15 @@ export function mount(root,data,api){
    sprite(g,api,'orbits',13,499,130+7*Math.sin(time),123);
   }else if(view==='sky')skyView(g,api,lookup(scene),time,step);
   else if(view==='window')windows(g,api,time,planet().orb);
+  else if(zone){
+   const left=Math.round(clamp(p.x-300,0,panoramaWidth-600));
+   scrollX=-left;
+   landscape(g,api,texture(zone.atlas),zone,state,points,p,time,left,time-celebrated);
+   if(fight)paintFight(g,fight,p);
+   if(time-celebrated<2&&!p.walk)duo(g,api,p.x,p.y,time,{scale:1.22,wave:true,both:true,air:p.z});
+   else explorers(g,api,p,time,state);
+   if(time-arrived<.45)rect(g,left,0,600,360,'rgba(12,15,39,'+(1-(time-arrived)/.45)+')');
+  }
   else{
    if(view==='rest')camera(g,106,175,1.9);
    if(scene==='temple'){
@@ -334,6 +450,8 @@ export function mount(root,data,api){
    if(scene==='station')port(g,api,time);
    if(scene==='ship'){
     bridge(g,api,time,planet().orb);shelf(g,api,state,time);
+    if(state.missions.includes('garden'))sprite(g,api,'treasures',13,112,174+Math.sin(time)*2,46);
+    if(state.missions.includes('scope'))stars(g,time,16,46,119);
     rect(g,0,0,600,360,['#00000000','#ff9f421f','#9623e337','#0d063666'][state.light]);
     if(state.light===3)stars(g,time,1);
    }
@@ -350,6 +468,7 @@ export function mount(root,data,api){
     g.drawImage(texture(scene),0,0);sprite(g,api,'orbits',12,76,172,104);
     environment(g,api,w,p,state,time,effect);props(g,api,w,false,p,time);
    }
+   for(const pt of points)if(pt.zone)marker(g,api,pt.x,pt.y,time,true);
    if(!w)for(const pt of points)if(pt!==near)sparkle(g,pt.x,pt.y-26,Math.sin(time*3+pt.x)>0?2:1);
    const rest=view==='rest';
    if(w)explorers(g,api,p,time,state);
@@ -385,7 +504,8 @@ export function mount(root,data,api){
   const dt=Math.max(0,Math.min(.075,(now-last)/1000));last=now;raf=requestAnimationFrame(tick);
   if(document.hidden||api.camera.isOpen())return;
   time+=dt;
-  music.tick(dt,film?.id||scene,!state.muted);
+  if(page==='challenge')challengeTick?.(dt);
+  music.tick(dt,film?.id||(fight?'battle':zone?.id)||scene,!state.muted);
   if(effect?.kind==='bubble'&&time-effect.at>2.3&&!state.lit.includes(scene)){
    remember(state.lit,scene);save();music.cue([79,84,88]);say('Se encendió el cristal de '+lookup(scene).name+'.');
   }
@@ -394,6 +514,14 @@ export function mount(root,data,api){
   if(film){film.t+=dt;if(film.t>=film.length)end();}
   else if(!page&&!view&&!loading){
    move(p,keys,dt,blocks,scene,state.boots,time);
+   if(fight){
+    advance(fight,p,dt,music.cue);
+    if(!fight.hp){
+     const n=fight.n;abortFight();
+     show('lost','Escudo agotado','El traje se recargó. Las paradas anteriores siguen completas.');
+     choice('Reintentar',()=>activity(n));choice('Seguir explorando',close);
+    }else if(!fight.enemies.length&&!fight.bursts.length)complete(fight.n);
+   }
    if(!p.path.length&&pending){const target=pending;pending=null;p.walk=false;if(distance(target,p)<12)act(target);else say('Acércate un poco más.');}
   }
   if(film?.id==='finale'){
@@ -415,12 +543,17 @@ export function mount(root,data,api){
    if(goal&&Math.hypot(goal[0]-x,goal[1]-y)<30)trace();
    return;
   }
-  const point=points.find(pt=>Math.abs(x-pt.x)<32&&y<=pt.y+8&&y>pt.y-(pt.id==='launch'?200:pt.id==='board'?145:pt.id==='secret'?108:60));
+  const point=!fight&&points.find(pt=>Math.abs(x-pt.x)<32&&y<=pt.y+8&&y>pt.y-(pt.id==='launch'?200:pt.id==='board'?145:pt.id==='secret'?108:60));
   if(point)go(point);else{stop();p.path=route(p,{x,y},blocks);}
  }
  function keydown(e){
   if(api.camera.isOpen()||e.ctrlKey||e.metaKey||e.altKey)return;
   const key=e.key.toLowerCase();
+  if(fight&&(key===' '||key==='e'||key==='escape')){
+   e.preventDefault();e.stopImmediatePropagation();
+   if(key==='escape')abortFight();else if(!e.repeat)pulse(fight,p,music.cue);
+   return;
+  }
   if(key==='escape'&&(film||view||page&&page!=='start')){
    e.preventDefault();e.stopImmediatePropagation();
    if(film){if(film.skip)end();}else if(view)view='';else if(scene==='start')start();else close();

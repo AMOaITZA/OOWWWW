@@ -1,3 +1,14 @@
+
+.cosmos .signal-track{height:19px;width:90%;margin:16px auto;background:linear-gradient(to right,#141331 34%,#ffcf76 34% 66%,#141331 66%);position:relative;border:1px solid #b4b8e4}
+.cosmos .signal-track span{position:absolute;top:-4px;height:25px;width:2%;background:#88fcff;box-shadow:0 0 0 2px #264165}
+.cosmos button[aria-pressed=true]{color:#12263e;background:#84f9e0}
+.cosmos .deck[data-page=challenge] button.primary:disabled{color:#231746;background:#ffdf91;opacity:1}
+.cosmos .deck[data-page=walk] .options button:has(.star-icon){min-height:42px}
+.cosmos[data-zone]:not([data-zone=""]) .readout{font-family:'VT323',monospace;font-size:18px}
+@media(max-width:540px){
+ .cosmos[data-zone]:not([data-zone=""]) .readout{font-size:15px;top:58px;max-width:85%}
+ .cosmos .hud{width:98%;gap:3px}
+}
 #space-button:before,.star-icon{display:inline-block;background:url(/assets/game/space/orbits.webp) 0 100% / 400% 400% no-repeat;image-rendering:pixelated;vertical-align:middle;flex:none}
 #space-button:before{content:'';width:23px;height:23px;margin-right:3px}
 #space-button{display:flex;align-items:center;justify-content:center}

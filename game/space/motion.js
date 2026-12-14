@@ -4,12 +4,15 @@ export const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 export function pair(x=300,y=256){
  return {x,y,z:0,altitude:0,dir:'down',walk:false,jump:0,path:[],trail:[],prints:[],last:0};
 }
-export function allowed(x,y,blocks,air=false){
+export const panoramaWidth=1536;
+export function allowed(x,y,blocks,air=false,panorama=false){
+ if(panorama)return x>=46&&x<=panoramaWidth-46&&y>=(air?155:230)&&y<=305;
  return x>=46&&x<=554&&y>=(air?151:195)&&y<=300&&(air||!blocks.some(([u,v,w,h])=>((x-u)/w)**2+((y-v)/h)**2<1));
 }
 // Eight-way walking grid. Reject shortcuts across the edge of a prop.
 export function route(p,target,blocks){
  const air=p.altitude>0;
+ if(p.panorama)return [{x:clamp(target.x,46,panoramaWidth-46),y:clamp(target.y,air?155:230,305)}];
  const goal={x:clamp(target.x,46,554),y:clamp(target.y,air?151:195,300)};
  if(air)return [goal];
  const queue=[{x:p.x,y:p.y,i:0,j:0}],seen=new Set([0]);
@@ -30,7 +33,7 @@ export function route(p,target,blocks){
 export function flight(p,blocks){
  if(p.jump)return false;
  if(p.altitude){
-  if(!allowed(p.x,p.y,blocks))return false;
+  if(!allowed(p.x,p.y,blocks,false,p.panorama))return false;
   p.altitude=0;
  }else p.altitude=48;
  p.path=[];return true;
@@ -58,10 +61,10 @@ export function move(p,keys,dt,blocks,place,boots,t){
   let vx=dx/d*step,vy=dy/d*step;
   if(place==='uranus'&&!p.path.length&&Math.abs(p.y-247)<23&&dx>0)vx*=1.48;
   const ox=p.x,oy=p.y;
-  if(allowed(ox+vx,oy+vy,blocks,air)){p.x+=vx;p.y+=vy;}
+  if(allowed(ox+vx,oy+vy,blocks,air,p.panorama)){p.x+=vx;p.y+=vy;}
   else if(!p.path.length){
-   if(allowed(ox+vx,oy,blocks,air))p.x+=vx;
-   if(allowed(p.x,oy+vy,blocks,air))p.y+=vy;
+   if(allowed(ox+vx,oy,blocks,air,p.panorama))p.x+=vx;
+   if(allowed(p.x,oy+vy,blocks,air,p.panorama))p.y+=vy;
   }else break;
   if(p.x===ox&&p.y===oy)break;
   p.dir=Math.abs(dx)>Math.abs(dy)?dx<0?'left':'right':dy<0?'up':'down';p.walk=true;

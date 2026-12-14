@@ -1,5 +1,7 @@
 // Original pentatonic and modal figures, with one clock shared by music and effects.
 const themes={
+ garden:[65,.82,0,4,7,12,9,4,7,14],scope:[60,1.1,0,7,14,12,16,19,14,7],
+ engine:[48,.51,0,7,12,3,10,12,7,3],battle:[45,.31,0,12,7,3,10,7,14,12],
  station:[57,.74,0,4,7,14,12,7],ship:[62,.82,7,11,14,19,14,12,11,4],
  launch:[48,.38,0,7,12,16,19,24,26,28],travel:[55,.44,0,12,16,19,23,14,9],
  mercury:[61,.53,0,12,7,16,14,21],venus:[60,.77,4,7,9,14,19,14,9,7],

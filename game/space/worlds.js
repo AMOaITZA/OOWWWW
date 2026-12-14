@@ -18,7 +18,7 @@ export const lookup=id=>worlds.find(w=>w.id===id);
 export function remember(list,item){if(!list.includes(item))list.push(item);}
 export function restore(raw={}){
  const state={...raw};
- for(const key of ['visits','items','friends','secrets','memories','charts','lit','films','sights','hidden']){
+ for(const key of ['visits','items','friends','secrets','memories','charts','lit','films','sights','hidden','tasks','missions','logs']){
   state[key]=Array.isArray(raw[key])?[...new Set(raw[key].filter(x=>typeof x==='string'))]:[];
  }
  if(!['station','ship','temple'].includes(state.scene)&&!lookup(state.scene))state.scene='station';

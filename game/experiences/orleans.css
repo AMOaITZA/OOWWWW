@@ -26,3 +26,34 @@
 .orleans .club-outfits canvas{width:52px;height:65px;image-rendering:pixelated}
 .orleans .club-outfits select{flex:1}
 @media(max-width:480px){.orleans .club-outfits canvas{width:36px;height:45px}}
+
+/* Only the training room uses this illustrated station selector. */
+.orleans .city-panel[data-club]{
+ width:min(680px,94%);padding:16px 18px;
+ border:3px double #c29263;background:linear-gradient(140deg,#26232dfc,#302732fc);
+ box-shadow:0 5px 0 #171320,0 16px 45px #180d1b66;
+}
+.orleans .city-panel[data-club] h3{font:24px 'VT323',monospace;letter-spacing:.04em;border-bottom:1px solid #926745;padding-bottom:8px}
+.orleans [data-club] .city-choices{gap:8px}
+.orleans [data-club] select{min-width:0;max-width:100%;flex:1;color:#ffedd0;background:#283f41;border-color:#907458}
+.orleans [data-club] .club-outfits label{background:linear-gradient(110deg,#e1b073 0,#ffe5ac 25%,#453341 25.5%);min-width:0;padding:5px 9px}
+.orleans [data-club] .club-outfits canvas{width:44px;height:55px}
+.orleans [data-club] .club-moves{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:12px}
+.orleans [data-club] .club-moves button{
+ display:flex;align-items:center;text-align:left;background:linear-gradient(#483945,#362c38);border-color:#896347;
+ font:18px/1 'VT323',monospace;gap:7px;padding:4px 7px;
+}
+.orleans [data-club] .club-moves button:is(:hover,:focus-visible){background:#315451;outline-color:#faca85}
+.orleans [data-club] .club-moves canvas{width:46%;height:auto;background:linear-gradient(#ffdd9b,#b48168);border:1px solid #d5a667}
+.orleans.in-club .city-bar{background:#27232df5;border:2px double #bd935e;gap:6px}
+.orleans.in-club .city-bar button,.orleans.in-club .city-bar output{font:18px/1 'VT323',monospace}
+.orleans.in-club .city-bar output{color:#ffdfa8}
+@media(max-width:650px){
+ .orleans .city-panel[data-club]{padding:10px}
+ .orleans [data-club] .club-moves{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .orleans [data-club] .club-outfits label{padding:3px;gap:3px}
+ .orleans [data-club] .club-outfits canvas{width:30px;height:auto}
+ .orleans [data-club] .club-moves button,.orleans.in-club .city-bar button{font-size:16px}
+ .orleans.in-club .city-bar{width:96%;box-sizing:border-box;gap:3px}
+ .orleans.in-club .city-bar output{flex-basis:100%;text-align:center}
+}

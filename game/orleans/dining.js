@@ -8,15 +8,15 @@ function bistro(g,api,i,x,y,w,h){
  atlas(g,api.assetImage(dir+'bistro.webp'),i,3,2,x-w/2,y-h/2,w,h);
 }
 export function chairs(g,api,x,y){
- ellipse(g,x,y+10,55,7,'#41253a50');
+ ellipse(g,x,y+14,63,7,'#41253a50');
  for(const s of [-1,1]){
-  g.save();g.translate(x+s*39,y-10);g.scale(-s,1);
-  bistro(g,api,1,0,0,41,47);g.restore();
+  g.save();g.translate(x+s*44,y-4);g.scale(-s,1);
+  bistro(g,api,1,0,0,56,55);g.restore();
  }
 }
 export function table(g,api,x,y){
  ellipse(g,x,y+11,15,3,'#55303977');
- bistro(g,api,0,x-2,y-6,78,47);
+ bistro(g,api,0,x-2,y-6,83,53);
  bistro(g,api,2,x,y-26,18,20);
  for(const s of [-1,1]){
   ellipse(g,x+15*s,y-13,9,3.3,'#ad7251');
@@ -45,7 +45,7 @@ function steam(g,x,y,t){
  }
 }
 export function serve(g,api,a,ledge){
- const t=a.time,k=ease((t-.23)/1.65),x=195+46*k,y=ledge-2-9*Math.sin(k*Math.PI);
+ const t=a.time,k=ease((t-.23)/1.65),x=163+41*k,y=ledge-2-9*Math.sin(k*Math.PI);
  ellipse(g,x,ledge+1,18,3,'#47223788');
  ellipse(g,x,y,17,4,'#61353d');ellipse(g,x,y-1,16,3,'#ffe4ab');
  for(const s of [-1,1])food(g,api,a.item,x+7*s,y-7,15);
@@ -61,79 +61,95 @@ export function mealPose(time,shareAt,s){
  const nod=(ease((cycle-1.92)/.49)-ease((cycle-3)/.86))*(1-reach);
  return {reach,lift,nod,cycle,together};
 }
+export const seatScale=1.76,seatOffset=42;
+// Foot, hip, wrist and face coordinates all refer to the same seated frame.
+export function seatedPose(a,s){
+ const pose=mealPose(a.time,a.shareAt,s);
+ const {lift,nod,reach,cycle}=pose;
+ const lean=4*reach+1.8*nod,settle=ease((a.time-1.03)/.37);
+ return {...pose,lean,foot:8+4*settle,blink:cycle>2.43&&cycle<2.74||cycle<.12?1:0,
+  elbow:[16+Math.round(reach*4+lift*2),34-Math.round(reach*5+lift*3)],
+  hand:[26+Math.round(reach*4-lift*2),31-Math.round(reach*6+lift*6)]};
+}
 export function sit(g,api,actor,a,x,y){
  for(const [who,s] of [['leo',-1],['itza',1]]){
-  const {reach,nod,cycle}=mealPose(a.time,a.shareAt,s);
-  const cx=x+s*39;
-  const facing=s<0?'right':'left';
-  const blink=cycle>2.43&&cycle<2.74||cycle<.12?1:0;
-  const person=()=>actor(g,api,who,0,11,facing,blink,1.42,'eat');
-  g.save();g.translate(cx,y);
-  // The lower body remains planted on the seat. Mask the original resting
-  // hand so the articulated sleeve can pivot up from the same shoulder.
-  g.save();g.beginPath();g.rect(-28,-3,56,24);g.clip();person();g.restore();
-  g.translate(-s*reach*3,-4);g.rotate(-s*(reach*.104+nod*.052));g.translate(0,4);
-  g.beginPath();g.rect(-28,-60,56,49);
-  if(s===-1)g.rect(-28,-11,33,9);else g.rect(-5,-11,33,9);
-  g.clip();person();
-  g.restore();
+  const {lean,foot,blink}=seatedPose(a,s);
+  g.save();g.translate(x+s*seatOffset,y+foot);
+  const person=()=>actor(g,api,who,0,0,s<0?'right':'left',blink,seatScale,'eat');
+  // Keep the legs on the cushion and replace just the original forearm.
+  const strip=(from,to,offset=0,stretch=1)=>{
+   g.save();g.translate(0,(from+offset)*seatScale);g.scale(1,stretch);g.translate(0,-from*seatScale);
+   g.beginPath();g.rect(-32,from*seatScale,64,(to-from)*seatScale+.25);g.clip();person();g.restore();
+  };
+  strip(-10,-6);strip(-6,-4,0,3);strip(-4,1,4);
+  g.translate(-s*lean,0);
+  g.beginPath();g.rect(-32,-86,64,86-15*seatScale);
+  g.rect(s<0?-32:-4,-15*seatScale,36,5*seatScale+.5);
+  g.clip();person();g.restore();
  }
 }
 const sleeves={
  leo:{principal:['#681b22','#ad3032','#ffd5ad'],adidas:['#501d39','#963e60','#ffdfd4'],alternativo:['#565333','#978458','#bdb58c'],boda:['#272331','#514251','#fff6e5']},
  itza:{principal:['#171724','#272333','#56405a'],alternativo:['#171724','#302735','#50424e'],hombros:['#151521','#272333','#574963'],boda:['#ce9685','#fff5e7','#fffce3']}
 };
-function arm(g,api,s,x,y,hx,hy,u,lift){
+// Short sleeve, cuff, palm and thumb drawn in the character's native pixels.
+// The shoulder stays down even when the hand reaches the lips.
+function arm(g,api,s,x,y,pose){
  const who=s<0?'leo':'itza',fits=api.getOutfits(),look=getChoice(fits,who);
  const kit=wearingKit(fits[who],who);
  const [shadow,cloth,trim]=kit?kits[kit].slice(1):sleeves[who][look]||sleeves[who].principal;
- // Work at the same pixel scale as the 32 × 48 seated body.
- g.save();g.translate(x,y);g.scale(-s*1.42,1.42);
- const shoulder=[-(who==='leo'?30:27)+4*u,-10],hand=[(hx-x)/(-s*1.42),(hy-y)/1.42];
- const elbow=[-25+6*u+lift,-4-5*u-2*lift],wrist=[hand[0]-2,hand[1]+1];
- const segment=(a,b,r,c)=>{
-  const dx=b[0]-a[0],dy=b[1]-a[1],steps=Math.max(1,Math.ceil(Math.hypot(dx,dy)));
-  for(let j=0;j<=steps;j++){
-   const px=Math.round(a[0]+dx*j/steps),py=Math.round(a[1]+dy*j/steps);
-   rect(g,px-r,py,2*r+1,1,c);
-   for(let k=1;k<=r;k++){
-    const half=k===r?r-1:r;
-    rect(g,px-half,py+k,half*2+1,1,c);rect(g,px-half,py-k,half*2+1,1,c);
+ const {hand,elbow,lean,foot}=pose;
+ const [hx,hy]=hand,[ex,ey]=elbow;
+ const start=who==='leo'?13:16;
+ const origin=x+s*(seatOffset-lean);
+ g.save();g.translate(origin,y+foot);g.scale(-s*seatScale,seatScale);g.translate(-16,-46);
+ const ink='#211424',skin='#c78366';
+ const stroke=(x1,y1,x2,y2,r,tint)=>{
+  const n=Math.max(1,Math.abs(x2-x1),Math.abs(y2-y1));
+  for(let i=0;i<=n;i++){
+   const px=Math.round(x1+(x2-x1)*i/n),py=Math.round(y1+(y2-y1)*i/n);
+   if(!r)rect(g,px,py,1,1,tint);
+   else{
+    rect(g,px-r,py-r+1,r*2+1,r*2-1,tint);
+    rect(g,px-r+1,py-r,r*2-1,r*2+1,tint);
    }
   }
  };
- for(const [r,tint] of [[3,'#1b121f'],[2,shadow],[1,cloth]]){
-  segment(shoulder,elbow,r,tint);segment(elbow,wrist,r,tint);
+ for(const [r,c] of [[2,ink],[1,cloth]]){
+  stroke(start,28,ex,ey,r,c);stroke(ex,ey,hx-2,hy+1,r,c);
  }
- segment(shoulder,elbow,0,trim);segment(elbow,wrist,0,trim);
- const [px,py]=hand.map(Math.round);
- rect(g,px-2,py-1,5,3,'#38172a');rect(g,px-1,py-2,3,5,'#38172a');
- rect(g,px-1,py-1,3,3,'#bf795a');rect(g,px,py-1,2,1,'#edaf89');
+ stroke(start,28,ex,ey,0,trim);stroke(ex,ey,hx-3,hy+1,0,trim);
+ rect(g,hx-3,hy,2,3,shadow);rect(g,hx-1,hy-1,4,3,ink);rect(g,hx,hy-2,2,1,ink);
+ rect(g,hx,hy-1,2,2,skin);rect(g,hx+1,hy-1,1,1,'#f3be96');
  g.restore();
+ return [origin-s*(hx-16)*seatScale,y+foot+(hy-46)*seatScale];
 }
 export function dining(g,api,a,x,y){
- const drink=a.kind==='drink',sweet=['helado','galleta','croissant'].includes(a.item);
+ const drink=a.kind==='drink',finger=['helado','galleta','croissant'].includes(a.item);
  for(const s of [-1,1]){
-  const {reach,lift,cycle,nod,together}=mealPose(a.time,a.shareAt,s);
-  const px=x+s*15,py=y-18;
-  const hx=x+s*(22+6*lift-10*reach),hy=y-14-lift*5-reach*10;
-  const tx=x+s*(15+8*lift-9.6*reach),ty=py-4*lift-10*reach;
-  arm(g,api,s,x,y,hx,hy,reach,lift);
+  const pose=seatedPose(a,s),{reach,lift,cycle,nod,together}=pose;
+  const [hx,hy]=arm(g,api,s,x,y,pose);
+  const px=x+s*15,py=y-18,raised=reach+lift;
+  const tx=px+s*(lift*7.7-reach*9.8),ty=py-lift*11-reach*9;
   if(drink){
-   if(a.item!=='limonada')steam(g,tx,ty-6,a.time+s*.24);
+   if(a.item!=='limonada')steam(g,tx,ty-5,a.time+s*.24);
    g.save();g.translate(tx,ty);g.scale(-s,1);
-   food(g,api,a.item,0,0,16,-nod*.24);g.restore();
+   food(g,api,a.item,0,0,14,-nod*.27);g.restore();
   }else{
    const bites=Math.min(3,Math.floor((a.time+1.1)/5.8));
-   const taking=cycle>1.17&&cycle<2.68;
-   const dx=sweet?tx:tx+s*nod,dy=ty-nod;
-   if(!sweet||reach+lift<.05)food(g,api,a.item,px,py,16-bites);
-   if(!sweet){
-    line(g,hx,hy,dx,dy,'#462335',2.4);
-    line(g,hx,hy-1,dx,dy-1,'#fff2cb',1.1);
-    ellipse(g,dx,dy-1,2,1,'#fff8ee');
+   // Leave the serving on its plate. Only a bite or a spoonful is lifted.
+   if(a.item!=='helado'||raised<.04)food(g,api,a.item,px,py,14-bites);
+   if(!finger){
+    line(g,hx,hy,tx,ty,'#462335',1.9);
+    line(g,hx,hy-.6,tx,ty-.6,'#ffebbe',.9);
+    ellipse(g,tx,ty,2.2,1.1,'#fff3d2');
    }
-   if(sweet?lift+reach>=.05:taking||reach>0)food(g,api,a.item,dx,dy,sweet?14-bites:7,-s*lift*.24);
+   if(raised>=.04&&(a.item==='helado'||cycle<2.6||reach>0)){
+    const size=a.item==='helado'?12:finger?8:6;
+    if(finger&&a.item!=='helado'){
+     rect(g,tx-2,ty-1,4,3,'#ac5326');rect(g,tx-1,ty-2,3,3,'#f8ad4f');rect(g,tx-1,ty-2,2,1,'#ffe094');
+    }else food(g,api,a.item,tx,ty,size,-s*lift*.2);
+   }
    if(cycle>2.6)for(let j=0;j<3;j++)rect(g,px-4+j*4,py+5+j%2,1,1,'#9e5f33');
   }
   if(together>1.28&&together<2.18){

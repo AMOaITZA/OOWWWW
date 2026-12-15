@@ -19,8 +19,8 @@ export function cabin(g,art,x,y,w,tilt,people){
  g.save();g.translate(x,y);g.rotate(tilt);
  atlas(g,art,0,3,2,-w/2,0,w,w);
  if(people){
-  g.save();g.beginPath();g.rect(-.168*w,.413*w,.342*w,.318*w);g.clip();
-  people(0,.78*w,w*.343);g.restore();
+  g.save();g.beginPath();g.rect(-.197*w,.417*w,.394*w,.313*w);g.clip();
+  people(0,.805*w,w*.414);g.restore();
  }
  if(w>56)for(const s of [-1,1])bulb(g,s*w*.293,w*.492,0,w*.18);
  g.restore();

@@ -2,8 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {route,openGround,places,stops,prizes,cityState,booths,streetVenue} from '../game/orleans/city.js';
 import {rideTimes,rideProgress,ringEnd,ringScore,bottles,behind,trackPoint} from '../game/orleans/fair.js';
-import {cupPosition,rideFocus} from '../game/orleans/ride-shots.js';
-import {mealPose} from '../game/orleans/dining.js';
+import {cupPosition,rideFocus,rideShot} from '../game/orleans/ride-shots.js';
+import {mealPose,seatedPose} from '../game/orleans/dining.js';
+import {stairPosition} from '../game/orleans/stage.js';
+import {library,buyBook,bookPrice} from '../game/orleans/bookshop.js';
 import {gymPose,exercises} from '../game/orleans/gym.js';
 test('all public stops, venues and the hidden alley are reachable from the pier without crossing buildings',()=>{
  const port=stops[0];for(const dest of [...places,...stops.slice(1)]){
@@ -18,6 +20,7 @@ test('tapping the stage or a midway booth sends the couple to the path in front'
   assert.ok(spot.y-(stage?538:238)>=39);
  }
  assert.equal(streetVenue(485,323),undefined);
+ assert.equal(streetVenue(102,381).id,'passage');
 });
 test('new fields initialize without duplicating trophies, inventing stops or changing other game data',()=>{
  const raw={prizes:['oso','oso','junk'],stops:['fair','fair','hidden'],bag:{cafe:2},scores:{magic:9},display:'oso'};
@@ -65,4 +68,30 @@ test('partners take turns sipping, meet at the toast and return to their own pos
 test('all 31 exercise profiles animate distinct joint and equipment paths',()=>{
  const all=Object.values(exercises);assert.equal(all.length,31);const paths=all.map(e=>[0,.22,.47,1.04].map(t=>JSON.stringify(gymPose(e.id,t))));
  paths.forEach(p=>assert.ok(new Set(p).size>1));assert.equal(new Set(paths.map(p=>p.join('|'))).size,31);
+});
+test('each book is paid for once, the collection survives a reload and invalid orders cost nothing',()=>{
+ const wallet={shells:bookPrice*library.length},shelf=cityState().books;
+ assert.equal(library.length,4);
+ assert.equal(buyBook(shelf,wallet,'other'),false);
+ for(const book of library){
+  assert.ok(buyBook(shelf,wallet,book.id));assert.equal(buyBook(shelf,wallet,book.id),false);
+ }
+ assert.equal(wallet.shells,0);assert.equal(buyBook([],wallet,library[0].id),false);
+ assert.deepEqual(cityState({books:[...shelf,shelf[0],'other']}).books,library.map(b=>b.id));
+});
+test('the stair landing is reached one tread at a time and the wheel follows its cabin',()=>{
+ let prev=stairPosition(0);
+ for(let i=1;i<=360;i++){
+  const next=stairPosition(i/360);
+  assert.ok(next.x>prev.x&&next.y<=prev.y&&prev.y-next.y<2);prev=next;
+  assert.ok(['gondola','panorama'].includes(rideShot('wheel',rideTimes.wheel*i/360)));
+ }
+ assert.equal(prev.y,115);assert.equal(rideShot('wheel',24),'panorama');
+});
+test('both diners keep their feet in place when they share food or toast',()=>{
+ for(const side of [-1,1])for(let i=0;i<=240;i++){
+  const pose=seatedPose({time:1.5+i*.05,shareAt:5},side);
+  assert.equal(pose.foot,12);assert.ok(pose.hand[1]<pose.elbow[1]);
+  assert.ok(pose.hand[0]>pose.elbow[0]&&pose.hand[0]<32);
+ }
 });

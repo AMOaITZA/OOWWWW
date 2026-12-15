@@ -1,10 +1,10 @@
 import {atlas,clamp,dir,ellipse,line,rect,TAU} from './paint.js';
-import {trackPoint,bulb,railCar,cabin,rideTimes,rideProgress,wheel,coaster} from './fair.js';
+import {trackPoint,bulb,railCar,cabin,rideTimes,rideProgress,coaster} from './fair.js';
 import {ease,glint,piece,sceneArt} from './promenade.js';
 
 export function rideShot(id,t){
  if(id==='wheel'&&t>=20.8&&t<27)return 'panorama';
- if(id==='wheel'&&(t<4||t>=9&&t<15||t>=32&&t<39||t>=45))return 'gondola';
+ if(id==='wheel')return 'gondola';
  if(id==='coaster'&&(t<3||t>=6&&t<10.5||t>=14&&t<19||t>=25&&t<29||t>=34))return 'car';
  return 'wide';
 }
@@ -15,7 +15,6 @@ export function rideFocus(a){
  const p=rideProgress(a.id,a.time);
  if(rideShot(a.id,a.time)!=='wide')return 240;
  if(a.id==='coaster')return 48+trackPoint(p)[0]*383;
- if(a.id==='wheel')return 240+90*Math.sin(p*TAU);
  return cupPosition(a.orbit||0).x;
 }
 function passengers(g,api,actor,a){
@@ -25,7 +24,7 @@ function passengers(g,api,actor,a){
    const s=i===0?-1:1,blink=(a.time+i*1.74)%3.6>.3?0:1;
    const look=direction==='in'?(s<0?'right':'left'):direction;
    const lift=1.2*Math.sin(a.time*4+i*.7);
-   actor(g,api,who,x+s*span*.25,y+lift*scale,look,blink,scale);
+   actor(g,api,who,x+s*span*.25,y+lift*scale,look,blink,scale,direction==='in'?'eat':null);
   }
  };
 }
@@ -37,15 +36,24 @@ function rideCloseup(g,api,a,p,shot,art,pair){
  g.drawImage(city,clamp(x,0,1)*(city.width-sw),clamp(1-elevation,0,1)*(city.height-sh),sw,sh,0,0,480,270);
  rect(g,0,0,480,270,'#170c2952');
  if(wheel){
-  const angle=Math.sin(t*1.56)*.044*Math.sin(Math.PI*p);
-  const cx=240+Math.sin(t*.9)*5;
-  for(const s of [-1,1]){
-   line(g,cx,-10,cx+s*253,193,'#65273e',9);
-   line(g,cx,-10,cx+s*253,193,'#e29961',4);
-   for(let i=1;i<=9;i++)bulb(g,cx+s*i*26,-10+21*i,i+Math.floor(t*3),15);
+  // Follow the same pivot all the way around the wheel. The other fixtures
+  // share its radius, so the cabin swings upright while the truss turns.
+  const tilt=.027*Math.sin(t*1.56)*Math.sin(Math.PI*p);
+  const angle=TAU*p,r=445,w=221+13*Math.sin(p*Math.PI),cx=240+Math.sin(t*.9)*5;
+  const pt=(i,k=1)=>[cx+r*(k*Math.sin(angle+i*TAU/12)-Math.sin(angle)),8+r*(k*Math.cos(angle+i*TAU/12)-Math.cos(angle))];
+  function beam(a,b){
+   line(g,...a,...b,'#3a1327',9);line(g,...a,...b,'#aa4d43',6);line(g,...a,...b,'#ffb96c',1.6);
   }
-  line(g,cx,-2,cx,25,'#452031',8);
-  cabin(g,art,cx,9,227,angle,(x,y,w)=>pair(x,y,w,t<4||t>=45?'down':'in'));
+  for(let i=-3;i<3;i++){
+   const a=pt(i),b=pt(i+1),inner=pt(i,.85);
+   beam(a,b);beam(inner,pt(i+1,.85));beam(inner,b);beam(a,pt(0,0));
+   for(let j=0;j<9;j++)bulb(g,a[0]+(b[0]-a[0])*j/9,a[1]+(b[1]-a[1])*j/9,j+3*i+10,15);
+  }
+  for(const j of [-2,-1,1,2]){
+   const [x,y]=pt(j);
+   if(x>-95&&x<575&&y<270&&y>-220)cabin(g,art,x,y,w,tilt,null);
+  }
+  cabin(g,art,cx,8,w,tilt,(x,y,width)=>pair(x,y,width,t<4||t>=45?'down':'in'));
   if(t>11&&t<14||t>35&&t<38)piece(g,api,0,cx,99-18*(t%1),15);
  }else{
   const slope=Math.atan2((next[1]-track[1])*153,Math.max(.1,Math.abs(next[0]-track[0])*383));
@@ -121,20 +129,30 @@ export function porcelain(g,api,angle,spin,design,pair){
  }
  cups.filter(c=>c.depth>=0).forEach(layer);
 }
-export function drawRide(g,api,a,actor,vista,phase,portrait){
+export function drawRide(g,api,a,actor,portrait){
  const t=a.time,p=rideProgress(a.id,t),art=api.assetImage(dir+'carriages.webp');
  const shot=rideShot(a.id,t),pair=passengers(g,api,actor,a);
  if(shot==='gondola'||shot==='car')rideCloseup(g,api,a,p,shot,art,pair);
  else if(shot==='panorama'){
-  vista(g,api,t,phase,false);
+  // Interior view: frame the skyline through the windows of this cabin.
+  const city=api.assetImage(dir+'rooftops.png');
+  g.drawImage(city,0,0,city.width,city.height*.83,0,0,480,270);
+  const sway=Math.sin(t*1.56);
+  g.save();g.translate(sway*1.5,0);
   for(const s of [-1,1]){
-   const x=240+s*142;
-   rect(g,x,0,10,270,'#581e35');rect(g,x+2,0,3,270,'#e49a56');
-   for(let j=0;j<9;j++)bulb(g,x+4,j*32,j,14);
-   actor(g,api,s===1?'itza':'leo',240+s*29,245,'up',0,1.8,'tv');
+   const x=240+s*149;
+   rect(g,x-7,0,14,237,'#491d35');rect(g,x-5,0,9,237,'#a74044');
+   rect(g,x-3,0,2,237,'#ee9562');rect(g,x+4,0,1,237,'#ffcf78');
+   for(let j=0;j<7;j++)bulb(g,x,12+j*29,j,12);
   }
-  rect(g,0,203,480,67,'#631e36');rect(g,0,203,480,5,'#ffc970');
-  for(let i=0;i<18;i++)bulb(g,10+27*i,211,i,9);
+  for(const [y,h,color] of [[169,6,'#441d30'],[169,2,'#f4ac63'],[175,95,'#652237']])rect(g,-4,y,488,h,color);
+  for(let i=0;i<16;i++){
+   rect(g,i*32,178,30,45,'#993344');rect(g,i*32,178,30,3,'#c65a50');
+  }
+  for(const s of [-1,1])actor(g,api,s===1?'itza':'leo',240+s*33,206+Math.sin(t*1.6+s), 'up',0,1.92,'tv');
+  for(const [y,h,color] of [[194,76,'#441930'],[196,4,'#ffd17e'],[200,4,'#c57144'],[204,50,'#792238']])rect(g,-4,y,488,h,color);
+  for(let i=0;i<17;i++)bulb(g,i*30,202,i,10);
+  piece(g,api,15,240,219,32);g.restore();
  }else{
   g.save();
   if(a.id==='cups'){
@@ -151,8 +169,7 @@ export function drawRide(g,api,a,actor,vista,phase,portrait){
   }else{
    sceneArt(g,api,'midway',3);
    for(let i=0;i<17;i++)if(Math.sin(t*2+i)>.45)glint(g,69+i*51%350,9+i*i%80,1.2);
-   if(a.id==='wheel')wheel(g,240,234,90,p*TAU,true,pair,art);
-   else coaster(g,48,209,383,153,p,true,pair,art);
+   coaster(g,48,209,383,153,p,true,pair,art);
   }
   g.restore();
  }
@@ -160,7 +177,7 @@ export function drawRide(g,api,a,actor,vista,phase,portrait){
   const u=(t-at)/1.3;
   for(let i=-2;i<=2;i++)piece(g,api,i===0?0:1,x+u*i*26,y-52*u-16*Math.cos(i)*u,(1-u)*(i===0?32:17));
  }
- const cuts=a.id==='wheel'?[4,9,15,20.8,27,32,39,45]:a.id==='coaster'?[3,6,10.5,14,19,25,29,34]:[];
+ const cuts=a.id==='wheel'?[20.8,27]:a.id==='coaster'?[3,6,10.5,14,19,25,29,34]:[];
  const edge=Math.min(t,rideTimes[a.id]-t,...cuts.map(x=>Math.abs(t-x)));
  if(edge<.24)rect(g,0,0,480,270,'rgba(33,12,37,'+(1-ease(edge/.24))+')');
 }

@@ -45,6 +45,8 @@ function balloons(g,api,a){
  }
  for(const hit of a.sparks)burst(g,hit.x,hit.y,(a.time-hit.at)/.66,hit.points);
 }
+const players=[{who:'leo',x:163,side:1},{who:'itza',x:322,side:-1}];
+export const throwingHand=turn=>{const player=players[turn%2];return player.x+29*player.side;};
 export function arcPoint(f,u){
  const x=f.startX+(f.x-f.startX)*u;
  return {x,y:224+(f.y-224)*u-283*u*(1-u)};
@@ -70,7 +72,7 @@ function toss(g,api,a){
   const hit=ringScore(a.flight);
   hoop(g,x,y+(hit&&u===1?6:0),13,4+5*Math.sin(Math.PI*u),Math.sin(u*TAU)*.61,colors[a.turn]);
  }else{
-  const end=ringEnd(a.aim,a.power),aim={...end,startX:a.turn%2?266:213};
+  const end=ringEnd(a.aim,a.power),aim={...end,startX:throwingHand(a.turn)};
   for(let j=1;j<=16;j++){
    const q=arcPoint(aim,(j+(a.time*3)%1)/18);
    ellipse(g,q.x,q.y,1.4,1.4,'#ffeaa8c9');
@@ -84,13 +86,25 @@ export function gameBoard(g,api,a){
  const magic=a.type==='magic';
  atlas(g,api.assetImage(dir+'attractions.png'),magic?1:2,2,2,0,0,480,270);
  if(magic)balloons(g,api,a);else toss(g,api,a);
- for(const [i,who] of ['leo','itza'].entries()){
+ for(const [i,{who,x,side}] of players.entries()){
   const turn=!magic&&a.turn<5&&a.turn%2===i;
   const dt=a.time-(magic?a.last:a.flight?.at??-1);
   const active=magic?i===a.combo%2:turn;
   const lean=active?Math.sin(clamp(dt/.48,0,1)*Math.PI):0;
-  const x=i?277:202,y=(turn?252:259)-lean*4;
-  actor(g,api,who,x,y,'up',lean>.35?2:0,1.05);
-  if(turn&&!a.flight)hoop(g,x+(i?-11:11),225,10,4,0,colors[a.turn]);
+  // Stage the players in front of the counter with their feet below frame.
+  const y=(turn?274:279)-lean*3;
+  g.save();
+  if(turn){
+   g.beginPath();g.rect(0,0,480,270);g.rect(side>0?x+14:x-32,y-39,18,25);g.clip('evenodd');
+  }
+  actor(g,api,who,x+lean*side*3,y,'up',0,2.13);
+  g.restore();
+  if(turn){
+   const hx=throwingHand(a.turn)+side*lean*5,hy=225-lean*17;
+   line(g,x+side*11,y-36,hx,hy,'#1d1428',8);
+   line(g,x+side*11,y-36,hx,hy,i?'#2a2439':'#ac313b',5);
+   ellipse(g,hx,hy,3.5,3.5,'#d18c6d');
+   if(!a.flight)hoop(g,hx,224,12,4,0,colors[a.turn]);
+  }
  }
 }

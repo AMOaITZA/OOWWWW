@@ -22,6 +22,25 @@ async function click(page,name){await b(page,name).click();await page.clock.runF
 async function venue(page,name,ms=18000){
  await click(page,'Plano');await click(page,'Lugares para visitar');await click(page,name);await page.clock.runFor(ms);
 }
+test('Rue des Livres lets both readers browse for free, buy and reread all four excerpts',async({page})=>{
+ await page.setViewportSize({width:390,height:844});await enter(page);
+ await venue(page,'Librería Rue des Livres',18000);
+ const quote=page.locator('.open-book blockquote'),price='Comprar · 2 conchitas';
+ for(const [i,[name,line]] of [
+  ['El extranjero','Mamá'],['La metamorfosis','Gregorio Samsa'],
+  ['La campana de cristal','higuera'],['Si los gatos desaparecieran del mundo','mi vida']
+ ].entries()){
+  await click(page,name);await expect(quote).toContainText(line);
+  expect((await read(page)).orleans.books).toHaveLength(i);
+  await click(page,price);await expect(quote).toContainText(line);
+  await expect(b(page,price)).toHaveCount(0);
+  expect((await read(page)).hawaii.shells).toBe(10-i*2);
+ }
+ await click(page,'Seguir paseando');await click(page,'Ambiente');await click(page,'Mis libros');
+ await click(page,'La campana de cristal');await expect(quote).toContainText('higuera');
+ await expect(b(page,price)).toHaveCount(0);await page.reload();
+ expect((await read(page)).orleans.books).toHaveLength(4);
+});
 test('New Orleans serves a paid meal, remembers a tram stop and preserves equipped looks',async({page})=>{
  test.setTimeout(110000);const errors=[];page.on('pageerror',e=>errors.push(e.message));await enter(page,{rain:true});
  await venue(page,'Café de las Flores',9000);await click(page,'Pedir en el mostrador');await page.clock.runFor(2800);

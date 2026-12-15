@@ -1,8 +1,8 @@
-import {TAU,clamp,rect,ellipse,line,poly,label,glow,atlas,dir,bench,lamp,tram} from './paint.js';
+import {TAU,clamp,rect,ellipse,line,poly,label,glow,atlas,dir,lamp,tram} from './paint.js';
 import {drawCharacter} from '../pair.js';
 import {drawHomeActor} from '../home-poses.js';
-import {chairs,table,serve,sit,dining as drawMeal} from './dining.js';
-import {sceneArt} from './promenade.js';
+import {chairs,table,serve,sit,seatScale,seatOffset,dining as drawMeal} from './dining.js';
+import {sceneArt,ease,piece} from './promenade.js';
 import {groups,drawTraining,stationImage} from './gym.js';
 import {wheel,coaster} from './fair.js';
 import {sequence} from './city.js';
@@ -17,10 +17,17 @@ export function actor(g,api,who,x,y,d='down',frame=0,scale=1,pose){
   drawCharacter(g,-16,-46,who,d,frame,api.getCharacterImage,fits);
  g.restore();
 }
-const walkers=(g,api,a,b,t,d='down',scale=.84)=>{actor(g,api,'leo',a[0],a[1],d,2+Math.floor(t*7)%4,scale);actor(g,api,'itza',b[0],b[1],d,2+Math.floor(t*7)%4,scale);};
+const ledges={bakery:127,jazz:116,flowers:125,stall:112};
+const counterY=142;
 export function roomBase(g,api,id){
- if(id==='stall')sceneArt(g,api,'corners',3);
- else atlas(g,api.assetImage(dir+'rooms.png'),roomIndex[id]??0,2,2,0,0,480,270);
+ const draw=()=>id==='stall'?sceneArt(g,api,'corners',3):atlas(g,api.assetImage(dir+'rooms.png'),roomIndex[id]??0,2,2,0,0,480,270);
+ if(!ledges[id]){draw();return;}
+ // Align the four counter tops to the same waist height, preserving the floor.
+ const ledge=ledges[id],base=180;
+ for(const [top,bottom,sourceY,scale] of [[0,counterY,ledge-counterY,1],[counterY,base,ledge,(base-counterY)/(base-ledge)],[base,270,base,1]]){
+  g.save();g.beginPath();g.rect(0,top,480,bottom-top);g.clip();
+  g.translate(0,top);g.scale(1,scale);g.translate(0,-sourceY);draw();g.restore();
+ }
 }
 export function room(g,api,id,p,t,a,span=480){
  const width=id==='club'?Math.max(span,480):480;
@@ -50,9 +57,9 @@ export function room(g,api,id,p,t,a,span=480){
   if(!shown)pair();
   return;
  }else{
-  const ledge={bakery:127,jazz:116,flowers:125,stall:112}[id];
+  const ledge=counterY;
   g.save();g.beginPath();g.rect(0,0,480,ledge);g.clip();
-  atlas(g,api.assetImage(dir+'people.png'),6,4,2,164+Math.sin(t*.7)*4,ledge-50+Math.sin(t*2),54,69);
+  atlas(g,api.assetImage(dir+'people.png'),6,4,2,164+Math.sin(t*.7)*4,ledge-57+Math.sin(t*2),59,77);
   g.restore();
   for(let i=0;i<4;i++){
    const k=(t*.52+i/4)%1;
@@ -69,19 +76,23 @@ export function room(g,api,id,p,t,a,span=480){
   if(i!==idx&&y+4<p.y)table(g,api,x,y);else foregroundTables.push([i,x,y]);
  }
  if(dining){
-  const [x,y]=tables[idx],f=clamp(a.time/1.4,0,1);
-  if(f<1){const sx=a.start.x,sy=a.start.y;
-   const spread=Math.min(1,f*1.85),settle=clamp((f-.54)/.46,0,1);
-   walkers(g,api,[sx-16+(x-39-sx+16)*spread,sy+(y+9-sy)*settle],[sx+16+(x+39-sx-16)*spread,sy+(y+9-sy)*settle],t,spread<.95?'down':'up',1.38);}
-  else sit(g,api,actor,a,x,y);
+  const [x,y]=tables[idx];
+  if(a.time<1.03){
+   const spread=ease(a.time/.84),settle=ease((a.time-.59)/.44);
+   for(const [who,s] of [['leo',-1],['itza',1]]){
+    const px=a.start.x+(x-a.start.x)*spread+s*(24+(seatOffset-24)*spread);
+    const py=a.start.y+(y+12-a.start.y)*settle;
+    actor(g,api,who,px,py,spread<.88?s===1?'right':'left':s===1?'left':'right',2+Math.floor(a.time*8)%4,seatScale);
+   }
+  }else sit(g,api,actor,a,x,y);
  }else{
   const frame=p.moving?2+Math.floor(t*7)%4:t%3.6>3.45?1:0;
-  for(const [who,dx] of [['leo',-17],['itza',17]])actor(g,api,who,p.x+dx,p.y,p.dir,frame,1.38);
+  for(const [who,dx] of [['leo',-24],['itza',24]])actor(g,api,who,p.x+dx,p.y,p.dir,frame,1.84);
  }
  for(const [i,x,y] of foregroundTables){
   if(i!==idx)chairs(g,api,x,y);
   table(g,api,x,y);
-  if(i===idx&&a.time>=1.4)drawMeal(g,api,a,x,y);
+  if(i===idx&&a.time>=1.03)drawMeal(g,api,a,x,y);
  }
 }
 export function vista(g,api,t,phase,terrace=true){
@@ -109,33 +120,93 @@ export function vista(g,api,t,phase,terrace=true){
   poly(g,[[0,229],[480,218],[480,270],[0,270]],'#877469');
   for(let x=-30;x<495;x+=21){line(g,x,233,x+8,270,'#a6927b');line(g,x,200,x,232,'#354448',2);g.strokeStyle='#3e4848';g.lineWidth=1;g.beginPath();g.arc(x+6,215,5,0,TAU);g.stroke();}
   line(g,0,200,480,200,'#bdab8e',3);line(g,0,229,480,229,'#475053',2);
-  bench(g,239,236);lamp(g,34,236,true);lamp(g,448,232,true);
+  lamp(g,34,236,true);lamp(g,448,232,true);
   for(const x of [14,453]){rect(g,x,229,17,12,'#945d50');for(let i=0;i<15;i++){ellipse(g,x+(i*7)%18,227-i%6,3,3,i%4?'#53735d':'#e8a19b');}}
  }
 }
 function tramTiny(g,x,y){g.save();g.translate(x,y);g.scale(.32,.32);tram(g,0,0);g.restore();}
+// The landing and the actors share one staircase in a separate courtyard.
+const tread=18,rise=8,steps=14;
+export function stairPosition(progress){
+ const u=clamp(progress,0,1)*(steps+4)-2;
+ const level=clamp(Math.floor(u)+ease((u%1-.32)/.68),0,steps);
+ return {x:116+tread*u,y:227-rise*level};
+}
+export function ascent(g,api,t){
+ g.save();
+ sceneArt(g,api,'corners',0);
+ rect(g,0,0,480,270,'#25132b79');
+ // Stone doorway and the illuminated exit at the top of the stairs.
+ for(let x=330;x<480;x+=14){
+  rect(g,x,0,14,117,'#643831');rect(g,x,0,2,117,'#8c5344');
+ }
+ rect(g,361,19,80,97,'#24182a');rect(g,365,22,72,94,'#af7447');
+ rect(g,368,25,66,91,'#362033');
+ const sky=api.assetImage(dir+'rooftops.png');
+ g.drawImage(sky,sky.width*.39,0,sky.width*.23,sky.height*.6,371,27,60,88);
+ for(const x of [360,438]){
+  rect(g,x,17,7,100,'#55333a');rect(g,x+1,17,2,100,'#e1a166');
+  lamp(g,x,86,true);
+ }
+ rect(g,0,227,480,43,'#673c3c');
+ for(let i=0;i<5;i++)rect(g,0,227+i*10,480,2,'#a06044');
+ // A continuous masonry base under each tread, with a brass nosing.
+ for(let i=0;i<=steps;i++){
+  const x=116+i*tread,y=227-i*rise,w=i===steps?480-x:tread;
+  rect(g,x,y,w,270-y,'#3d2834');
+  for(let j=y+5;j<270;j+=rise){
+   rect(g,x+1,j,w-1,7,Math.floor(j/8)%2?'#764337':'#663938');
+   rect(g,x+1,j,w-1,1,'#8d5143');
+  }
+  rect(g,x-2,y-1,w+2,5,'#422631');rect(g,x-2,y-1,w+2,2,'#e9bc7c');
+  rect(g,x,y+1,w,2,'#a6603d');
+ }
+ for(const [i,who] of ['leo','itza'].entries()){
+  const u=clamp((t-.1-i*.44)/3.44,0,1),{x,y}=stairPosition(u);
+  const approach=i?Math.min(0,t-.54)*92:0;
+  g.save();g.globalAlpha=1-ease((u-.92)/.08);
+  actor(g,api,who,x+approach,y-1,'right',2+Math.floor(u*36)%4,1.38);g.restore();
+ }
+ for(let i=0;i<=steps;i++){
+  const x=116+i*tread,y=227-rise*i;
+  rect(g,x,y-17,3,21,'#2c202a');rect(g,x+1,y-16,1,18,'#987455');
+  if(i%2===0)ellipse(g,x+1,y-19,2.6,3,'#ffd48e');
+  if(i<steps){
+   line(g,x,y-16,x+tread,y-16-rise,'#321f29',4);
+   line(g,x,y-17,x+tread,y-17-rise,'#d69459',1.4);
+  }
+ }
+ for(const x of [27,461]){
+  piece(g,api,13,x,214,58,64);rect(g,x-16,227,32,25,'#6f3535');rect(g,x-19,225,38,6,'#c27547');
+ }
+ g.restore();
+ const fade=1-ease(Math.min(t,4.2-t)/.35);
+ if(fade>0)rect(g,0,0,480,270,'rgba(34,17,36,'+fade+')');
+}
 export function terrace(g,api,t,phase,a,portrait=false){
  const cinematic=a?.type==='film',elapsed=cinematic?a.time:0;
- const conversation=cinematic&&((elapsed>=17&&elapsed<25)||(elapsed>=40&&elapsed<49));
- const zoom=cinematic?1+.16*Math.sin(Math.PI*clamp(elapsed/60,0,1)):1;
- g.save();g.translate(240,150);g.scale(zoom,zoom);g.translate(-240,-150);vista(g,api,t,phase);
- const benchY=phase==='night'?230:238;
- const arrive=cinematic&&elapsed<7,progress=clamp(elapsed/7,0,1),x=arrive?112+progress*126:238;
- if(conversation){
-  g.save();g.translate(238,benchY);g.scale(2,2);
-  bench(g,0,-2);
-  for(const [who,dx] of [['leo',-14],['itza',14]]){
-   const nod=who==='itza'?Math.sin(5*elapsed)*.7:0;
-   const blink=(elapsed+(dx>0?2:0))%4<.22;
-   actor(g,api,who,dx,1+nod,dx<0?'right':'left',blink?1:0,1,'eat');
+ const zoom=cinematic?1+.072*Math.sin(Math.PI*clamp(elapsed/60,0,1)):1;
+ g.save();g.translate(240,180);g.scale(zoom,zoom);g.translate(-240,-180);vista(g,api,t,phase);
+ const night=phase==='night',art=api.assetImage(dir+'attractions.png');
+ const turn=cinematic&&(elapsed>=17&&elapsed<25||elapsed>=40&&elapsed<49);
+ for(const [i,who] of ['leo','itza'].entries()){
+  const s=i?1:-1,clock=cinematic?elapsed+i*.25:8;
+  const walk=ease(clock/4.8),settle=ease((clock-4.8)/.85);
+  const x=238+s*28-126*(1-walk);
+  if(clock<4.95)actor(g,api,who,x,241-(1-walk)*4,walk<.97?'right':'up',walk<.98?2+Math.floor(clock*7)%4:0,1.78);
+  else{
+   const lean=turn?ease(Math.min(elapsed<30?elapsed-17:elapsed-40,elapsed<30?25-elapsed:49-elapsed))*4:0;
+   actor(g,api,who,x-s*lean,230+9*settle+Math.sin(t*2+i)*.65,'up',0,1.78,'tv');
   }
-  g.restore();
- }else if(arrive)walkers(g,api,[x-12,249-progress*(249-benchY)],[x+12,250-progress*(250-benchY)],t,'right');
- else for(const [who,dx] of [['itza',11],['leo',-11]])actor(g,api,who,238+dx,benchY,'up',0,.83,'tv');
- if(!arrive&&!conversation&&phase==='night'){
-  const art=api.assetImage(dir+'attractions.png');
-  // Hide the seated legs behind the illustrated back of the bench.
-  if(art)g.drawImage(art,480+135,270+218,210,38,135,218,210,38);
+ }
+ // The backrest always stays in front, including while they sit down.
+ if(night&&art)g.drawImage(art,480+151,270+218,178,48,151,218,178,48);
+ else{
+  for(let j=0;j<3;j++){
+   rect(g,159,216+j*7,161,7,'#462933');rect(g,160,217+j*7,159,4,'#995436');
+   rect(g,160,217+j*7,159,1,'#db9560');
+  }
+  for(const x of [156,317]){rect(g,x,213,6,34,'#392435');ellipse(g,x+3,212,4,4,'#e7ad61');}
  }
  if((cinematic&&elapsed>50&&elapsed<51.8)||(!cinematic&&t%31<1.8)){
   const f=cinematic?elapsed-50:t%31;line(g,120+f*68,13+f*17,138+f*68,18+f*17,'#fff2c9',1);}

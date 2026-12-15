@@ -72,9 +72,12 @@ function riverside(g,api,a,actor){
   ellipse(g,x-16+u*22,y-29-20*u,3+4*u,3+2*u,'#ffede6');g.restore();
  }
  if(a.id==='bench'){
-  ellipse(g,240,243,69,7,'#38232d77');
-  piece(g,api,10,240,211,145,76);
-  for(const [who,s] of [['leo',-1],['itza',1]])actor(g,api,who,240+s*19,240,s===1?'left':'right',(t+s*1.3)%4<.17?1:0,1.31,'eat');
+  ellipse(g,240,235,83,7,'#38232d77');
+  piece(g,api,10,240,180,174,113);
+  for(const [who,s] of [['leo',-1],['itza',1]]){
+   const down=ease((t-.32-(s+1)*.1)/.66);
+   actor(g,api,who,240+s*31,215+10*down,s===1?'left':'right',(t+4+s*1.3)%4<.17?1:0,1.76,down>.14?'eat':null);
+  }
  }else for(const [who,s] of [['leo',-1],['itza',1]])actor(g,api,who,240+s*21,240,'up',0,1.32);
  for(const u of [26,449])glow(g,u,73,30,.48+.06*Math.sin(4*t));
 }
@@ -102,14 +105,16 @@ function courtyard(g,api,a,actor){
   if(open)piece(g,api,book?12:13,240+dx,214+Math.sin(t*2),open*(book?44:34),open*34);
  }else for(let i=0;i<6;i++)glint(g,215+i*10,184+Math.sin(i+t)*4,Math.sin(t*4+i)+1);
 }
-export function promenade(g,api,a,actor){
+export function promenade(g,api,a,actor,reading=false){
  const {id,time:t}=a;
  g.save();
  const z=1+.06*ease(t/4);
  g.translate(240,165);g.scale(z,z);g.translate(-240,-165);
  if(id==='band')dance(g,api,a,actor);
  else if(id==='riverbank'||id==='bench')riverside(g,api,a,actor);
- else courtyard(g,api,a,actor);
+ else if(reading){
+  sceneArt(g,api,'corners',0);rect(g,0,0,480,270,'#1a0b2133');
+ }else courtyard(g,api,a,actor);
  g.restore();
  if(t<.4)rect(g,0,0,480,270,'rgba(30,16,37,'+(1-ease(t/.4))+')');
 }

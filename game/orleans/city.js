@@ -1,3 +1,4 @@
+import {library} from './bookshop.js';
 // Coordinates are also used by the illustrated street plan and tram.
 export const width=1280,height=900;
 export const avenues=[62,350,645,925,1210],streets=[105,305,510,725,850];
@@ -26,7 +27,7 @@ export const places=[
  ['stall','Carrito de dulces',600,301],['flowers','Café de las Flores',492,485],['bakery','Maison des Beignets',778,696],
  ['jazz','Jazz & Coffee',786,483],['club','Together Strength Club',1058,286],['band','Escuchar al cuarteto',912,590],
  ['riverbank','Ver pasar el barco',1200,595],['bench','Banco junto al río',1204,785],['fountain','Fuente de las camelias',611,589],
- ['passage','Escalera del patio',113,413],['books','Escaparate de la librería',201,493],
+ ['passage','Escalera del patio',113,413],['books','Librería Rue des Livres',201,493],
  ['flowershop','Puesto de flores',670,544]
 ].map(([id,name,x,y])=>({id,name,x,y}));
 export const at=id=>places.find(p=>p.id===id);
@@ -34,8 +35,8 @@ export const at=id=>places.find(p=>p.id===id);
 export const booths=[{id:'magic',x:260,frame:5},{id:'rings',x:432,frame:6}];
 const frontage=[
  ['band',850,477,974,542],['stall',549,216,632,263],['flowershop',654,460,721,504],
- ['wheel',80,93,193,233],['coaster',225,60,428,159],['cups',462,174,570,237],
- ['fountain',583,501,638,549],['bench',1184,745,1224,777],
+ ['wheel',59,51,206,235],['coaster',213,25,447,159],['cups',462,174,570,237],
+ ['fountain',583,501,638,549],['bench',1184,745,1224,777],['passage',90,362,121,405],
  ...booths.map(({id,x})=>[id,x-33,183,x+33,238])
 ];
 export function streetVenue(x,y){
@@ -43,7 +44,7 @@ export function streetVenue(x,y){
  return zone&&at(zone[0]);
 }
 const solid=buildings.map(b=>[b.x-5,b.y-b.h*.53,b.x+b.w+5,b.y+3])
- .concat([[487,100,554,138],[195,226,222,242],[81,155,197,233],[250,102,417,154],[466,174,566,230],
+ .concat([[487,100,554,138],[195,226,222,242],[65,137,201,233],[228,85,437,154],[466,174,566,230],
   ...booths.map(({x})=>[x-30,206,x+30,238]),[591,533,631,548],[860,515,963,538]]);
 export function openGround(x,y){return x>=27&&x<=1224&&y>=52&&y<=872&&!solid.some(([a,b,c,d])=>x>=a&&x<=c&&y>=b&&y<=d);}
 export function route(from,to){
@@ -96,7 +97,7 @@ export const sequence=[
 export function cityState(raw={}){
  const ids=(list,valid)=>[...new Set((Array.isArray(list)?list:[]).filter(v=>valid.includes(v)))];
  return {...raw,stops:ids(['port',...(Array.isArray(raw.stops)?raw.stops:[])],stops.map(s=>s.id)),
-  prizes:ids(raw.prizes,prizes.map(p=>p[0])),memories:{...raw.memories},scores:{...raw.scores},
+  books:ids(raw.books,library.map(b=>b.id)),prizes:ids(raw.prizes,prizes.map(p=>p[0])),memories:{...raw.memories},scores:{...raw.scores},
   bag:products.reduce((a,p)=>({...a,[p.id]:Math.max(0,Math.floor(Number(raw.bag?.[p.id])||0))}),{}),
   weather:['clear','cloud','rain'].includes(raw.weather)?raw.weather:'clear',routine:Array.isArray(raw.routine)?raw.routine.filter(v=>typeof v==='string').slice(0,32):[]};
 }

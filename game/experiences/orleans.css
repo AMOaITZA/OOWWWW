@@ -94,3 +94,40 @@
  .orleans .city-panel{bottom:49px;max-height:calc(100% - 99px)}
  .orleans .city-choices:has(.cup-choice){grid-template-columns:repeat(4,minmax(0,1fr))}
 }
+.orleans .city-panel[data-books]{
+ width:min(695px,94%);bottom:50%;transform:translate(-50%,50%);padding:14px 18px 19px;
+ background:linear-gradient(#482934,#291929);border:3px double #e0ac6b;
+ box-shadow:0 5px #160e21,0 11px 42px #110822b0;text-align:center
+}
+.orleans [data-books] h3{font:24px Georgia,serif;margin:0 0 12px}
+.orleans [data-books] .city-choices{display:grid;gap:13px}
+.orleans .book-rack{display:flex;align-items:stretch;justify-content:center;gap:6px;border-bottom:5px double #ab694b}
+.orleans .book-rack button{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;
+ background:none;color:#f4d3ae;font:17px/.95 VT323,monospace;border:1px solid transparent;padding:5px 3px 10px;max-width:165px}
+.orleans .book-rack button[aria-pressed=true]{background:linear-gradient(#49263a,#794436);border-color:#f7c37c}
+.orleans .book-rack canvas{width:72px;max-width:92%;height:auto;filter:drop-shadow(1px 4px #1d1223)}
+.orleans .open-book{background:#fff1ce;color:#4b2825;padding:16px 19px;border:3px double #a76a42;box-shadow:0 3px #bc8052}
+.orleans .open-book h4{font:bold 20px Georgia,serif;margin:0 0 3px}
+.orleans .open-book cite{font:italic 15px Georgia,serif;color:#874831}
+.orleans .open-book blockquote{font:18px/1.35 Georgia,serif;margin:15px auto;max-width:46ch}
+.orleans .open-book button{background:#245551;color:#fff5d5;border-color:#28514c}
+.orleans .open-book button:disabled{opacity:.72}
+.orleans .open-book small{font:17px VT323,monospace;display:inline-block;margin:3px 8px}
+@media(max-width:530px),(max-height:650px){
+ .orleans .city-panel[data-books]{padding:8px}
+ .orleans [data-books] .city-choices{gap:7px}
+ .orleans .book-rack{gap:2px}
+ .orleans .book-rack canvas{width:47px}
+ .orleans .book-rack button{font-size:15px;padding:4px 2px;overflow-wrap:anywhere}
+ .orleans .open-book{padding:11px}
+ .orleans .open-book h4{font-size:17px}
+ .orleans .open-book blockquote{font-size:15px;margin:9px auto}
+}
+@media(max-height:510px){
+ .orleans .city-panel[data-books]{max-height:calc(100% - 102px)}
+ .orleans [data-books] h3{font-size:18px;margin-bottom:5px}
+ .orleans [data-books] .city-choices{grid-template-columns:37% 1fr}
+ .orleans .book-rack{display:grid;grid-template-columns:1fr 1fr;border:0}
+ .orleans .book-rack button{flex-direction:row;text-align:left}
+ .orleans .book-rack canvas{width:28px}
+}

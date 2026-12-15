@@ -3,6 +3,11 @@ import assert from 'node:assert/strict';
 import {route,openGround,places,stops,prizes,cityState,booths,streetVenue} from '../game/orleans/city.js';
 import {rideTimes,rideProgress,ringEnd,ringScore,bottles,behind,trackPoint} from '../game/orleans/fair.js';
 import {cupPosition,rideFocus,rideShot} from '../game/orleans/ride-shots.js';
+import {plantings} from '../game/orleans/streets.js';
+import {products,tramSign} from '../game/orleans/city.js';
+import {giftPose} from '../game/orleans/market.js';
+import {swayPose} from '../game/orleans/promenade.js';
+import {jazzLength,beatSeconds,phrasing} from '../game/orleans/jazz.js';
 import {mealPose,seatedPose} from '../game/orleans/dining.js';
 import {stairPosition} from '../game/orleans/stage.js';
 import {library,buyBook,bookPrice} from '../game/orleans/bookshop.js';
@@ -93,5 +98,47 @@ test('both diners keep their feet in place when they share food or toast',()=>{
   const pose=seatedPose({time:1.5+i*.05,shareAt:5},side);
   assert.equal(pose.foot,12);assert.ok(pose.hand[1]<pose.elbow[1]);
   assert.ok(pose.hand[0]>pose.elbow[0]&&pose.hand[0]<32);
+ }
+});
+test('market tram sign clears the fountain and neighboring trees have room for their canopies',()=>{
+ const sign=tramSign(stops.find(s=>s.id==='food'));
+ assert.ok(sign.x-6>638&&sign.x+6<654);
+ for(const [i,[x,y]] of plantings.entries())for(const [u,v] of plantings.slice(i+1)){
+  assert.ok(Math.hypot(x-u,y-v)>100);
+ }
+});
+test('the ribbon is held throughout the transfer, with a two-hand overlap',()=>{
+ const take=giftPose(5.5);
+ assert.deepEqual(take.actors.map(p=>p.grip),[1,1]);
+ assert.deepEqual(giftPose(8).actors.map(p=>p.grip),[0,1]);
+ for(let i=90;i<=660;i++){
+  const {actors,x,y}=giftPose(i/60);
+  assert.ok(actors.some(p=>p.grip===1));
+  for(const [j,p] of actors.entries())if(p.grip===1){
+   const handX=p.x+(j?-1:1)*(p.hand[0]-16)*.77;
+   assert.ok(Math.abs(handX-x)<1);
+   assert.ok(Math.abs(p.y+(p.hand[1]-46)*.77-y)<.001);
+  }
+ }
+});
+test('slow dance keeps hands joined through every weight shift and brings all four players in',()=>{
+ const peaks=[0,0,0,0];
+ for(let i=0;i<jazzLength*30;i++){
+  const t=i/30,[a,b]=swayPose(t,1);
+  assert.ok(Math.abs(a.x+a.hand[0]-15-(b.x-b.hand[0]+15))<.001);
+  assert.ok(Math.abs(a.y+a.hand[1]-b.y-b.hand[1])<.001);
+  assert.ok(b.x-a.x>28);
+  peaks.forEach((peak,j)=>peaks[j]=Math.max(peak,phrasing(j,t)));
+ }
+ assert.deepEqual(peaks,[1,1,1,1]);
+ assert.equal(jazzLength,beatSeconds*48);
+});
+test('all ten orders have separate bites and a supported wrist, including a mid-cycle toast',()=>{
+ for(const {kind,id:item} of products)for(let n=0;n<480;n++){
+  const a={time:1.5+n/30,item,kind,shareAt:4};
+  const diners=[-1,1].map(s=>seatedPose(a,s));
+  assert.ok(diners.every(p=>p.hand[0]>p.elbow[0]&&p.hand[0]<32&&p.hand[1]<p.elbow[1]));
+  assert.ok(diners[0].lift*diners[1].lift<.05);
+  assert.ok(diners[0].nod*diners[1].nod===0);
  }
 });

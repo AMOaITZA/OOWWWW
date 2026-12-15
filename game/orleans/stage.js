@@ -84,7 +84,7 @@ export function room(g,api,id,p,t,a,span=480){
     const py=a.start.y+(y+12-a.start.y)*settle;
     actor(g,api,who,px,py,spread<.88?s===1?'right':'left':s===1?'left':'right',2+Math.floor(a.time*8)%4,seatScale);
    }
-  }else sit(g,api,actor,a,x,y);
+  }else sit(g,api,a,x,y);
  }else{
   const frame=p.moving?2+Math.floor(t*7)%4:t%3.6>3.45?1:0;
   for(const [who,dx] of [['leo',-24],['itza',24]])actor(g,api,who,p.x+dx,p.y,p.dir,frame,1.84);

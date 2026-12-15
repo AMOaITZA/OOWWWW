@@ -54,9 +54,11 @@ test('New Orleans serves a paid meal, remembers a tram stop and preserves equipp
  expect((await read(page)).orleans.stops).toContain('food');expect((await read(page)).orleans.weather).toBe('rain');expect(errors).toEqual([]);
 });
 test('a couple can listen to the quartet, dance and return to the plaza with one music box',async({page})=>{
- await enter(page);await venue(page,'Escuchar al cuarteto',8000);
+ await enter(page);const before=(await read(page)).outfits;
+ await venue(page,'Escuchar al cuarteto',8000);
  await click(page,'Solo escuchar');await page.clock.runFor(2600);
- await click(page,'Bailar juntos');await page.clock.runFor(1200);
+ await click(page,'Bailar juntos');await page.clock.runFor(4400);
+ expect((await read(page)).outfits).toEqual(before);
  await click(page,'Seguir paseando');await click(page,'Guardar en la vitrina');
  await expect(b(page,'Plano')).toBeVisible();
  expect((await read(page)).orleans.prizes.filter(id=>id==='cajita')).toHaveLength(1);
@@ -126,4 +128,21 @@ test('on a portrait phone a custom routine keeps both partners present and the f
  await click(page,'Barco a Nueva Orleans');await page.clock.runFor(500);await expect(b(page,'Plano')).toBeVisible();
  const s=await read(page);expect(s.orleans.routine).toEqual(['bici','jalon']);expect(s.outfits.itza).toMatchObject({look:'hombros',hair:'rosa'});
  expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1);
+});
+test('the market handoff costs one shell and leaves the bouquet and rain in the street',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await enter(page,{rain:true});
+ await venue(page,'Puesto de flores',9000);
+ const wallet=parseInt(await page.locator('.city-panel p').innerText(),10);
+ await click(page,'Comprar flores · 1');
+ await page.clock.runFor(7200);
+ await expect(page.locator('.orleans output')).toContainText('lirios');
+ await click(page,'Seguir paseando');
+ await venue(page,'Fuente de las camelias',3300);
+ await expect(page.locator('.orleans')).toHaveAttribute('data-venue','fountain');
+ await page.clock.runFor(10000);
+ const save=await read(page);
+ expect(save.hawaii.shells).toBe(wallet-1);
+ expect(save.orleans).toMatchObject({bouquet:true,weather:'rain'});
+ await expect(b(page,'Plano')).toBeVisible();expect(errors).toEqual([]);
 });

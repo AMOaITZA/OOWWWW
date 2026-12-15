@@ -1,6 +1,5 @@
 import {atlas,clamp,dir,ellipse,line,rect,TAU} from './paint.js';
-import {kits,wearingKit} from './sportswear.js';
-import {getChoice} from '../wardrobe.js';
+import {arm,body,profileSpace,shadow} from './gestures.js';
 import {products} from './city.js';
 import {ease,glint,piece} from './promenade.js';
 
@@ -51,109 +50,96 @@ export function serve(g,api,a,ledge){
  for(const s of [-1,1])food(g,api,a.item,x+7*s,y-7,15);
  for(let i=0;i<5;i++)glint(g,x+i*6-12,y-18-Math.sin(i+t*4)*3,Math.max(0,Math.sin(k*Math.PI)*2));
 }
+const pulse=(t,start,up,end,down)=>ease((t-start)/up)-ease((t-end)/down);
 export function mealPose(time,shareAt,s){
- const t=Math.max(0,time-1.4)+(s===1?.76:0);
- const cycle=t%5.8;
+ // Each diner has time to set the utensil down while the other tastes.
+ const t=Math.max(0,time-1.4-(s===1?2.65:0)),cycle=t%7.2;
  const together=time-(shareAt??-20);
- const sharing=together>=0&&together<3.4;
- const reach=sharing?ease(together/1.3)-ease((together-1.85)/1.55):0;
- const lift=(ease((cycle-1.2)/1.08)-ease((cycle-3)/1.22))*(1-reach);
- const nod=(ease((cycle-1.92)/.49)-ease((cycle-3)/.86))*(1-reach);
- return {reach,lift,nod,cycle,together};
+ const reach=pulse(together,.08,1.27,1.85,1.53);
+ const lift=pulse(cycle,.82,1.23,2.78,1.25)*(1-reach);
+ const nod=pulse(cycle,1.48,.67,2.6,.93)*(1-reach);
+ const pick=pulse(cycle,.12,.58,3.85,.62)*(1-reach);
+ const chew=pulse(cycle,2.4,.3,3.81,.46)*(1-reach);
+ return {reach,lift,nod,pick,chew,cycle,together,bites:Math.floor((t+4.7)/7.2)};
 }
 export const seatScale=1.76,seatOffset=42;
-// Foot, hip, wrist and face coordinates all refer to the same seated frame.
 export function seatedPose(a,s){
- const pose=mealPose(a.time,a.shareAt,s);
- const {lift,nod,reach,cycle}=pose;
- const lean=4*reach+1.8*nod,settle=ease((a.time-1.03)/.37);
- return {...pose,lean,foot:8+4*settle,blink:cycle>2.43&&cycle<2.74||cycle<.12?1:0,
-  elbow:[16+Math.round(reach*4+lift*2),34-Math.round(reach*5+lift*3)],
-  hand:[26+Math.round(reach*4-lift*2),31-Math.round(reach*6+lift*6)]};
+ const p=mealPose(a.time,a.shareAt,s);
+ const {lift,nod,reach,cycle,pick,together}=p;
+ const drink=a.kind==='drink',offer=!drink&&s<0,accept=!drink&&s>0;
+ const mouth=accept?reach:0;
+ const chew=drink?0:p.chew*Math.sin(cycle*13)*.36+mouth*Math.sin(together*13)*.2;
+ const settle=ease((a.time-1.03)/.37);
+ const lean=(offer?3.5:accept?4.1:2.6)*reach+1.4*nod+.5*pick;
+ const drop=.35*Math.sin(a.time*2+s)+nod*.65+.9*mouth;
+ const tilt=.033*Math.sin(a.time*1.8+s)+.09*nod+.13*mouth;
+ const blink=cycle>2.16&&cycle<2.56||cycle>5.15&&cycle<5.3||mouth>.96?1:0;
+ const bow=Math.sin(lift*Math.PI);
+ const cone=a.item==='helado',finger=['galleta','croissant','beignets','palomitas'].includes(a.item);
+ // Finger food and cups need a much closer grip than a spoon. Derive the
+ // wrist from the contact point throughout the lift, including the arc.
+ const raisedX=s*(lift*(s<0?7.4:5.2)+bow*1.4);
+ const raisedY=-18-lift*(drink?8.6:10.2)-3.2*bow;
+ const tx=raisedX-s*reach*(offer?25:accept?0:9.5);
+ const ty=raisedY-reach*(offer?8.2:accept?0:10);
+ const contact=pick*(drink||cone||finger?1:0);
+ const grip=drink?4.9:cone?2.3:2.7;
+ const hand=[22+4*pick-3.3*lift+bow*1.2+(accept?0:9)*reach,
+  33-2.7*pick-4.8*lift-bow*2-(accept?0:7.2)*reach];
+ hand[0]+=contact*(16+(seatOffset-15-s*tx-grip)/seatScale-lean-hand[0]);
+ hand[1]+=contact*(46+(ty-12+(cone?4.2:1.65))/seatScale-hand[1]);
+ const elbow=[15.5+2.2*pick+1.3*lift+(accept?0:5.6)*reach,35-2*pick-2*lift-(accept?0:5.5)*reach];
+ return {...p,lean,drop,tilt,chew,foot:8+4*settle,blink,elbow,hand,offer,accept,tx,ty,raisedX,raisedY,finger,cone};
 }
-export function sit(g,api,actor,a,x,y){
+export function sit(g,api,a,x,y){
  for(const [who,s] of [['leo',-1],['itza',1]]){
-  const {lean,foot,blink}=seatedPose(a,s);
-  g.save();g.translate(x+s*seatOffset,y+foot);
-  const person=()=>actor(g,api,who,0,0,s<0?'right':'left',blink,seatScale,'eat');
-  // Keep the legs on the cushion and replace just the original forearm.
-  const strip=(from,to,offset=0,stretch=1)=>{
-   g.save();g.translate(0,(from+offset)*seatScale);g.scale(1,stretch);g.translate(0,-from*seatScale);
-   g.beginPath();g.rect(-32,from*seatScale,64,(to-from)*seatScale+.25);g.clip();person();g.restore();
-  };
-  strip(-10,-6);strip(-6,-4,0,3);strip(-4,1,4);
-  g.translate(-s*lean,0);
-  g.beginPath();g.rect(-32,-86,64,86-15*seatScale);
-  g.rect(s<0?-32:-4,-15*seatScale,36,5*seatScale+.5);
-  g.clip();person();g.restore();
+  const pose=seatedPose(a,s),cx=x+s*seatOffset;
+  shadow(g,cx-s*5,y+15,17,5*s);
+  profileSpace(g,cx,y+pose.foot,s,seatScale,()=>body(g,api,who,pose,true));
  }
 }
-const sleeves={
- leo:{principal:['#681b22','#ad3032','#ffd5ad'],adidas:['#501d39','#963e60','#ffdfd4'],alternativo:['#565333','#978458','#bdb58c'],boda:['#272331','#514251','#fff6e5']},
- itza:{principal:['#171724','#272333','#56405a'],alternativo:['#171724','#302735','#50424e'],hombros:['#151521','#272333','#574963'],boda:['#ce9685','#fff5e7','#fffce3']}
-};
-// Short sleeve, cuff, palm and thumb drawn in the character's native pixels.
-// The shoulder stays down even when the hand reaches the lips.
-function arm(g,api,s,x,y,pose){
- const who=s<0?'leo':'itza',fits=api.getOutfits(),look=getChoice(fits,who);
- const kit=wearingKit(fits[who],who);
- const [shadow,cloth,trim]=kit?kits[kit].slice(1):sleeves[who][look]||sleeves[who].principal;
- const {hand,elbow,lean,foot}=pose;
- const [hx,hy]=hand,[ex,ey]=elbow;
- const start=who==='leo'?13:16;
- const origin=x+s*(seatOffset-lean);
- g.save();g.translate(origin,y+foot);g.scale(-s*seatScale,seatScale);g.translate(-16,-46);
- const ink='#211424',skin='#c78366';
- const stroke=(x1,y1,x2,y2,r,tint)=>{
-  const n=Math.max(1,Math.abs(x2-x1),Math.abs(y2-y1));
-  for(let i=0;i<=n;i++){
-   const px=Math.round(x1+(x2-x1)*i/n),py=Math.round(y1+(y2-y1)*i/n);
-   if(!r)rect(g,px,py,1,1,tint);
-   else{
-    rect(g,px-r,py-r+1,r*2+1,r*2-1,tint);
-    rect(g,px-r+1,py-r,r*2-1,r*2+1,tint);
-   }
-  }
- };
- for(const [r,c] of [[2,ink],[1,cloth]]){
-  stroke(start,28,ex,ey,r,c);stroke(ex,ey,hx-2,hy+1,r,c);
- }
- stroke(start,28,ex,ey,0,trim);stroke(ex,ey,hx-3,hy+1,0,trim);
- rect(g,hx-3,hy,2,3,shadow);rect(g,hx-1,hy-1,4,3,ink);rect(g,hx,hy-2,2,1,ink);
- rect(g,hx,hy-1,2,2,skin);rect(g,hx+1,hy-1,1,1,'#f3be96');
- g.restore();
- return [origin-s*(hx-16)*seatScale,y+foot+(hy-46)*seatScale];
+function spoon(g,hx,hy,tx,ty){
+ const length=Math.hypot(tx-hx,ty-hy);
+ if(length<2)return;
+ const u=(tx-hx)/length,v=(ty-hy)/length;
+ line(g,hx+u*1.5,hy+v*1.5,tx,ty,'#57384a',1.8);
+ line(g,hx+u*1.5,hy+v*1.5-.45,tx,ty-.45,'#ffebc9',.85);
+ ellipse(g,tx,ty,2.1,1.15,'#704355');ellipse(g,tx,ty-.6,2,1,'#ffe9cc');
 }
 export function dining(g,api,a,x,y){
- const drink=a.kind==='drink',finger=['helado','galleta','croissant'].includes(a.item);
- for(const s of [-1,1]){
-  const pose=seatedPose(a,s),{reach,lift,cycle,nod,together}=pose;
-  const [hx,hy]=arm(g,api,s,x,y,pose);
-  const px=x+s*15,py=y-18,raised=reach+lift;
-  const tx=px+s*(lift*7.7-reach*9.8),ty=py-lift*11-reach*9;
-  if(drink){
-   if(a.item!=='limonada')steam(g,tx,ty-5,a.time+s*.24);
-   g.save();g.translate(tx,ty);g.scale(-s,1);
-   food(g,api,a.item,0,0,14,-nod*.27);g.restore();
-  }else{
-   const bites=Math.min(3,Math.floor((a.time+1.1)/5.8));
-   // Leave the serving on its plate. Only a bite or a spoonful is lifted.
-   if(a.item!=='helado'||raised<.04)food(g,api,a.item,px,py,14-bites);
-   if(!finger){
-    line(g,hx,hy,tx,ty,'#462335',1.9);
-    line(g,hx,hy-.6,tx,ty-.6,'#ffebbe',.9);
-    ellipse(g,tx,ty,2.2,1.1,'#fff3d2');
-   }
-   if(raised>=.04&&(a.item==='helado'||cycle<2.6||reach>0)){
-    const size=a.item==='helado'?12:finger?8:6;
-    if(finger&&a.item!=='helado'){
-     rect(g,tx-2,ty-1,4,3,'#ac5326');rect(g,tx-1,ty-2,3,3,'#f8ad4f');rect(g,tx-1,ty-2,2,1,'#ffe094');
-    }else food(g,api,a.item,tx,ty,size,-s*lift*.2);
-   }
-   if(cycle>2.6)for(let j=0;j<3;j++)rect(g,px-4+j*4,py+5+j%2,1,1,'#9e5f33');
+ const drink=a.kind==='drink';
+ for(const [who,s] of [['leo',-1],['itza',1]]){
+  const pose=seatedPose(a,s),{reach,lift,cycle,nod,together,lean,hand,elbow,foot,bites,offer,accept,finger,cone}=pose;
+  const px=x+s*15,py=y-18,raised=lift+reach*(accept?0:1);
+  const hx=x+s*(seatOffset-(hand[0]-16+lean)*seatScale),hy=y+foot+(hand[1]-46)*seatScale;
+  const [ex,ey]=elbow;
+  const tx=px+pose.tx,ty=y+pose.ty;
+  if(!drink&&!cone){
+   food(g,api,a.item,px,py,14-Math.min(3,bites));
+   if(bites)for(let j=0;j<3;j++)rect(g,px-4+j*4,py+5+j%2,1,1,'#9e5f33');
   }
-  if(together>1.28&&together<2.18){
-   const u=(together-1.28)/.9;
+  profileSpace(g,x+s*seatOffset,y+foot,s,seatScale,()=>arm(g,api,who,{
+   ...pose,hand:[hand[0]+lean,hand[1]],elbow:[ex+lean*.8,ey]
+  }));
+  if(cone&&offer&&reach>0)food(g,api,a.item,px+pose.raisedX,y+pose.raisedY+2,13,-s*nod*.21);
+  if(drink||(cone&&(!offer||reach===0))){
+   if(drink&&a.item!=='limonada')steam(g,tx,ty-5,a.time+s*.24);
+   g.save();g.translate(tx,ty);g.scale(-s,1);
+   food(g,api,a.item,0,cone?2:0,cone?13:14,cone?nod*.21:-nod*.36);g.restore();
+  }else{
+   if((offer&&reach>0)||!finger){
+    const contact=pose.pick+reach*(offer?1:0);
+    spoon(g,hx,hy,tx+s*9*(1-contact),ty+4*(1-contact));
+   }
+   if(raised>.025&&(offer&&reach>0?together<1.64:cycle<2.38)){
+    const pastel=a.item==='pastel';
+    rect(g,tx-2,ty-2,4,2,cone?'#edbc8d':pastel?'#ea827c':'#ce7438');
+    rect(g,tx-2,ty-2,3,1,cone?'#fff8df':pastel?'#ffe5db':'#ffcb76');
+    rect(g,tx-1,ty-3,2,1,pastel?'#fff6e4':'#ffe5a2');
+   }
+  }
+  if(together>1.36&&together<2.2){
+   const u=(together-1.36)/.84;
    for(let j=0;j<3;j++){
     const angle=j*TAU/6;
     glint(g,x+s*(3+12*u*Math.sin(angle)),y-33-17*u*Math.cos(angle),2*(1-u));
@@ -161,7 +147,7 @@ export function dining(g,api,a,x,y){
   }
  }
  if(a.shareAt!==undefined){
-  const u=clamp((a.time-a.shareAt-1.2)/1.8,0,1);
+  const u=clamp((a.time-a.shareAt-1.33)/1.8,0,1);
   if(u>0&&u<1)piece(g,api,0,x,y-46-u*25,16*Math.sin(u*Math.PI));
  }
 }

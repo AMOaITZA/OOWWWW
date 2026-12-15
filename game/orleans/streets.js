@@ -1,4 +1,4 @@
-import {width,height,avenues,streets,buildings,elevations,stops,booths,at} from './city.js';
+import {width,height,avenues,streets,buildings,elevations,stops,booths,tramSign,at} from './city.js';
 import {raster,rng,clamp,rect,ellipse,line,poly,glow,atlas,dir,TAU,label,lamp,bench} from './paint.js';
 import {quartet} from './promenade.js';
 import {porcelain} from './ride-shots.js';
@@ -59,8 +59,12 @@ function ground(g,tiles){
  rect(g,1230,0,50,height,'#518e92');rect(g,1225,0,5,height,'#8f7860');
  for(let y=0;y<height;y+=17){rect(g,1224,y,7,6,'#a59479');rect(g,1224,y,7,1,'#e3c49a');}
 }
-const plantings=[[49,649],[370,630],[386,574],[638,455],[677,458],[887,646],[1173,545],[1155,362],[602,730],[624,716],[48,436],[561,722],[64,800],[45,125],[1160,164],[670,190],[913,754],[339,800],[350,415],[907,406],[360,96],
- [733,779],[841,785],[857,764],[405,798],[458,797],[529,804],[543,778],[1037,595],[1098,587],[818,384],[742,383],[1103,724],[1147,819]];
+// Leave room for the crowns and clear sight lines along the portico and market.
+export const plantings=[
+ [49,649],[391,614],[648,451],[887,646],[1173,545],[1155,362],
+ [48,436],[64,800],[45,125],[1160,164],[670,190],[350,415],[907,406],[360,96],
+ [408,795],[546,793],[742,789],[859,781],[1060,595],[789,382],[1103,724],[1190,830]
+];
 const lightposts=[[58,808],[609,801],[674,726],[364,512],[625,504],[653,321],[934,490],[901,359],[1168,691],[1205,641],[1195,808],[345,350],[73,275],[634,278],[467,495],[799,690],[197,498],[857,585],[634,765],[689,803]];
 const trees=['roble','cerezo','jacaranda'];
 const riverAnchors=[['bench',1204,776],['bench',1189,590],['bench',785,786],['bench',488,796]];
@@ -87,6 +91,22 @@ function litFacade(g,b,t){
  glow(g,b.x+b.w*.5,b.y-9,24,.26);
 }
 const night=p=>p==='night'||p==='dusk';
+function fountainWater(g,t,lit){
+ // Three spillways, each terminating at the next real bowl in street-atlas.
+ for(const [top,bottom,radius] of [[506,511,1.4],[512,521,4.3],[522,532,7.2]]){
+  for(const side of [-1,1])for(let j=0;j<4;j++){
+   const f=(t*(1.4+j*.095)+j*.27+side*.15+1)%1;
+   const x=611+side*(radius+f*1.4-j*.85),y=top+(bottom-top)*f*f;
+   line(g,x,y,x+side*.12,y+.4+1.25*f,j===1?'#defffee0':'#a4f8ff8e',.46);
+   if(j===0)ellipse(g,x,bottom,1+f*2,.34,'#ccffff8f');
+  }
+ }
+ for(let j=0;j<6;j++){
+  const a=j*2.4+t*.29;
+  ellipse(g,611+Math.cos(a)*(10+j*.6),529+Math.sin(a)*3.6,.75,.35,j%2?'#ffbabc':'#ffe6ca');
+ }
+ if(lit)glow(g,611,515,17,.22);
+}
 export function streetRenderer(api){
  const img=api.assetImage,floor=raster(width,height,g=>ground(g,img(dir+'pavement.png')));
  const props=img(dir+'street-atlas.png'),extras=img(dir+'facades-market.png');
@@ -146,8 +166,15 @@ export function streetRenderer(api){
   });
   plantings.forEach(([x,y],i)=>add(x,y,157,()=>{const tree=img('/assets/game/trees/'+trees[i%3]+'.png');if(tree){
    // Source trees include empty air above their crowns. Anchor at the roots.
-   const size=96+i%3*7;
-   ellipse(g,x+tilt*.24,y+1,size*.39,8,'#38244545');
+   const size=85+i%3*6;
+   const cast=phase==='night'?0:tilt*.62;
+   ellipse(g,x+cast,y+4,size*.37,10,'#38244526');
+   for(let j=0;j<6;j++){
+    const angle=j*TAU/6,tremor=Math.sin(t*1.2+j)*.7;
+    ellipse(g,x+cast+Math.cos(angle)*size*.24+tremor,y+4+Math.sin(angle)*6,12,5,'#3925351a');
+   }
+   line(g,x,y,x+cast,y+5,'#39273644',4);
+   ellipse(g,x,y,size*.16,3,'#38244566');
    g.save();
    if(actors.some(a=>Math.abs(a.x-x)<size*.42&&a.y<y&&a.y>y-size))g.globalAlpha=.48;
    g.drawImage(tree,x-size/2,y-size*1.8,size,size*1.8);g.restore();
@@ -165,9 +192,13 @@ export function streetRenderer(api){
    const seat=img('/assets/game/objects/bench.png');
    if(seat)g.drawImage(seat,x-19,y-27,38,30);else bench(g,x,y);
   });
-  for(const stop of stops)add(stop.x-38,stop.y-21,34,()=>{
-   rect(g,stop.x-38,stop.y-18,2,23,'#486356');rect(g,stop.x-43,stop.y-23,12,12,'#806444');rect(g,stop.x-42,stop.y-22,10,10,'#306757');label(g,'T',stop.x-37,stop.y-14,8);
-  });
+  for(const stop of stops){
+   const {x,y}=tramSign(stop);
+   add(x,y-6,34,()=>{
+    rect(g,x-1,y-3,2,23,'#486356');rect(g,x-6,y-8,12,12,'#806444');
+    rect(g,x-5,y-7,10,10,'#306757');label(g,'T',x,y+1,8);
+   });
+  }
   add(133,235,194,()=>wheel(g,133,228,74,t*.12,lit,null,cars));
   add(330,154,235,()=>coaster(g,215,153,229,126,t*.048,lit,null,cars));
   add(516,233,94,()=>{
@@ -193,10 +224,17 @@ export function streetRenderer(api){
   add(600,263,65,()=>{atlas(g,props,7,4,2,570,216,60,47);
    for(let i=0;i<3;i++)atlas(g,img(dir+'patisserie.png'),7+i,5,2,585+i*9,240,12,13);
   });
-  add(695,500,46,()=>atlas(g,props,7,4,2,674,465,43,35));
+  add(695,500,46,()=>{
+   ellipse(g,695,499,18,2.8,'#36233957');
+   atlas(g,props,7,4,2,674,465,43,35);
+   if(lit)glow(g,708,473,12,.5+.06*Math.cos(t*3));
+  });
   add(350,280,109,()=>{atlas(g,props,2,4,2,302,202,96,78);if(lit)for(let i=0;i<11;i++)glow(g,315+7*i,233-10*Math.sin(i/10*Math.PI),4,.38);});
-  add(611,546,50,()=>{atlas(g,props,1,4,2,583,501,55,48);
-   for(let i=0;i<12;i++){const a=(t*1.3+i/12)%1;rect(g,611+Math.sin(i)*a*13,517-8*Math.sin(a*Math.PI)+18*a,1,2,'#def4e5');}});
+  add(611,546,50,()=>{
+   ellipse(g,611,539,24,7,'#3422364f');
+   atlas(g,props,1,4,2,583,501,55,48);
+   fountainWater(g,t,lit);
+  });
   // Recessed gate at the side of Rue des Livres leads to the rooftop.
   add(106,397,44,()=>{
    for(let i=0;i<10;i++){
@@ -219,7 +257,9 @@ export function streetRenderer(api){
   // Only the two vendors with a working shop remain in the street.
   for(const [i,x,y] of [[5,668,498],[6,566,259]])add(x,y,46,()=>{
    ellipse(g,x,y,9,2,'#28162e55');
-   atlas(g,folk,i,4,2,x-12,y-32+Math.sin(t*2+i),24,32);
+   const breath=Math.sin(t*1.9+i)*.34;
+   g.save();g.translate(x,y);g.scale(1,1+breath/32);
+   atlas(g,folk,i,4,2,-12,-32,24,32);g.restore();
   });
   const tx=55+(t*23)%1170;
   add(tx,307,61,()=>{
@@ -266,7 +306,14 @@ export function streetRenderer(api){
    }
   }
   g.restore();
-  if(weather==='rain')for(let i=0;i<52;i++){const x=(i*47-t*28)%w,y=(i*73+t*110)%h;line(g,(x+w)%w,y,(x+w)%w-2,y+5,'#e0f5ff70');if(i<5)ellipse(g,(i*83+19)%w,(i*99+61)%h,1+(t+i)%4,.6,'#daeff466');}
+  if(weather==='rain'){
+   const count=Math.min(145,Math.ceil(w*h/540));
+   for(let i=0;i<count;i++){
+    const depth=.48+(i%7)/12,x=(i*47-t*28*depth)%w,y=(i*73+t*110*depth)%h;
+    line(g,(x+w)%w,y,(x+w)%w-2*depth,y+5*depth,'#e0f5ff70',depth*.72);
+    if(i<5)ellipse(g,(i*83+19)%w,(i*99+61)%h,1+(t+i)%4,.45,'#daeff466');
+   }
+  }
  }
  return {draw};
 }

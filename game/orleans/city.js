@@ -8,6 +8,8 @@ export const stops=[
   ['river','Paseo del Mississippi',1210,725],['fair','Wonderland Fair',350,305],
   ['gym','Together Strength Club',925,305]
 ].map(([id,name,x,y])=>({id,name,x,y}));
+// Keep the market sign between the fountain and the cart, including its tap target.
+export const tramSign=stop=>({x:stop.x-(stop.id==='food'?0:37),y:stop.y-15});
 export const buildings=[
   [125,478,150,154,4,'Rue des Livres'],[405,469,165,145,1,'Café de las Flores'],
   [710,467,151,140,2,'Jazz & Coffee'],[985,459,163,125,7,'Maison Aubert'],

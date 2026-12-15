@@ -1,4 +1,4 @@
-import {width,height,at,stops,elevations,places,route,openGround,streetVenue,cityState,products,menus,prizes} from '../orleans/city.js';
+import {width,height,at,stops,elevations,places,tramSign,route,openGround,streetVenue,cityState,products,menus,prizes} from '../orleans/city.js';
 import {bookshop,buyBook} from '../orleans/bookshop.js';
 import {streetRenderer,mapArt} from '../orleans/streets.js';
 import {dir,rect,clamp,atlas,ellipse,line} from '../orleans/paint.js';
@@ -10,6 +10,8 @@ import {actor,room,tables,stations,terrace,workout,ascent} from '../orleans/stag
 import {drawRide,rideFocus} from '../orleans/ride-shots.js';
 import {gameBoard,throwingHand} from '../orleans/booths.js';
 import {piece,promenade,ease,glint} from '../orleans/promenade.js';
+import {market,carryFlowers,wishTimes,flightTime} from '../orleans/market.js';
+import {jazzLength} from '../orleans/jazz.js';
 import {cityAudio} from '../orleans/sound.js';
 import {advancePairAnimation,drawPair} from '../pair.js';
 // Two render pixels per street unit keep small sprites legible as the town grows.
@@ -255,7 +257,7 @@ export function mount(root,data,api){
   if(rideTimes[id]){setActivity({type:'ride',id,design:cup,speed});return;}
   if(id==='magic'||id==='rings'){startGame(id);return;}
   if(id==='flowershop'){
-   const wallet=normalizeHawaii(api.save.hawaii);show('flowershop','El carrito de jazmines',wallet.shells+' conchitas · Una ramita para llevar durante el paseo.');
+   const wallet=normalizeHawaii(api.save.hawaii);show('flowershop','Un ramo para Itza',wallet.shells+' conchitas · Lirios rosados, rosas y margaritas.');
    const buy=button(choices,'Comprar flores · 1',()=>{const money=normalizeHawaii(api.save.hawaii);if(money.shells<1)return;
     api.save.hawaii={...api.save.hawaii,...money,shells:money.shells-1};state.bouquet=true;save();setActivity({type:'moment',id});});
    buy.disabled=wallet.shells<1;return;
@@ -325,7 +327,11 @@ export function mount(root,data,api){
   else if(type==='rings'){
    for(const [key,name] of [['aim','Dirección'],['power','Fuerza']]){const l=node('label','',name+' '),s=node('input');s.type='range';s.min=0;s.max=100;s.value=a[key]*100;s.style.width='64px';s.setAttribute('aria-label',name);s.oninput=()=>a[key]=+s.value/100;l.append(s);bar.append(l);}
    button(bar,'Lanzar aro',throwRing).disabled=!!a.flight||a.turn>=5;button(bar,'Salir',free);
-  }else if(type==='dine'){button(bar,a.kind==='drink'?'Brindar juntos':'Compartir un bocado',()=>{a.shareAt=Math.max(1.4,a.time);audio.bell();say(a.kind==='drink'?'Por esta tarde juntos.':'Guardé el último bocado para ti.');});button(bar,'Levantarse',actionEnd);}
+  }else if(type==='dine'){button(bar,a.kind==='drink'?'Brindar juntos':'Compartir un bocado',()=>{
+   if(a.time-a.shareAt<3.4)return;
+   a.shareAt=Math.max(1.4,a.time);
+   say(a.kind==='drink'?'Por esta tarde juntos.':'Guardé el último bocado para ti.');
+  });button(bar,'Levantarse',actionEnd);}
   else if(type==='workout'){
    button(bar,a.paused?'Reanudar':'Pausar',()=>{a.paused=!a.paused;hudStamp='';});
    if(routineIndex<0)button(bar,'Cambiar estación',()=>{free();gymMenu();});
@@ -334,7 +340,8 @@ export function mount(root,data,api){
   else if(type==='moment'){
    if(a.id==='books')button(bar,'Hojear libros',()=>browse());
    if(a.id==='band')button(bar,a.danceAt===Infinity?'Bailar juntos':'Solo escuchar',()=>{
-    a.danceAt=a.danceAt===Infinity?a.time:Infinity;a.extend=a.time+7.2;hudStamp='';
+    a.danceAt=a.danceAt===Infinity?a.time:Infinity;
+    a.extend=a.time+8;hudStamp='';
    });
    button(bar,'Seguir paseando',actionEnd);
   }
@@ -347,7 +354,7 @@ export function mount(root,data,api){
    film:()=>'Todas las luces de la ciudad',reward:()=>'Recuerdo · '+a.text,
    dine:()=>until>clock?message:'Una mesa para dos',prepare:()=>'Preparando '+products.find(p=>p.id===a.item).name,
    workout:()=>exercises[a.id].name,tram:()=>'Próxima parada · '+(a.destination?.name||'Correspondencias'),ascend:()=>'Subiendo por el patio de la librería…',
-   moment:()=>({band:'Jazz en la plaza',books:'Un libro abierto guarda un pétalo entre sus páginas.',bench:'Se escucha el agua contra el embarcadero.',riverbank:'Un vapor dobla la curva del río.',fountain:'Pétalos de camelia flotan en la fuente.',flowershop:'Itza elige una ramita de jazmín.'}[a.id])};
+   moment:()=>({band:'Jazz en la plaza',books:'Un libro abierto guarda un pétalo entre sus páginas.',bench:'Se escucha el agua contra el embarcadero.',riverbank:'Un vapor dobla la curva del río.',fountain:a.time<4?'Leo cierra los ojos y pide un deseo.':a.time<6?'Ahora le toca a Itza.':'¿Habremos pedido lo mismo?',flowershop:a.time<3.6?'La florista le entrega el ramo a Leo.':a.time<6?'Leo · Estas son para ti.':'Itza · ¡Mira esos lirios rosas!'}[a.id])};
   const value=texts[a.type]?.()||'';if(value!==lastStat){output.textContent=value;lastStat=value;}
  }
  function updateWalk(dt){
@@ -377,9 +384,16 @@ export function mount(root,data,api){
     a.spin+=delta*Math.PI*8*a.rate;
    }
   }
+  const crossed=at=>a.time>=at&&a.time-dt<at;
+  if(a.type==='dine'&&a.kind==='drink'&&crossed(a.shareAt+1.35))audio.bell();
+  if(a.id==='fountain'&&wishTimes.some(start=>crossed(start+flightTime)))audio.splash();
+  if(a.id==='band'){
+   const dancing=a.time>=(a.danceAt??1.6);
+   a.hold=clamp((a.hold??0)+(dancing?1:-1)*dt/1.24,0,1);
+  }
   if(a.type==='magic')a.sparks=a.sparks.filter(h=>a.time-h.at<.66);
   if(a.type==='prepare'&&a.time>=2.25){const item=products.find(v=>v.id===a.item);free();chooseTable(item);}
-  else if(a.type==='ride'&&a.time>=rideTimes[a.id]||a.type==='film'&&a.time>=60||a.type==='moment'&&a.id!=='books'&&a.time>=(a.id==='band'?Math.max(19.2,a.extend??0):a.id==='riverbank'||a.id==='bench'?12:9))actionEnd();
+  else if(a.type==='ride'&&a.time>=rideTimes[a.id]||a.type==='film'&&a.time>=60||a.type==='moment'&&a.id!=='books'&&a.time>=(a.id==='band'?Math.max(jazzLength,a.extend??0):a.id==='fountain'?9:12))actionEnd();
   else if(a.type==='magic'&&a.time>=30)endGame();
   else if(a.type==='rings'&&a.flight&&a.time-a.flight.at>=.9){
    const score=ringScore(a.flight);
@@ -403,11 +417,15 @@ export function mount(root,data,api){
   const a=action,t=clock;
   const players={x:p.x,y:p.y,paint:()=>{
    g.save();g.translate(Math.round(p.x),Math.round(p.y));g.scale(.61,.61);
-   drawPair(g,{...p,x:0,y:0,direction:p.dir,clock:t},api.getCharacterImage,api.getOutfits(),true);
-   if(state.bouquet&&p.dir!=='up'){
-    const offset=p.dir==='right'?-2:p.dir==='left'?0:22;
-    piece(g,api,13,offset,-15+Math.sin(t*4),14);
+   const cast={dawn:17,day:-6,dusk:-18,night:0}[ctxPhase()];
+   if(cast&&state.weather==='clear'){
+    for(const dx of [-13,13]){
+     line(g,dx,0,dx+cast,6,'#37233735',8);
+     ellipse(g,dx+cast,6,10,3,'#37233733');
+    }
    }
+   drawPair(g,{...p,x:0,y:0,direction:p.dir,clock:t},api.getCharacterImage,api.getOutfits(),true);
+   if(state.bouquet)carryFlowers(g,api,p,t);
    g.restore();
   }};
   street.draw(g,camera,w,h,t,ctxPhase(),state.weather,[players]);
@@ -476,6 +494,7 @@ export function mount(root,data,api){
    if(ride||moment||board){g.beginPath();g.rect(0,0,480,270);g.clip();}
    if(ride)drawRide(g,api,a,actor,w<h);
    else if(a?.type==='ascend')ascent(g,api,a.time);
+   else if(moment&&(a.id==='fountain'||a.id==='flowershop'))market(g,api,street,a,clock,ctxPhase(),state.weather);
    else if(moment)promenade(g,api,a,actor,drawer==='books');
    else if(a?.type==='rings'||a?.type==='magic')gameBoard(g,api,a,clock);
    else if(scene==='terrace')terrace(g,api,a?.type==='film'?a.time:clock,ctxPhase(),a,w<h);
@@ -515,7 +534,7 @@ export function mount(root,data,api){
    const placeTitle=scene==='terrace'?'Terraza de la librería':scene==='city'?'Nueva Orleans · '+district.name:at(scene).name;
    if(title.textContent!==placeTitle)title.textContent=placeTitle;
    const sound=action?.id==='band'?'quartet':scene==='terrace'?'terrace':scene==='club'?'gym':scene!=='city'?'cafe':action?.type==='ride'||['magic','rings'].includes(action?.type)?'fair':({music:'music',river:'river',fair:'fair'}[district.id]||'quarter');
-   audio.tick(dt,sound,ctxPhase(),scene==='city'&&!action?dist(p,sound==='music'?at('band'):district):10,music&&!action?.paused,state.weather==='rain'&&scene==='city');
+   audio.tick(dt,sound,ctxPhase(),scene==='city'&&!action?dist(p,sound==='music'?at('band'):district):10,music&&!action?.paused,state.weather==='rain'&&scene==='city',action?.time??clock);
    updateHud();stat();render();
   }else audio.quiet();
   frame=requestAnimationFrame(tick);
@@ -531,7 +550,9 @@ export function mount(root,data,api){
  function tap(e){
   audio.unlock();if(drawer){if(drawer==='next')free();else closePanel();return;}const c=point(e);
   if(base()&&!action){const target={x:c.x/streetResolution+camera.x,y:c.y/streetResolution+camera.y},site=closest(landmarks,target);
-   const sign=stops.find(s=>Math.abs(s.x-37-target.x)<10&&Math.abs(s.y-15-target.y)<13);
+   const sign=stops.find(s=>{
+    const {x,y}=tramSign(s);return Math.abs(x-target.x)<10&&Math.abs(y-target.y)<13;
+   });
    const goal=sign||streetVenue(target.x,target.y)||(dist(site,target)<23?site:null);
    if(goal){walk(goal,()=>interact(goal.id));return;}
    const building=elevations.find(b=>target.x>=b.x&&target.x<=b.x+b.w&&target.y>b.y-b.h&&target.y<b.y);

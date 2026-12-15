@@ -34,6 +34,14 @@ test('New Orleans serves a paid meal, remembers a tram stop and preserves equipp
  await click(page,'Avenida de la Bienvenida');await page.clock.runFor(1800);await expect(b(page,'Plano')).toBeVisible();
  expect((await read(page)).orleans.stops).toContain('food');expect((await read(page)).orleans.weather).toBe('rain');expect(errors).toEqual([]);
 });
+test('a couple can listen to the quartet, dance and return to the plaza with one music box',async({page})=>{
+ await enter(page);await venue(page,'Escuchar al cuarteto',8000);
+ await click(page,'Solo escuchar');await page.clock.runFor(2600);
+ await click(page,'Bailar juntos');await page.clock.runFor(1200);
+ await click(page,'Seguir paseando');await click(page,'Guardar en la vitrina');
+ await expect(b(page,'Plano')).toBeVisible();
+ expect((await read(page)).orleans.prizes.filter(id=>id==='cajita')).toHaveLength(1);
+});
 test('wheel makes a complete circuit, both can exercise, and the display survives a visit home',async({page})=>{
  test.setTimeout(150000);const errors=[];page.on('pageerror',e=>errors.push(e.message));await enter(page);
  await venue(page,'Rueda de la fortuna',15000);await expect(b(page,'Omitir recorrido')).toBeVisible();
@@ -66,6 +74,8 @@ test('magical targets, five alternating throws, teacups and coaster award repeat
  await venue(page,'Lanzamiento de aros',5000);
  const range=async(name,value)=>page.getByRole('slider',{name}).evaluate((n,v)=>{n.value=v;n.dispatchEvent(new Event('input',{bubbles:true}));},value);
  for(let i=0;i<5;i++){await range('Dirección',73);await range('Fuerza',81);await click(page,'Lanzar aro');await page.clock.runFor(1040);}
+ // The last landed ring stays visible briefly before the prize is presented.
+ await page.clock.runFor(750);
  await click(page,'Guardar en la vitrina');
  await venue(page,'Tazas de porcelana',3100);await click(page,'Luna');await click(page,'Giro · 1×');
  await page.clock.runFor(28000);await click(page,'Guardar en la vitrina');

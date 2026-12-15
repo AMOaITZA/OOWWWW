@@ -21,17 +21,30 @@ export const elevations=buildings.map(b=>{
  return {...b,x:Math.round(b.x+(b.w-w)/2),w,h};
 });
 export const places=[
- ['wheel','Rueda de la fortuna',135,265],['coaster','Montaña rusa',330,180],['cups','Tazas de porcelana',495,255],
- ['magic','Puntería mágica',145,323],['rings','Lanzamiento de aros',485,323],
- ['stall','Carrito de dulces',600,305],['flowers','Café de las Flores',492,485],['bakery','Maison des Beignets',778,696],
- ['jazz','Jazz & Coffee',786,483],['club','Together Strength Club',1058,286],['band','Escuchar al cuarteto',912,552],
- ['riverbank','Ver pasar el barco',1200,595],['bench','Banco junto al río',1204,785],['fountain','Fuente de las camelias',560,554],
+ ['wheel','Rueda de la fortuna',135,273],['coaster','Montaña rusa',330,190],['cups','Tazas de porcelana',516,266],
+ ['magic','Puntería mágica',260,277],['rings','Lanzamiento de aros',432,277],
+ ['stall','Carrito de dulces',600,301],['flowers','Café de las Flores',492,485],['bakery','Maison des Beignets',778,696],
+ ['jazz','Jazz & Coffee',786,483],['club','Together Strength Club',1058,286],['band','Escuchar al cuarteto',912,590],
+ ['riverbank','Ver pasar el barco',1200,595],['bench','Banco junto al río',1204,785],['fountain','Fuente de las camelias',611,589],
  ['passage','Escalera del patio',113,413],['books','Escaparate de la librería',201,493],
- ['flowershop','Puesto de flores',696,524]
+ ['flowershop','Puesto de flores',670,544]
 ].map(([id,name,x,y])=>({id,name,x,y}));
 export const at=id=>places.find(p=>p.id===id);
+// Artwork bounds are separate from the spot on the path where the couple stops.
+export const booths=[{id:'magic',x:260,frame:5},{id:'rings',x:432,frame:6}];
+const frontage=[
+ ['band',850,477,974,542],['stall',549,216,632,263],['flowershop',654,460,721,504],
+ ['wheel',80,93,193,233],['coaster',225,60,428,159],['cups',462,174,570,237],
+ ['fountain',583,501,638,549],['bench',1184,745,1224,777],
+ ...booths.map(({id,x})=>[id,x-33,183,x+33,238])
+];
+export function streetVenue(x,y){
+ const zone=frontage.find(([,l,u,r,b])=>x>=l&&x<=r&&y>=u&&y<=b);
+ return zone&&at(zone[0]);
+}
 const solid=buildings.map(b=>[b.x-5,b.y-b.h*.53,b.x+b.w+5,b.y+3])
- .concat([[487,100,554,138],[195,226,222,242],[81,163,197,245],[250,110,417,166],[455,174,557,234],[106,330,188,355],[446,332,524,356],[540,533,578,548]]);
+ .concat([[487,100,554,138],[195,226,222,242],[81,155,197,233],[250,102,417,154],[466,174,566,230],
+  ...booths.map(({x})=>[x-30,206,x+30,238]),[591,533,631,548],[860,515,963,538]]);
 export function openGround(x,y){return x>=27&&x<=1224&&y>=52&&y<=872&&!solid.some(([a,b,c,d])=>x>=a&&x<=c&&y>=b&&y<=d);}
 export function route(from,to){
  const step=8,cols=160,rows=112,total=cols*rows;

@@ -1,5 +1,6 @@
 // Swing eighths, a walking bass and close-voiced seventh chords share one bus.
 const scores={
+ quartet:[.3,[7,10,12,15,14,10,9,7,3,7,10,12,14,12,7,5],'triangle'],
  quarter:[.40,[0,3,7,10,9,7,3,2],'triangle'],music:[.29,[7,10,12,15,14,10,9,7],'sawtooth'],
  cafe:[.49,[3,7,10,7,2,5,9,7],'sine'],fair:[.24,[0,4,7,12,9,7,4,2],'triangle'],
  gym:[.26,[0,0,7,5,3,7,9,5],'triangle'],river:[.58,[0,7,9,7,2,5,7,3],'sine'],
@@ -27,14 +28,21 @@ export function cityAudio(api){
   if(!ctx||ctx.state!=='running')return;
   const player=api.music?.getState?.(),settings=api.save.soundEffects;
   const level=enabled&&!document.hidden&&!player?.playing&&settings?.enabled!==false?(settings?.volume??.55)*(player?.volume??.65)*(.3+.52*Math.max(0,1-distance/160)):0;
-  rain(raining&&level>0?.24:0);bus.gain.setTargetAtTime(level,ctx.currentTime,.24);next-=dt;if(next>0||!level)return;
-  if(previous!==area){previous=area;beat=0;}const [tempo,melody,type]=scores[area]||scores.quarter;
-  const root=[60,65,62,67][Math.floor(beat/8)%4];next=tempo*(phase==='night'?1.16:1)*(beat%2?.78:1.22);
+  rain(raining&&level>0?.24:0);bus.gain.setTargetAtTime(level,ctx.currentTime,.24);if(!level){next=0;return;}
+  next-=dt;if(previous===area&&next>0)return;
+  if(previous!==area){previous=area;beat=0;next=0;}
+  const [tempo,melody,type]=scores[area]||scores.quarter;
+  const root=[60,65,62,67][Math.floor(beat/8)%4];next+=tempo*(phase==='night'&&area!=='quartet'?1.16:1)*(beat%2?.78:1.22);
   if(beat%2===0)note(root-24+[0,4,7,10][beat/2%4],'triangle',.14,.41);
   if(beat%4===1){for(const k of [3,7,10])note(root+k,'sine',.032,.46);}
-  if(beat%8!==5)note(root+melody[beat%8],type,type==='sawtooth'?.025:.09,.24+tempo*.35);
+  if(area==='quartet'){
+   const pitch=root+melody[beat%16];
+   note(pitch+12,'sine',.047,.27,.02);
+   if(beat%4===3)note(root-5,'triangle',.075,.23,.09);
+  }
+  if(beat%8!==5)note(root+melody[beat%melody.length],type,type==='sawtooth'?.025:.09,.24+tempo*.35);
   beat++;
  }
- return {unlock,tick,bell(){note(83,'sine',.18,.45);note(90,'sine',.09,.65,.12);},
+ return {unlock,tick,pop(n){note([72,74,76,79,81][(n-1)%5],'triangle',.24,.22);if(n%3===0)note(88,'sine',.16,.44,.07);},bell(){note(83,'sine',.18,.45);note(90,'sine',.09,.65,.12);},
   quiet(){if(bus)bus.gain.setTargetAtTime(0,ctx.currentTime,.025);},dispose(){rainSource?.stop();ctx?.close().catch(()=>{});}};
 }

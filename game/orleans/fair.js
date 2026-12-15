@@ -14,39 +14,42 @@ export function bulb(g,x,y,index,size=10){
  }));
  g.drawImage(bulbs.get(color),Math.round(x-size/2),Math.round(y-size/2),size,size);
 }
+// Riders are inserted between the upholstery and the near wall of a vehicle.
+export function cabin(g,art,x,y,w,tilt,people){
+ g.save();g.translate(x,y);g.rotate(tilt);
+ atlas(g,art,0,3,2,-w/2,0,w,w);
+ if(people){
+  g.save();g.beginPath();g.rect(-.168*w,.413*w,.342*w,.318*w);g.clip();
+  people(0,.78*w,w*.343);g.restore();
+ }
+ if(w>56)for(const s of [-1,1])bulb(g,s*w*.293,w*.492,0,w*.18);
+ g.restore();
+}
 export function wheel(g,x,y,r,angle,night,passengers,art){
- const cx=x,cy=y-r-8;
- ellipse(g,cx,y+2,r*.64,5,'#29354344');
- const spoke=(i,radius)=>[cx+Math.sin(angle+i*TAU/12)*radius,cy+Math.cos(angle+i*TAU/12)*radius];
- for(const s of [-1,1]){
-  poly(g,[[cx-2,cy],[cx+2,cy],[cx+s*r*.48+3,y],[cx+s*r*.48-3,y]],'#4c6970');
-  line(g,cx,cy,cx+s*r*.48,y,'#cfac84',1);
+ const cy=y-r-r*.32,bulbs=night||r>65;
+ const spoke=(i,k)=>[x+Math.sin(angle+i*TAU/12)*r*k,cy+Math.cos(angle+i*TAU/12)*r*k];
+ ellipse(g,x,y+2,r*.74,r*.065,'#33213b66');
+ for(const side of [-1,1]){
+  const foot=x+side*r*.61;
+  line(g,x,cy,foot,y,'#382136',r*.115);line(g,x,cy,foot,y,'#ad4645',r*.078);
+  line(g,x,cy,foot,y,'#ffc174',r*.021);
+  for(let j=1;j<6;j++)if(bulbs)bulb(g,x+(foot-x)*j/6,cy+(y-cy)*j/6,j,r*.09);
  }
  for(let i=0;i<12;i++){
-  const a=spoke(i,r),b=spoke(i+1,r),a2=spoke(i,r*.88),b2=spoke(i+1,r*.88);
-  for(const [p,q,c,w] of [[a,b,'#674e5b',3],[a2,b2,'#bd9280',2],[a,b2,'#b47f6d',1],[[cx,cy],a,'#80696a',2],[a2,b,'#eed2a4',1]])line(g,...p,...q,c,w);
-  if(night){
-   const step=i+Math.floor(angle*15);
-   bulb(g,...a,step,Math.min(15,r*.22));
-   bulb(g,(a[0]+b[0])/2,(a[1]+b[1])/2,step+1,Math.min(10,r*.15));
-   if(r>35)for(const k of [.37,.65])bulb(g,cx+(a[0]-cx)*k,cy+(a[1]-cy)*k,step+2,7);
+  const a=spoke(i,1),b=spoke(i+1,1),A=spoke(i,.84),B=spoke(i+1,.84);
+  line(g,x,cy,...a,'#582338',r*.045);line(g,x,cy,...a,'#fff1a9',r*.018);
+  for(const [p,q] of [[a,B],[A,b],[A,B],[a,b]]){
+   line(g,...p,...q,'#502137',r*.043);line(g,...p,...q,'#ec9858',r*.02);
   }
+  if(bulbs)for(const k of [.48,.7,.84,1])bulb(g,...spoke(i,k),i+Math.floor(angle*26),r*.105);
  }
- ellipse(g,cx,cy,5,5,'#795451');ellipse(g,cx,cy,3,3,'#edc176');
- for(let i=0;i<12;i++){
-  const [a,b]=spoke(i,r),w=Math.max(9,r*.27);
-  if(art){
-   const h=w*1.20;atlas(g,art,0,4,2,a-w*.63,b-1,w*1.26,h);
-   if(i===0&&passengers){g.save();g.beginPath();g.rect(a-w*.27,b+h*.33,w*.54,h*.38);g.clip();passengers(a,b+h*.78,w*1.2);g.restore();}
-   continue;
-  }
-  line(g,a,b,a-w*.43,b+4,'#403f4a');line(g,a,b,a+w*.43,b+4,'#403f4a');
-  rect(g,a-w/2,b+4,w,2,paint[i%6]);rect(g,a-w*.43,b+6,w*.86,w*.56,'#e9c397');
-  rect(g,a-w*.32,b+6,w*.64,w*.31,'#546a72');
-  if(i===0&&passengers)passengers(a,b+9,w);
-  rect(g,a-w*.43,b+6+w*.31,w*.86,3,paint[i%6]);
+ for(const [k,c] of [[.24,'#3d1938'],[.213,'#ffc372'],[.19,'#932e43']])ellipse(g,x,cy,r*k,r*k,c);
+ star(g,x,cy,r*.175,'#ffe59e');
+ for(let i=11;i>=0;i--){
+  const [cx,top]=spoke(i,1),w=r*(i===0&&passengers ? .47 : .387);
+  if(art)cabin(g,art,cx,top-3,w,Math.sin(angle*7+i)*.043,i===0?passengers:null);
+  else {rect(g,cx-w*.37,top,w*.74,w*.65,paint[i%6]);rect(g,cx-w*.28,top+1,w*.56,w*.31,'#f7d6a3');}
  }
- rect(g,x-r*.54,y+3,r*1.08,3,'#946d51');for(let j=-2;j<=2;j++)rect(g,x+j*r*.22,y-2,1,6,'#785b49');
 }
 const nodes=[[0,.78],[.12,.66],[.33,.08],[.41,.15],[.55,.84],[.64,.67],[.75,.38],[.86,.55],[1,.78],[.89,.94],[.55,.94],[.15,.90]];
 export function trackPoint(t){
@@ -55,61 +58,94 @@ export function trackPoint(t){
  return [0,1].map(j=>{const a=sample(k-1,j),b=sample(k,j),c=sample(k+1,j),d=sample(k+2,j);
   return .5*((2*b)+(-a+c)*u+(2*a-5*b+4*c-d)*u*u+(-a+3*b-3*c+d)*u*u*u);});
 }
+// Arc length, not spline parameter, determines the spacing between linked cars.
+const lengths=[0];
+for(let i=1;i<=480;i++){
+ const a=trackPoint((i-1)/480),b=trackPoint(i/480);
+ lengths.push(lengths.at(-1)+Math.hypot(a[0]-b[0],(a[1]-b[1])*.4));
+}
+export function behind(t,spacing){
+ const total=lengths.at(-1),u=(t%1)*480,j=Math.floor(u);
+ const wanted=(lengths[j]+(lengths[j+1]-lengths[j])*(u-j)-spacing+total)%total;
+ let lo=0,hi=480;
+ while(hi-lo>1){const k=(lo+hi)>>1;if(lengths[k]<wanted)lo=k;else hi=k;}
+ return (lo+(wanted-lengths[lo])/(lengths[hi]-lengths[lo]))/480;
+}
+export function railCar(g,art,w,people,travel){
+ const draw=()=>atlas(g,art,1,3,2,-w/2,-w*.9,w,w);
+ draw();
+ if(people){
+  g.save();g.beginPath();g.rect(-w*.45,-w,w*.88,w*.58);g.clip();
+  people(-.037*w,-.29*w,.68*w);g.restore();
+ }
+ if(w>75)for(const dx of [-.283,.212]){
+  const x=w*dx,y=-w*.102;
+  for(let i=0;i<6;i++){
+   const a=i*TAU/6+travel;
+   line(g,x,y,x+Math.cos(a)*w*.053,y+Math.sin(a)*w*.053,'#ffc281',2);
+  }
+  ellipse(g,x,y,w*.022,w*.022,'#fee7a1');
+ }
+}
 export function coaster(g,x,y,w,h,t,night,passengers,art){
  const pt=a=>{const [px,py]=trackPoint(a);return [x+px*w,y+(py-1)*h];};
+ const k=w/383;
+ ellipse(g,x+w*.5,y+3,w*.49,6*k,'#391e3860');
  for(let i=0;i<=24;i++){
-  const [a,b]=pt(i/36);line(g,a,b,a,y+2,'#897066',2);
-  if(i>0){const [p,q]=pt((i-1)/36);line(g,p,y-1,a,b,'#ae8a71');line(g,p,q,a,y-1,'#8c7266');}
+  const [a,b]=pt(i/36);
+  line(g,a,b,a,y+2,'#48243a',4*k);line(g,a+1,b,a+1,y+2,'#c27754',1.7*k);
+  if(i>0){
+   const [p,q]=pt((i-1)/36);
+   line(g,p,y-1,a,b,'#63324a',2*k);line(g,p,q,a,y-1,'#b46646',2*k);
+  }
  }
- g.beginPath();for(let n=0;n<=160;n++){const [a,b]=pt(n/160);if(n===0)g.moveTo(a,b);else g.lineTo(a,b);}g.strokeStyle='#5e4449';g.lineWidth=4;g.stroke();g.strokeStyle='#d7a479';g.lineWidth=1;g.stroke();
- for(let i=0;i<44;i++){
-  const [a,b]=pt(i/44);
-  if(night&&w>100)bulb(g,a,b+2,i+Math.floor(t*60),i%3?6:10);
-  else rect(g,a,b+2,1,2,night?lamps[i%4]:'#545256');
+ for(const [dy,weight,c] of [[6,4,'#4b2437'],[5,2,'#de8b52'],[0,5,'#391935'],[-1,2,'#ffe8a9']]){
+  g.beginPath();
+  for(let i=0;i<=180;i++){const [a,b]=pt(i/180);g.lineTo(a,b+dy*k);}
+  g.strokeStyle=c;g.lineWidth=weight*k;g.stroke();
+ }
+ for(let i=0;i<94;i++){
+  const [a,b]=pt(i/94);
+  line(g,a,b+1,a,b+5*k,'#673146',2*k);
+  if(night||passengers)bulb(g,a,b+5*k,i+Math.floor(t*80),k*(i%3?6:11));
  }
  for(let i=2;i>=0;i--){
-  const pos=t-i*.014,[a,b]=pt(pos),[ax,ay]=pt(pos+.001);
-  g.save();g.translate(a,b);const facing=ax>=a?1:-1;g.rotate(Math.atan2((ay-b)*facing,(ax-a)*facing));g.scale(facing,1);const scale=w/225;g.scale(scale,scale);
-  ellipse(g,-4,-1,2,2,'#303034');ellipse(g,4,-1,2,2,'#303034');
-  if(!i&&passengers)passengers(0,-4,15);
-  if(art){atlas(g,art,1,4,2,-11,-15,22,16);g.restore();continue;}
-  poly(g,[[-7,-7],[8,-8],[6,-2],[-5,-2]],paint[i]);line(g,-5,-6,6,-6,'#f4c780');g.restore();
+  const s=behind(t,i*.111),[a,b]=pt(s),[ax,ay]=pt(s+.001);
+  g.save();g.translate(a,b+1*k);
+  const direction=ax>=a?1:-1;
+  g.rotate(Math.atan2((ay-b)*direction,Math.max(.25*k,Math.abs(ax-a))));
+  g.scale(direction,1);
+  if(art)railCar(g,art,41*k,i===0?passengers:null,t*TAU*17);
+  else rect(g,-4,-4,8,4,paint[i]);
+  g.restore();
  }
 }
-export function cups(g,x,y,r,t,night,design=0,speed=1,passengers,art){
- ellipse(g,x,y+2,r+3,r*.36+4,'#80555f');ellipse(g,x,y,r+2,r*.37,'#deb39e');ellipse(g,x,y-2,r-2,r*.33,'#94b4aa');
- for(let i=0;i<28;i++){
-  const px=x+Math.cos(i/28*TAU)*(r+1),py=y+Math.sin(i/28*TAU)*r*.37;
-  if(night)bulb(g,px,py,i+Math.floor(t*2),r>80?14:9);
-  else ellipse(g,px,py,1,1,'#eed6bd');
- }
- const pots=Array.from({length:6},(_,i)=>({i,a:t+i*TAU/6})).sort((p,q)=>Math.sin(p.a)-Math.sin(q.a));
- for(const {i,a} of pots){
-  const px=x+Math.cos(a)*r*.68,py=y+Math.sin(a)*r*.24-3,sw=r*.22,s=Math.sin(t*speed*2.8+i);
-  if(art){
-   const designId=[2,7,3,6][(design+i)%4];
-   if(i===0&&passengers)passengers(px,py-4,sw*1.55);
-   g.save();g.translate(px,py+sw*.42);g.scale(s<0?-1:1,1);
-   const w=sw*(1.85+.28*Math.abs(s));atlas(g,art,designId,4,2,-w/2,-sw*1.20,w,sw*1.2);
-   g.restore();continue;
-  }
-  ellipse(g,px+sw*.88*s,py-4,sw*.35,sw*.35,'#b98177');ellipse(g,px+sw*.88*s,py-4,sw*.20,sw*.18,'#d2b198');
-  ellipse(g,px,py-4,sw,sw*.43,'#f7e0be');ellipse(g,px,py-4,sw*.8,sw*.25,'#736278');
-  if(i===0&&passengers)passengers(px,py-3,sw*1.6);
-  poly(g,[[px-sw,py-4],[px+sw,py-4],[px+sw*.68,py+sw*.46],[px-sw*.65,py+sw*.46]],paint[(design+i)%6]);
-  ellipse(g,px+s*sw*.45,py,2,1.7,'#ffdeb0');
+export function cups(g,x,y,r,t,night){
+ ellipse(g,x,y+2,r+3,r*.36+4,'#80555f');ellipse(g,x,y,r+2,r*.37,'#deb39e');
+ for(let i=0;i<6;i++){
+  const a=t+i*TAU/6;
+  ellipse(g,x+Math.cos(a)*r*.68,y+Math.sin(a)*r*.22-3,r*.23,r*.14,paint[i]);
  }
 }
-export function rideProgress(id,elapsed){const duration=rideTimes[id],p=clamp((elapsed-3)/(duration-6),0,1);
- if(id==='wheel')return p<.46?p/.46*.5:p<.55?.5:.5+(p-.55)/.45*.5;
- if(id==='coaster')return p-Math.sin(p*TAU)*.085+Math.sin(p*TAU*2)*.029;
- return p*p*(3-2*p);
+// Ease the chain lift and brakes separately from the quick descents.
+const smooth=u=>u*u*(3-2*u);
+const coast=[[0,0],[.15,.1],[.33,.178],[.38,.209],[.455,.35],[.563,.45],[.63,.526],[.714,.677],[.87,.881],[1,1]];
+export function rideProgress(id,elapsed){
+ const p=clamp((elapsed-1.6)/(rideTimes[id]-3.2),0,1);
+ if(id==='wheel')return p<.46?smooth(p/.46)*.5:p<.55?.5:.5+smooth((p-.55)/.45)*.5;
+ if(id!=='coaster')return smooth(p);
+ const i=coast.findIndex(([t])=>t>=p);
+ if(i<1)return 0;
+ const [start,x]=coast[i-1],[end,y]=coast[i];
+ const slope=j=>j===0||j===coast.length-1?0:
+   (coast[j+1][1]-coast[j-1][1])/(coast[j+1][0]-coast[j-1][0]);
+ const u=(p-start)/(end-start);
+ return x+(y-x)*smooth(u)+(end-start)*u*(1-u)*((1-u)*slope(i-1)-u*slope(i));
 }
-export const targetColors=['#f1bc68','#e18891','#94c8bd','#c4a2da'];
 export function targets(time){
  return Array.from({length:7},(_,i)=>{const phase=time*(.6+i*.045)+i*1.81;return {i,x:76+i*53+Math.sin(phase)*15,y:98+(i%3)*29+Math.cos(phase*1.4)*12,bonus:i===6};});
 }
 export function star(g,x,y,r,c){const p=Array.from({length:10},(_,i)=>{const a=i*Math.PI/5-Math.PI/2,l=i%2?r*.45:r;return [x+Math.cos(a)*l,y+Math.sin(a)*l];});poly(g,p,c);}
-export const bottles=[{x:129,y:160,value:1},{x:192,y:135,value:2},{x:252,y:156,value:1},{x:310,y:121,value:3},{x:366,y:151,value:2}];
+export const bottles=[{x:129,y:156,value:1},{x:192,y:121,value:2},{x:252,y:156,value:1},{x:310,y:121,value:3},{x:366,y:156,value:2}];
 export function ringEnd(aim,power){return {x:90+aim*300,y:189-power*84};}
 export function ringScore(p){return bottles.find(b=>Math.hypot((b.x-p.x)*.75,b.y-p.y)<12)?.value||0;}

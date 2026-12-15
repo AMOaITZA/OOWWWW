@@ -1,5 +1,6 @@
 import {stamp,strip,stroke} from './costume-pixels.js';
 import {danceStep} from './dance.js';
+import {progress} from './wedding-timeline.js';
 
 const faceInk={d:'#221e24',b:'#63413a',w:'#fff3df',e:'#38282d',r:'#e39980',s:'#e5af88',m:'#a75c54',l:'#cb8b68'};
 const eyes=['dddddsssddddd','dweesdddsweed','deewsdsdseewd','dseedsssdseed','sdddsssssddds'];
@@ -55,62 +56,149 @@ function skirt(g,swirl,swing){
   }
  }
 }
-function footwork(g,bride,stride){
- for(const side of [-1,1]){
-  const x=side*3+stride*side,heel=46-(side*stride<0?1:0);
-  if(!bride)strip(g,[side*2,36],[x,heel-2],suit,3);
+function shoes(g,bride,kick,spread,bend){
+ for(const s of [-1,1]){
+  const up=Math.max(0,s*kick),x=s*(3+spread+up*.48),heel=46-up;
+  if(!bride){
+   const knee=[s*(3+spread*.5+bend*.63)+kick*.22,40-up*.5];
+   strip(g,[s*2,35+bend],knee,suit,3);strip(g,knee,[x,heel-2],suit,3);
+  }
   stamp(g,x-3,heel-2,bride?['.oppo.','opwwpo','.oooo.']:['.olcco.','olcccco','ooooooo'],bride?dress:black);
  }
 }
-function dancer(g,sheet,bride,side,dist,dir,flip,beat,swirl,turn,blink,joinY){
- const x=side*dist,step=Math.sin(beat),sway=Math.round(step*1.8);
- const suitArm=bride?skin:suit;
- g.save();g.translate(x,0);
- const shoulder=[-side*4,29],elbow=[-side*(dist-6),Math.round(32+(joinY-30)*.55)];
- const outside=[side*4,29],wrist=[side*(8+swirl*3),36+Math.round(step*2)-swirl*2];
- strip(g,outside,wrist,suitArm,2);
- stamp(g,wrist[0]-1,wrist[1]-1,['.oo.','ofso','offo','.oo.'],{o:'#533234',f:bride?'#edb690':'#c88768',s:'#fac7a2'});
- footwork(g,bride,sway);
- if(bride){skirt(g,swirl,Math.round(step*2+turn*swirl*3));stamp(g,-6,26,bodice,satin);}
- else stamp(g,-6,26,dir===2?tails:jacket,black);
- if(bride&&dir===1)stamp(g,-3,25,['osssso','osffso','osffso','.owwo.'],satin);
- g.save();if(flip)g.scale(-1,1);
- if(bride&&dir===1)g.translate(0,1);
- const left=bride?(dir===0?-13:dir===1?-19:-16):-16;
- const frame=blink&&dir!==2?32:0;
- if(bride&&dir===1)g.drawImage(sheet,frame+3,74,13,14,left+3,26,13,14);
- if(bride&&dir===0){
-  g.drawImage(sheet,frame,26,6,11,left,26,6,11);
-  g.drawImage(sheet,frame+20,26,7,10,left+20,26,7,10);
+
+const handInk={o:'#593236',s:'#c88768',f:'#f5bc95'};
+function sleeve(g,bride,from,elbow,hand){
+ const cloth=bride?skin:suit;
+ strip(g,from,elbow,cloth,2);strip(g,elbow,hand,cloth,2);
+ if(!bride){
+  const dist=Math.hypot(elbow[0]-hand[0],elbow[1]-hand[1])||1;
+  const u=(elbow[0]-hand[0])/dist,v=(elbow[1]-hand[1])/dist;
+  stroke(g,[hand[0]+2.2*u+v,hand[1]+2.2*v-u],[hand[0]+2.2*u-v,hand[1]+2.2*v+u],'#fff3d8');
  }
- if(bride&&dir===2)g.drawImage(sheet,frame+10,130,12,4,left+10,34,12,4);
- const height=bride&&dir===2?34:27;
- g.drawImage(sheet,frame,48*dir,32,height,left,0,32,height);
- g.restore();
- strip(g,shoulder,elbow,suitArm,2);
- strip(g,elbow,[-side*(dist-1),joinY],suitArm,2);
- if(!bride)stroke(g,[-side*(dist-3),joinY-1],[-side*(dist-3),joinY+1],'#fff0db');
+ stamp(g,hand[0]-1.5,hand[1]-1.5,['.oo.','offo','ofso','.oo.'],handInk);
+}
+function head(g,sheet,bride,dir,flip,blink,tilt){
+ g.save();g.translate(0,26);g.rotate(tilt);g.scale(flip?-1:1,1);g.translate(0,-26);
+ const left=bride?(dir===0?-13:dir===1?-19:-16):-16;
+ const f=blink&&dir!==2?32:0;
+ // Use the original veil and the selected hair colour in every direction.
+ if(bride&&dir===1)g.drawImage(sheet,f+3,74,13,14,left+3,26,13,14);
+ if(bride&&dir===0){
+  g.drawImage(sheet,f,26,6,11,left,26,6,11);
+  g.drawImage(sheet,f+20,26,7,10,left+20,26,7,10);
+ }
+ if(bride&&dir===2)g.drawImage(sheet,f+10,130,12,4,left+10,34,12,4);
+ g.drawImage(sheet,f,48*dir,32,bride&&dir===2?34:27,left,0,32,bride&&dir===2?34:27);
  g.restore();
 }
-const frames=new WeakMap();
+function costume(g,bride,dir,flare,swing){
+ if(bride){
+  skirt(g,flare,swing);stamp(g,-6,26,bodice,satin);
+  stamp(g,-3,33,['gggwggg'],dress);
+ }else{
+  stamp(g,-6,26,dir===2?tails:jacket,black);
+  if(dir!==2)stamp(g,2,28,['.w.','wgw','.g.'],black);
+ }
+}
+function dancer(g,sheet,bride,side,dist,dir,flip,beat,swirl,turn,blink,joinY,dip){
+ const x=side*dist,step=Math.sin(beat);
+ const bend=Math.pow(Math.sin(beat*.5),2)+dip*2;
+ const lean=side*(Math.sin(beat/3)*.65+dip*(bride?3:-3));
+ g.save();g.translate(x,0);
+ shoes(g,bride,step*1.45,dip,bend);
+ g.translate(lean,bend);
+ const outside=[side*4,29],wrist=[side*(9+swirl*3),35+step*2-swirl*4];
+ sleeve(g,bride,outside,[side*8,31],wrist);
+ costume(g,bride,dir,swirl,step*1.4+turn*swirl*3);
+ head(g,sheet,bride,dir,flip,blink,.038*step+dip*.28);
+ const shoulder=[-side*3.5,29],elbow=[-side*(dist-8)-lean*.5,32+(joinY-30)*.55-bend];
+ sleeve(g,bride,shoulder,elbow,[-x-lean,joinY-bend]);
+ g.restore();
+}
 export function bridalStep(g,api,measure,still){
  const pose=danceStep(measure*2.4,still),leo=api.getWeddingImage('leo-walk'),itza=api.getWeddingImage('itza-walk');
  if(!leo||!itza)return {...pose,ready:false};
- let c=frames.get(itza);
- if(!c){c=document.createElement('canvas');c.width=96;c.height=52;frames.set(itza,c);}
- const p=c.getContext('2d');p.clearRect(0,0,96,52);p.save();p.translate(48,2);
- const phase=still?0:measure%1,turn=Math.floor(measure)%2?1:-1;
- const pulse=Math.sin(Math.PI*phase)**2,dist=16+Math.round(4*pulse);
- const beat=phase*6*Math.PI;
- const joinY=31-Math.round(pulse*6+Math.sin(beat));
+ const phase=still?0:measure%1,bar=Math.floor(measure)%16;
+ const turn=[0,3,6,8,10,11,13].includes(bar),pulse=Math.sin(Math.PI*phase)**2;
+ const spin=turn?pulse:0;
+ const dip=still?0:progress(measure,14,14.82)-progress(measure,15.43,16);
+ const dist=15+spin*4+Math.sin(measure*Math.PI)*.7-1.6*dip;
+ const beat=phase*6*Math.PI,joinY=31-spin*7+Math.sin(beat)*.8;
+ g.save();g.translate(0,-47);
  for(const bride of [false,true]){
-  const side=bride?1:-1,spin=side===-turn;
-  const dir=spin?[1,1,0,1,2,2,1,1][pose.frame]:1;
-  const flip=spin&&pose.frame===3?!bride:bride;
-  dancer(p,bride?itza:leo,bride,side,dist,dir,flip,beat,spin?Math.round(pulse):0,turn,
-   !still&&measure%2>1.91,joinY);
+  const side=bride?1:-1,twirl=turn&&bride===(bar!==3&&bar!==11);
+  const dir=twirl?[1,0,0,1,2,2,1,1][pose.frame]:1;
+  const flip=twirl&&pose.frame===3?!bride:bride;
+  dancer(g,bride?itza:leo,bride,side,dist,dir,flip,beat,twirl?spin:0,side,
+   !still&&(measure%2>1.91||dip>.75),joinY,dip);
  }
- stamp(p,-2,joinY-2,['.ooo.','osffo','offso','.ooo.'],{o:'#633c39',s:'#c88768',f:'#f5bc95'});
- p.restore();g.drawImage(c,-48,-49);
- return {...pose,ready:true};
+ stamp(g,-2,joinY-2,['.ooo.','osffo','offso','.ooo.'],handInk);
+ g.restore();
+ const spinning=turn&&pose.frame>=2&&pose.frame<=5;
+ const name=spinning?'vuelta de la pareja':turn?pose.phase:'paso al costado';
+ return {...pose,ready:true,phase:dip>.15?'reverencia':name};
+}
+
+// Front-facing choreography uses the same shoes, dress, veil and lapels
+// as the waltz. The beat controls the knees, then the shoulders and wrists.
+export function danceSolo(g,api,bride,{beat,move='samba',still=false,fall=0,rest=0}){
+ const sheet=api.getWeddingImage(bride?'itza-walk':'leo-walk');
+ if(!sheet)return;
+ const side=bride?1:-1,b=still?0:beat+(bride?.13:0);
+ const step=Math.sin(b*Math.PI),bounce=Math.sin(b*2*Math.PI),crazy=move!=='samba';
+ const down=move==='floor',kneel=move==='fall';
+ const bend=down?0:kneel?fall*5:(1+bounce)*.86;
+ const kick=down?2*rest:kneel?0:step*(move==='kick'?5:2.2);
+ const sway=down?Math.sin(b*1.7)*.32:kneel?0:step*(crazy?2.25:1.55);
+ const open=move==='wave'||move==='jump';
+ g.save();g.translate(0,-47);
+ shoes(g,bride,kick,down?2:kneel?4*fall:.62,bend);
+ g.translate(sway,bend);
+ const arm=s=>{
+  const inner=s===-side;
+  let ex=s*10,ey=31+step*s*2,hx=s*14,hy=29+step*s*4;
+  if(open){
+   ey=26+bounce;ex=s*11;hx=s*15+step*2;hy=20+s*step*3;
+  }else if(move==='kick'){
+   hx=s*(11+step*3);hy=27-step*s*4;
+  }else if(move==='clap'){
+   ex=s*8;ey=32;hx=s*(1+7*(1-Math.cos(2*b*Math.PI))*.5);hy=28;
+  }else if(kneel){
+   ey=31+fall*4;hy=30+fall*8;hx=s*(14-3*fall);
+  }else if(down){
+   ex=s*10;ey=33;hx=s*(inner?17:17.5);hy=(inner?31:29)+bounce*.3;
+  }
+  sleeve(g,bride,[s*4,29],[ex,ey],[hx,hy]);
+ };
+ if(move!=='clap'){arm(-1);arm(1);}
+ costume(g,bride,0,down?1.5:kneel?fall:Math.abs(kick)*.16,-sway*.94);
+ head(g,sheet,bride,0,false,down?rest>.5:kneel?fall>.45:b%5<.38||move==='jump',down?-side*.075:.074*step+fall*side*.17);
+ if(move==='clap'){arm(-1);arm(1);}
+ if(down){
+  stamp(g,-2,23,['s..s','.ss.'],{s:bride?'#a95b56':'#653531'});
+ }
+ g.restore();
+}
+
+// The fork and the crumb travel with the hand. Leo gets caught sneaking
+// the first bite, then Itza tries hers on the other side of the cake.
+export function cakeBite(g,api,bride,t){
+ const sheet=api.getWeddingImage(bride?'itza-walk':'leo-walk');
+ if(!sheet)return;
+ const sign=bride?-1:1,local=t-(bride?2.35:.14);
+ const reach=progress(local,.12,.93)-progress(local,2.46,3.23);
+ const taste=progress(local,1.08,1.89)-progress(local,2.32,2.95);
+ const wrist=[sign*(3+10*reach-7*taste),36-4*reach-6*taste];
+ const tip=[wrist[0]+sign*(5-2*taste),wrist[1]-2-taste*2];
+ g.save();g.translate(0,-47);
+ shoes(g,bride,0,0,0);
+ costume(g,bride,1,0,0);
+ head(g,sheet,bride,1,bride,local>1.84&&local<2.46,sign*(reach*.115-.09*taste));
+ stroke(g,wrist,tip,'#482b37',2);stroke(g,wrist,tip,'#fff3dd');
+ sleeve(g,bride,[0,29],[sign*(1+5*reach-2*taste),34+taste],wrist);
+ if(local>.95&&local<2.04){
+  stamp(g,tip[0]-2,tip[1]-3,['..r..','.www.','wcccw','.ggg.'],{...dress,r:'#be3856'});
+ }
+ g.restore();
 }

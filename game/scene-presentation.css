@@ -265,3 +265,61 @@
  #experience[data-presentation='scene'] .wedding-controls{bottom:4px;justify-content:safe center}
  #experience[data-presentation='scene'] .wedding-progress{bottom:56px}
 }
+
+/* The ceremony has its own continuous sunset-to-midnight lighting. */
+#experience[data-presentation='scene'] .experience-panel:has(.wedding-ceremony) .scene-time{display:none}
+#experience[data-presentation='scene'] .wedding-ceremony .wedding-cinema{object-position:center;touch-action:manipulation}
+#experience[data-presentation='scene'] .wedding-ceremony :is(.wedding-stage-number,.wedding-stage-title){
+ position:absolute;visibility:visible;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;padding:0;
+}
+#experience[data-presentation='scene'] .wedding-ceremony .wedding-vow{
+ top:calc(env(safe-area-inset-top) + 14px);left:50%;transform:translateX(-50%);
+ max-width:calc(100% - 335px);padding:8px 17px;width:max-content;pointer-events:none;
+ color:#fff3d6;background:#281629e8;border:1px solid #ffda9aab;border-radius:4px;
+ font:clamp(19px,1.8vw,25px)/1.15 'VT323',monospace!important;
+ box-shadow:0 3px 0 #39173066;text-shadow:0 1px #210e19;
+}
+#experience[data-presentation='scene'] .wedding-ceremony .wedding-controls{
+ top:auto;bottom:calc(env(safe-area-inset-bottom) + 13px);margin:auto;left:0;right:0;
+ width:max-content;max-width:calc(100% - 16px);align-items:center;justify-content:center;
+ border:1px solid #ffcc9299;box-shadow:0 4px #29112688,inset 0 0 0 2px #402332;
+ padding:5px 8px;gap:2px;background:#271929f5;border-radius:7px;overflow:visible;
+}
+#experience[data-presentation='scene'] .wedding-ceremony .wedding-controls .wedding-nav{
+ display:grid;place-items:center;border:0;box-shadow:none;background:none;cursor:pointer;
+ color:#ffe2b8;min-width:0;width:42px;height:44px;padding:0;border-radius:4px;
+}
+#experience[data-presentation='scene'] .wedding-controls .wedding-nav:enabled:hover{background:#704256}
+#experience[data-presentation='scene'] .wedding-ceremony .wedding-controls .wedding-yes{
+ width:auto;background:#9c4260;border:1px solid #ffb48d;color:white;padding:0 12px;white-space:nowrap;
+}
+#experience[data-presentation='scene'] .wedding-ceremony [hidden]{display:none!important}
+#experience[data-presentation='scene'] .wedding-track{margin:0 5px;width:clamp(155px,30vw,328px);min-width:0}
+#experience[data-presentation='scene'] .wedding-scene-name{color:#fff3d8;font:19px/1.08 'VT323',monospace;white-space:nowrap;overflow:hidden}
+#experience[data-presentation='scene'] .wedding-rail{display:flex;height:24px;align-items:stretch;gap:3px}
+#experience[data-presentation='scene'] .wedding-rail .wedding-mark{
+ cursor:pointer;min-width:0;width:100%;padding:0;background:none;border:0;box-shadow:none;
+}
+.wedding-mark::before{content:'';display:block;height:4px;background:#705267}
+.wedding-mark.past::before{background:#d59c81}
+.wedding-mark[aria-current="step"]::before,.wedding-mark:hover::before{background:#ffe3a0;box-shadow:0 0 7px #ffa06788}
+.wedding-ceremony .wedding-art-notice{position:absolute;bottom:85px;left:10px;color:#fff1ce;background:#321e34}
+@media(max-width:740px){
+ #experience[data-presentation='scene'] .wedding-ceremony .wedding-vow{
+  top:calc(env(safe-area-inset-top) + 80px);max-width:calc(100% - 36px);font-size:19px!important
+ }
+ #experience[data-presentation='scene'] .wedding-ceremony .wedding-controls{width:calc(100% - 20px);max-width:430px}
+ #experience[data-presentation='scene'] .wedding-ceremony .wedding-track{flex:1}
+ #experience[data-presentation='scene'] .wedding-rail{gap:0}
+ .wedding-mark::before{margin:0 1px}
+ #experience[data-presentation='scene'] .wedding-ceremony .wedding-controls .wedding-yes{
+  position:absolute;left:50%;bottom:calc(100% + 10px);transform:translateX(-50%);padding:0 18px
+ }
+}
+@media(max-height:490px){
+ #experience[data-presentation='scene'] .wedding-ceremony .wedding-controls{bottom:3px;padding:0 3px}
+ #experience[data-presentation='scene'] .wedding-ceremony .wedding-vow{
+  top:7px;max-width:calc(100% - 260px);padding:5px 9px;font-size:17px!important
+ }
+ #experience[data-presentation='scene'] .wedding-ceremony .wedding-controls .wedding-yes{position:static;transform:none;padding:0 8px}
+}

@@ -81,7 +81,8 @@ export function prepareVillageAssets(){
 const scenes=new Map();
 export function prepareSceneAssets(id){
   if(!scenes.has(id)){
-    const task=id==='boda'?loadWeddingImages():id==='armario'?prepareLooks():
+    const task=id==='boda'?Promise.all([loadWeddingImages(),
+      ...['terrace','ballroom','parquet','drums','guests'].map(name=>load('/assets/game/wedding/'+name+'.webp'))]):id==='armario'?prepareLooks():
       sceneFiles[id]?Promise.all(sceneFiles[id].map(url=>load(url))):null;
     if(task)scenes.set(id,task);
   }

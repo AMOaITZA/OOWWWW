@@ -5,6 +5,9 @@ import pngjs from 'pngjs';
 import {WEDDING_STAGES,stageFor,weddingPose} from '../game/experiences/boda.js';
 import {drawWeddingCastle} from '../game/wedding-assets.js';
 
+import {chapterSeconds,cues,dances,lineAt,rhythms,seconds,shotAt} from '../game/wedding-timeline.js';
+import {stepName} from '../game/wedding-film.js';
+
 const regions={idle:[0,240],vows:[412,154],kiss:[128,240],hug:[320,240],celebrate:[0,288],'wedding-bench':[448,240]};
 const atlas=pngjs.PNG.sync.read(readFileSync(new URL('../assets/game/wedding/atlas.png',import.meta.url)));
 
@@ -61,4 +64,43 @@ test('fallback castle is complete without applying atlas-specific cropping',()=>
   const calls=[],ctx={drawImage:(...args)=>calls.push(args)},fallback={};
   drawWeddingCastle(ctx,fallback,{},0,0);
   assert.deepEqual(calls,[[fallback,0,0,264,154]]);
+});
+
+test('the reception changes on a downbeat after cake, 16 bars of waltz, batucada and the party',()=>{
+  assert.deepEqual(dances.map(d=>d.id),['cake','waltz','drums','party']);
+  assert.equal(dances[1].beats,16*3);
+  let end=0;
+  for(const {id,beats,start} of dances){
+    assert.equal(start,end);
+    const first=shotAt(4,start);
+    assert.equal(first.id,id);
+    assert.equal(first.beat,0);
+    end+=beats*rhythms[id];
+    const last=shotAt(4,end-.001);
+    assert.equal(last.id,id);
+    assert.equal(Math.floor(last.beat),beats-1);
+  }
+  assert.equal(chapterSeconds[4],end);
+  assert.equal(shotAt(5,chapterSeconds[5]).elapsed,seconds);
+  assert.equal(shotAt(5,0).id,'end');
+  assert.equal(stepName('drums',10),'clap');
+  assert.equal(stepName('party',39),'jump');
+});
+
+test('every line and rest belongs to a playable moment and resets when replayed',()=>{
+  for(const [chapter,duration] of chapterSeconds.entries()){
+    const shots=chapter===4?dances:[{...shotAt(chapter,0),start:0}];
+    for(const {id,start} of shots){
+      assert.equal(cues[id][0][0],0);
+      let last=-1;
+      for(const [time,line] of cues[id]){
+        assert.ok(time>last&&time+start<duration);
+        const shot=shotAt(chapter,time+start+.001);
+        assert.equal(shot.id,id);
+        assert.equal(lineAt(shot),line);
+        last=time;
+      }
+      assert.equal(lineAt(shotAt(chapter,start)),cues[id][0][1]);
+    }
+  }
 });

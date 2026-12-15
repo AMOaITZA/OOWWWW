@@ -21,28 +21,12 @@ function image(g,api,key){
   const arch=api.getWeddingImage('arch-v2');if(arch)g.drawImage(arch,158,10,164,190);
  }
 }
-// Both atlases are 4 × 2. Register each sprite on its soles, including
-// the shorter second row of percussion poses and the kitten's cushion.
-function sprite(g,api,slot,x,y,size,flip=false,drums=false,lean=0,sink=0){
- const sheet=art(api,drums?'drums':'guests');
+// The two prop frames are aligned with the floor at the base of the plate and case.
+function prop(g,api,kind,x,y,size){
+ const sheet=api.assetImage?.('/assets/game/wedding/props.png');
  if(!sheet)return;
- const bottom=drums?(slot<4?.981:.969):[.99,.982,.99,.99,.996,.938,.951,.84][slot];
- const w=sheet.width/4,h=sheet.height/2;
- g.save();g.translate(x,y);g.scale(flip?-1:1,1);
- g.transform(1,0,lean,1-sink/size,0,0);
- g.drawImage(sheet,slot%4*w,Math.floor(slot/4)*h,w,h,-size/2,-size*bottom,size,size);
- g.restore();
-}
-function guests(g,api,beat,celebrating,compact){
- const positions=celebrating?[[63,168],[104,158],[379,158],[420,168]]:[[100,198],[144,181],[342,181],[381,198]];
- for(const [index,[x,y]] of positions.entries()){
-  const s=index<2?-1:1,phase=beat*Math.PI+index*1.14;
-  const px=compact?240+s*(index===1||index===2?51:84):x;
-  const size=compact?37:celebrating?50:index===0||index===3?60:50;
-  const py=compact?168:y;
-  footprint(g,px,py,size*.26,-5);
-  sprite(g,api,index,px,py,size,s===1,false,.047*Math.sin(phase*.5),1+Math.cos(phase));
- }
+ const w=sheet.width/2,rings=kind==='rings';
+ g.drawImage(sheet,rings?w:0,0,w,sheet.height,x-size/2,y-size*(rings?.951:.996),size,size);
 }
 function petals(g,t,number,party=false){
  for(let i=0;i<number;i++){
@@ -83,7 +67,7 @@ function walk(g,api,who,x,y,size,row,frame,flip=false){
  g.restore();
 }
 function terrace(g,api,shot,stage,pose,compact,still,aspect){
- const {id,time:t,beat}=shot,arrival=id==='arrival';
+ const {id,time:t}=shot,arrival=id==='arrival';
  const zoom=compact?1:arrival?1+.12*progress(t,2,10):id==='kiss'?1.26+.09*progress(t,0,5):1.11+.09*progress(t,0,6);
  g.save();g.translate(240,158);g.scale(zoom,zoom);g.translate(-240,-158);
  image(g,api,'terrace');
@@ -94,7 +78,6 @@ function terrace(g,api,shot,stage,pose,compact,still,aspect){
   const x=374+j*7%43,y=118+j*19%12;
   rect(g,x+Math.cos(t*2+j)*3,y,2+Math.sin(j+t*2)*2,1,'#fff6b999');
  }
- guests(g,api,beat,false,compact);
  if(arrival){
   const u=progress(t,0,8.1);
   const startY=Math.min(238,135+148/Math.max(1,aspect));
@@ -105,27 +88,16 @@ function terrace(g,api,shot,stage,pose,compact,still,aspect){
    const side=i?1:-1,turn=t>8.05+i*.23;
    walk(g,api,who,240+side*k*(15+2*(1-u)),y+Math.sin(t*3+i)*.66,k,turn?1:2,frame,i===1);
   }
-  const trip=progress(t,.04,5.9),out=progress(t,4,7);
-  const dx=239+(compact?42:68)*out+Math.sin(trip*24)*3,dy=startY-24-trip*(startY-197);
-  footprint(g,dx,dy,9,-3);
-  sprite(g,api,5,dx,dy-Math.abs(Math.sin(trip*35))*3,compact?20:32-trip*5,trip>=.98,false,.06*Math.sin(trip*38));
  }else{
   const k=compact?1.57:1.98;
   const y=182+Math.sin(t*2)*.38;
   pair(g,api,stage,pose,240,y,k);
   if(id==='vows'){
-   const out=progress(t,.5,3.5);
-   const x=240+(compact?43:66)+out*90;
-   if(out<1){
-    g.save();g.globalAlpha=1-out;
-    footprint(g,x,175,9,-3);sprite(g,api,5,x,175-2*Math.abs(Math.sin(out*20)),compact?20:28,t<.5,false,.05*Math.cos(t*2));
-    g.restore();
-   }
    const reveal=progress(t,1,2.4)*(1-progress(t,5.1,5.8));
    if(reveal>0){
     const size=33+6*reveal,cy=203+Math.sin(2*t)*.65;
     g.save();g.globalAlpha=reveal;
-    footprint(g,240,cy,size*.38);sprite(g,api,6,240,cy,size);
+    footprint(g,240,cy,size*.38);prop(g,api,'rings',240,cy,size);
     shine(g,233,cy-13,1.6+Math.sin(t*6));shine(g,246,cy-13,1.6+Math.cos(t*6));g.restore();
    }
    if(t>5.1){
@@ -165,27 +137,11 @@ function cake(g,api,t,compact){
   g.restore();
  }
  footprint(g,x,y,size*.44,5);
- sprite(g,api,4,x,y,size);
+ prop(g,api,'cake',x,y,size);
  shine(g,x+2,y-size*.87,1.24+.8*Math.cos(t*4));
 }
-function band(g,api,shot,compact){
- const {beat,id,time:t}=shot;
- const entry=id==='drums'?progress(t,0,1.74):1,off=id==='end'?progress(t,.35,2.3):0;
- for(let j=0;j<4;j++){
-  const s=j<2?-1:1,outer=j===0||j===3;
-  const d=compact?(outer?49:17):(outer?102:36);
-  const x=240+s*(d+(1-entry+off)*(compact?87:267));
-  const y=compact?145:outer?158:148;
-  const pulse=beat*(j===1||j===2?2:1)+[0,.25,.5,.125][j];
-  const phase=pulse%1,down=phase<.34;
-  const size=compact?33:outer?58:54;
-  footprint(g,x,y,size*.32,s*4);
-  sprite(g,api,j+(down?4:0),x,y,size,false,true,.044*Math.sin(beat*Math.PI+j),Math.sin(Math.PI*phase)*1.64);
-  if(phase<.19)glow(g,x,y-size*.34,11,.3*(1-phase/.19));
- }
-}
 function sky(g,t){
- // Reflected bursts outside the open balcony, behind the band.
+ // Reflected bursts outside the open balcony.
  g.save();g.globalCompositeOperation='screen';
  for(let j=0;j<3;j++){
   const u=((t+1.19*j)%3.6)/2.16;
@@ -246,7 +202,6 @@ function ballroom(g,api,shot,compact,still){
  for(const [x,y] of [[240,31],[58,115],[420,115],[290,61]])glow(g,x,y,27,.27+.07*Math.cos(t*2));
  if(party&&!still)sky(g,t);
  if(party||id==='drums')spotlights(g,t,beat);
- if(!compact||id==='cake'||waltz)guests(g,api,beat,true,compact);
  let dance='';
  if(id==='cake')cake(g,api,t,compact);
  else if(waltz){
@@ -264,7 +219,7 @@ function ballroom(g,api,shot,compact,still){
   }
   if(!still)petals(g,t,26);
  }else{
-  band(g,api,shot,compact);freestyle(g,api,shot,compact,still);
+  freestyle(g,api,shot,compact,still);
   if(!still){
    petals(g,t,party?100:34,true);
    if(party){
@@ -279,7 +234,7 @@ function floor(g,api,shot,compact,still){
  const {time:t,beat}=shot;
  const down=progress(t,2.1,2.85);
  if(down<1){
-  image(g,api,'ballroom');band(g,api,shot,compact);
+  image(g,api,'ballroom');
   for(const s of [-1,1]){
    const u=progress(t,s<0?.24:.65,s<0?1.3:1.8),x=240+s*(compact?24:41),k=compact?1.2:1.99;
    const y=207;
@@ -310,9 +265,6 @@ function floor(g,api,shot,compact,still){
    danceSolo(g,api,s>0,{move:'floor',beat:t*.68,rest:still?1:Math.cos(t*1.4+s*.5)});
    g.restore();
   }
-  const dx=compact?41:109,trip=progress(t,3.1,6);
-  sprite(g,api,5,240-dx-(1-trip)*166,203-11*trip-2*Math.abs(Math.sin(trip*27)),compact?32:52);
-  sprite(g,api,7,240+dx,186+breath,compact?32:55,true);
   for(let i=0;i<30;i++)shine(g,(i*71)%480,(i*81)%270,Math.max(0,Math.sin(i+2*t))*1.45);
   g.restore();
  }

@@ -20,13 +20,13 @@ export function shotAt(chapter,time){
  return {id,time:local,beat:local/rhythms[id],elapsed:lengths.slice(0,chapter).reduce((a,b)=>a+b,0)+time};
 }
 export const cues={
- arrival:[[0,'Leo · ¿Listos?'],[3.2,'Itza · Los dos sí. El de los anillos tiene prisa.'],[7.7,'Leo · Está bien, tú primero.']],
- vows:[[0,'Itza · Prometo guardarte el primer baile…'],[3.5,'Itza · …y el último pedacito de pastel.'],[6.3,'Leo · Yo prometo seguir sacándote a bailar.'],[9.3,'¿Quieren caminar juntos el resto de sus días?']],
- kiss:[[0,'Leo · Sí, quiero.'],[1.9,'Itza · Sí, quiero.'],[4.25,'¡Ya están casados!']],
+ arrival:[[0,'Leo · ¿Vamos?'],[3.2,'Itza · Despacito. Quiero acordarme de todo.'],[7.7,'Leo · A tu paso.']],
+ vows:[[0,'Itza · Prometo guardarte el primer baile…'],[3.5,'Itza · …y el último pedacito de pastel.'],[6.3,'Leo · Yo prometo seguir sacándote a bailar.'],[9.3,'Itza · Leo, ¿quieres casarte conmigo?']],
+ kiss:[[0,'Leo · Sí, quiero. ¿Y tú, Itza?'],[1.9,'Itza · Sí, quiero.'],[4.25,'¡Recién casados!']],
  hug:[[0,'Leo · Hola, esposa mía.'],[2.8,'Itza · Hola, esposo. ¿Vamos por ese pastel?']],
  cake:[[0,'Itza · Dije el último pedacito, Leo.'],[3,'Leo · Este es el primero.']],
  waltz:[[0,'Leo · Un, dos, tres…'],[3.6,'Itza · Mírame a mí, no a tus pies.'],[7,''],[14.4,'Leo · ¿Una vuelta?'],[17.5,'Itza · Dos.'],[20,'']],
- drums:[[0,'¡Que entren los tambores!'],[3,'Toca la pista para acompañar el ritmo.'],[6,''],[7.8,'Itza · A ver si puedes seguirme.'],[10.7,'']],
+ drums:[[0,'Itza · ¡Súbele a la batucada!'],[3,'Toca la pista para acompañar el ritmo.'],[6,''],[7.8,'Itza · A ver si puedes seguirme.'],[10.7,'']],
  party:[[0,'Leo · ¡Ahora me toca a mí!'],[2.8,''],[8,'Itza · ¡La última!'],[10.5,'Leo · Eso dijiste hace tres canciones.'],[13.6,'']],
  end:[[0,'Leo · Ya no siento los pies.'],[3.7,'Itza · ¿Y si nos quedamos aquí?'],[7.7,'Leo · Me parece un buen lugar para empezar.'],[12,'Itza · Menos mal que guardé pastel.']]
 };

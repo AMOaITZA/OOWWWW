@@ -82,7 +82,7 @@ const scenes=new Map();
 export function prepareSceneAssets(id){
   if(!scenes.has(id)){
     const task=id==='boda'?Promise.all([loadWeddingImages(),
-      ...['terrace','ballroom','parquet','drums','guests'].map(name=>load('/assets/game/wedding/'+name+'.webp'))]):id==='armario'?prepareLooks():
+      ...['terrace.webp','ballroom.webp','parquet.webp','props.png'].map(name=>load('/assets/game/wedding/'+name))]):id==='armario'?prepareLooks():
       sceneFiles[id]?Promise.all(sceneFiles[id].map(url=>load(url))):null;
     if(task)scenes.set(id,task);
   }
